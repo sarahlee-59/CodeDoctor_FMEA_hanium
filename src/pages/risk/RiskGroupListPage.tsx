@@ -1,0 +1,372 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useRiskGroups, useCreateRiskGroup, useUpdateRiskGroup, useDeleteRiskGroup } from '../../shared/hooks/useRiskGroups';
+import { useToast } from '../../shared/contexts/ToastContext';
+import { useUserStore } from '../../shared/stores/userStore';
+import Layout from '../../app/layout';
+import PropertySettingModal from '../../features/riskGroup/ui/PropertySettingModal';
+import useModal from '../../shared/hooks/useModal';
+import { getCurrentTimestamp } from '../../entities/risk/api';
+import type { RiskData } from '../../entities/risk/model';
+import { FiEdit, FiTrash2, FiEye, FiPlus } from 'react-icons/fi';
+import useRiskGroupImport from '../../features/riskGroup/model/useRiskGroupImport';
+
+export default function RiskGroupListPage() {
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+  const { user } = useUserStore();
+  
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(15);
+  const [editingGroup, setEditingGroup] = useState<any>(null);
+  
+  // 모달 상태
+  const propertyModal = useModal(false);
+  const [editTarget, setEditTarget] = useState<Partial<RiskData> | null>(null);
+  const [isImported, setIsImported] = useState(false);
+  const [isNewRisk, setIsNewRisk] = useState(false);
+  
+  // Import 훅 사용
+  const { isImporting, importFile } = useRiskGroupImport();
+  
+  // 숨겨진 파일 input ref
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  // API 훅들
+  const { data: riskGroupsData, isLoading, error, refetch } = useRiskGroups(page, pageSize);
+  const createRiskGroupMutation = useCreateRiskGroup();
+  const updateRiskGroupMutation = useUpdateRiskGroup();
+  const deleteRiskGroupMutation = useDeleteRiskGroup();
+
+  // 🎯 페이지 로드 시 환영 토스트 표시 및 데이터 강제 로드
+  useEffect(() => {
+    if (user) {
+      const userName = user.name || user.username || '사용자';
+      showToast(`환영합니다, ${userName}님!`, 'success');
+      
+      // 🎯 로그인 후 데이터 강제 로드 (한 번만 실행)
+      setTimeout(() => {
+        refetch();
+      }, 100);
+    }
+  }, [user, showToast]); // refetch 제거하여 무한 루프 방지
+
+  const handleAddRisk = () => {
+    const emptyRisk: Partial<RiskData> = {
+      name: '',
+      total: 0,
+      green: 0,
+      yellow: 0,
+      red: 0,
+      neff: 0,
+      version: 1,
+      updated: getCurrentTimestamp(),
+      status: 'Draft',
+      note: '',
+      patientsPerYear: 0,
+      period: 1,
+      currency: '$',
+      nextDueDate: '',
+      finalGoal: 'Successful Treatment',
+      steps: [],
+    };
+    setEditTarget(emptyRisk);
+    setIsImported(false);
+    setIsNewRisk(true);
+    propertyModal.open();
+  };
+  
+  const handleImportRisk = () => {
+    // 🎯 Import Risk Group 기능 - 숨겨진 파일 input 트리거
+    if (fileInputRef.current) {
+      fileInputRef.current.click();
+    }
+  };
+
+  const handleFileImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      try {
+        const result = await importFile(file);
+        if (result.success) {
+          // Import 성공 시 데이터 새로고침
+          refetch();
+        }
+      } catch (error) {
+        console.error('Import failed:', error);
+      }
+    }
+    // 파일 input 초기화
+    if (event.target) {
+      event.target.value = '';
+    }
+  };
+
+  const handleSavePropertySettings = async (formData: Partial<RiskData>) => {
+    try {
+      if (isNewRisk) {
+        // 새 RiskGroup 생성
+        await createRiskGroupMutation.mutateAsync({
+          name: formData.name || '',
+          description: formData.note || ''
+        });
+        showToast('새 Risk Group이 성공적으로 생성되었습니다.', 'success');
+      } else if (editingGroup) {
+        // 기존 RiskGroup 수정
+        await updateRiskGroupMutation.mutateAsync({
+          id: editingGroup.id,
+          name: formData.name || '',
+          description: formData.note || ''
+        });
+        showToast('Risk Group이 성공적으로 수정되었습니다.', 'success');
+      }
+      propertyModal.close();
+      setEditTarget(null);
+      setEditingGroup(null);
+    } catch (error) {
+      showToast('Risk Group 저장에 실패했습니다.', 'error');
+    }
+  };
+
+  const handleDeleteRiskGroup = async (id: number, name: string) => {
+    if (!confirm(`"${name}" 그룹을 삭제하시겠습니까?`)) return;
+    
+    try {
+      await deleteRiskGroupMutation.mutateAsync(id);
+      showToast('리스크 그룹이 성공적으로 삭제되었습니다.', 'success');
+    } catch (error) {
+      showToast('리스크 그룹 삭제에 실패했습니다.', 'error');
+    }
+  };
+
+  const openEditModal = (group: any) => {
+    setEditingGroup(group);
+    setEditTarget({
+      name: group.name,
+      note: group.description || '',
+      status: group.status === 'active' ? 'Pending' : 'Draft'
+    });
+    setIsImported(false);
+    setIsNewRisk(false);
+    propertyModal.open();
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('ko-KR');
+  };
+
+  const getStatusBadge = (status: string) => {
+    const statusConfig = {
+      active: { color: 'bg-green-100 text-green-800', text: '활성' },
+      inactive: { color: 'bg-gray-100 text-gray-800', text: '비활성' },
+      archived: { color: 'bg-yellow-100 text-yellow-800', text: '보관' }
+    };
+    
+    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.inactive;
+    
+    return (
+      <span className={`px-2 py-1 text-xs font-medium rounded-full ${config.color}`}>
+        {config.text}
+      </span>
+    );
+  };
+
+  if (error) {
+    return (
+      <Layout title="Risk Groups" activeTab="process-map">
+        <div className="flex justify-center items-center h-64">
+          <p className="text-red-500">Error: {error.message}</p>
+        </div>
+      </Layout>
+    );
+  }
+
+  return (
+    <Layout 
+      title="Risk Groups" 
+      activeTab="process-map"
+      modals={
+        <>
+          <input 
+            type="file" 
+            ref={fileInputRef}
+            onChange={handleFileImport}
+            accept=".csv,.xlsx,.xls"
+            className="hidden"
+          />
+          <PropertySettingModal
+            isOpen={propertyModal.isOpen}
+            onClose={propertyModal.close}
+            onSave={handleSavePropertySettings}
+            initialData={editTarget || {}}
+            isImported={isImported}
+            isNew={isNewRisk}
+          />
+        </>
+      }
+    >
+      <div className="p-6 flex items-center justify-center pt-20 transform -translate-y-8">
+        {/* 🎯 RiskGroup 컨텐츠 컨테이너 */}
+        <div className="max-w-6xl mx-auto w-full">
+          {/* 🎯 단정한 RiskGroup 헤더 */}
+          <div className="mb-6">
+            {/* 메인 헤더 */}
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h1 className="text-2xl font-semibold text-white">Risk Groups</h1>
+                <p className="text-sm text-gray-300 mt-1">리스크 그룹 관리</p>
+              </div>
+              
+              {/* 액션 버튼들 */}
+              <div className="flex items-center space-x-3">
+                <button
+                  onClick={handleImportRisk}
+                  disabled={isLoading || isImporting}
+                  className="px-4 py-2 text-sm text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isImporting ? 'Importing...' : 'Import Risk Group'}
+                </button>
+                <button
+                  onClick={handleAddRisk}
+                  disabled={isLoading}
+                  className="px-4 py-2 text-sm text-white bg-slate-600 rounded-md hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Add Risk Group
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* 로딩 상태 */}
+          {isLoading && (
+            <div className="flex justify-center items-center h-32">
+              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-slate-600"></div>
+            </div>
+          )}
+
+          {/* Risk Groups 테이블 */}
+          {riskGroupsData && (
+            <div className="flex justify-center">
+              <div className="bg-slate-600 border border-slate-600 overflow-hidden">
+                <table className="min-w-full divide-y divide-slate-600">
+                  <thead className="bg-slate-800">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-200 uppercase tracking-wider">
+                        그룹명
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-200 uppercase tracking-wider">
+                        설명
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-200 uppercase tracking-wider">
+                        리스크 수
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-200 uppercase tracking-wider">
+                        상태
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-200 uppercase tracking-wider">
+                        생성일
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-200 uppercase tracking-wider">
+                        작업
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-slate-600 divide-y divide-slate-600">
+                    {riskGroupsData.data.map((group) => (
+                      <tr 
+                        key={group.id} 
+                        className="hover:bg-slate-500 cursor-pointer"
+                        onClick={() => {
+                          // 🎯 RiskGroup 클릭 시 해당 그룹의 첫 번째 Risk의 process_map으로 이동
+                          // 먼저 해당 RiskGroup의 Risk들을 찾아서 첫 번째 Risk ID를 가져옴
+                          const risks = JSON.parse(localStorage.getItem('risks') || '[]');
+                          const groupRisks = risks.filter((risk: any) => risk.riskGroupId === group.id);
+                          
+                          if (groupRisks.length > 0) {
+                            // 첫 번째 Risk의 process_map으로 이동
+                            navigate(`/riskGroup/${groupRisks[0].id}/process_map`);
+                          } else {
+                            // Risk가 없는 경우에도 RiskGroup ID로 process_map 페이지로 이동
+                            navigate(`/riskGroup/${group.id}/process_map`);
+                          }
+                        }}
+                      >
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm font-medium text-slate-100">{group.name}</div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="text-sm text-slate-300 max-w-xs truncate">
+                            {group.description || '-'}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm text-slate-100">{group.riskCount}</div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          {getStatusBadge(group.status)}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm text-slate-300">{formatDate(group.createdAt)}</div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                          <div className="flex space-x-2" onClick={(e) => e.stopPropagation()}>
+                            <button
+                              onClick={() => navigate(`/riskGroup/${group.id}`)}
+                              className="text-slate-300 hover:text-slate-100"
+                              title="보기"
+                            >
+                              <FiEye className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => openEditModal(group)}
+                              className="text-slate-300 hover:text-slate-100"
+                              title="수정"
+                            >
+                              <FiEdit className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteRiskGroup(group.id, group.name)}
+                              className="text-slate-300 hover:text-slate-100"
+                              title="삭제"
+                            >
+                              <FiTrash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* 페이지네이션 */}
+          {riskGroupsData && riskGroupsData.totalCount > pageSize && (
+            <div className="flex justify-center mt-6 mb-4">
+              <nav className="flex space-x-2">
+                <button
+                  onClick={() => setPage(Math.max(1, page - 1))}
+                  disabled={page === 1}
+                  className="px-3 py-2 text-sm font-medium text-slate-500 bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  이전
+                </button>
+                <span className="px-3 py-2 text-sm text-slate-700">
+                  {page} / {Math.ceil(riskGroupsData.totalCount / pageSize)}
+                </span>
+                <button
+                  onClick={() => setPage(page + 1)}
+                  disabled={page >= Math.ceil(riskGroupsData.totalCount / pageSize)}
+                  className="px-3 py-2 text-sm font-medium text-slate-500 bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  다음
+                </button>
+              </nav>
+            </div>
+          )}
+        </div>
+      </div>
+    </Layout>
+  );
+} 
