@@ -197,9 +197,9 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
   };
 
   const title = isImported 
-    ? "Imported Risk Property Setting" 
+    ? "Import Risk Group - Property Settings" 
     : isNew 
-      ? "New Risk Property Setting" 
+      ? "New Risk Group - Property Settings" 
       : "Risk Analysis Property Setting";
 
   const getIcon = () => {
@@ -242,10 +242,23 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={isCreateMode ? "Create new risk analysis" : "Settings"}
+      title={title}
       footerContent={renderFooter()}
     >
       <div className="space-y-4">
+        {/* Import 모드일 때 안내 메시지 */}
+        {isImported && (
+          <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-4">
+            <div className="flex items-center">
+              <svg className="w-4 h-4 text-blue-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+              <p className="text-sm text-blue-700">
+                파일을 Import하기 전에 Risk Group의 속성을 설정해주세요. 설정한 이름이 Risk Group의 제목으로 사용됩니다.
+              </p>
+            </div>
+          </div>
+        )}
         <div className="flex flex-col">
           <label className="text-gray-600 text-sm mb-1">
             Risk analysis name <RequiredMark />

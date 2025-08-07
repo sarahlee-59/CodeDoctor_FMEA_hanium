@@ -53,7 +53,7 @@ const Layout: React.FC<LayoutProps> = ({
           )}
           
           {}
-          <div className="flex-1 px-6 pt-4">
+          <div className="flex-1 px-6" style={{ paddingTop: toolbar ? '5rem' : '1rem' }}>
             {children}
           </div>
         </main>

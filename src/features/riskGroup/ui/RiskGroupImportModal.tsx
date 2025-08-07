@@ -2,6 +2,8 @@ import React, { useState, useRef } from 'react';
 import Modal from '../../../shared/ui/Modal';
 import Button from '../../../shared/ui/Button';
 import useRiskGroupImport from '../model/useRiskGroupImport';
+import PropertySettingModal from './PropertySettingModal';
+import type { RiskData } from '../../../entities/risk/model';
 
 interface RiskGroupImportModalProps {
   isOpen: boolean;
@@ -16,6 +18,8 @@ const RiskGroupImportModal: React.FC<RiskGroupImportModalProps> = ({
 }) => {
   const [dragActive, setDragActive] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [showPropertyModal, setShowPropertyModal] = useState(false);
+  const [importedRiskData, setImportedRiskData] = useState<Partial<RiskData> | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const { isImporting, importFile, clearImportState } = useRiskGroupImport();
@@ -50,11 +54,24 @@ const RiskGroupImportModal: React.FC<RiskGroupImportModalProps> = ({
     if (!selectedFile) return;
 
     try {
-      const result = await importFile(selectedFile);
-      if (result.success) {
-        onImportComplete?.();
-        handleClose();
-      }
+      // 파일명에서 Risk 이름 추출
+      const fileName = selectedFile.name.split('.').slice(0, -1).join('.');
+      
+      // 임시 Risk 데이터 생성 (설정 모달용)
+      const tempRiskData: Partial<RiskData> = {
+        name: fileName,
+        patientsPerYear: 1000,
+        period: 1,
+        currency: '$',
+        finalGoal: 'Successful Treatment',
+        note: `Imported from ${selectedFile.name}`,
+        status: 'Draft'
+      };
+      
+      // 설정 모달 표시
+      setImportedRiskData(tempRiskData);
+      setShowPropertyModal(true);
+      
     } catch (error) {
       console.error('Import failed:', error);
     }
@@ -62,12 +79,28 @@ const RiskGroupImportModal: React.FC<RiskGroupImportModalProps> = ({
 
   const handleClose = () => {
     setSelectedFile(null);
+    setShowPropertyModal(false);
+    setImportedRiskData(null);
     clearImportState();
     onClose();
   };
 
   const handleFileInputClick = () => {
     fileInputRef.current?.click();
+  };
+
+  const handlePropertySave = async (formData: any) => {
+    if (!selectedFile) return;
+
+    try {
+      const result = await importFile(selectedFile, formData);
+      if (result.success) {
+        onImportComplete?.();
+        handleClose();
+      }
+    } catch (error) {
+      console.error('Import failed:', error);
+    }
   };
 
   return (
@@ -163,6 +196,16 @@ const RiskGroupImportModal: React.FC<RiskGroupImportModalProps> = ({
           </Button>
         </div>
       </div>
+
+      {/* Property Setting Modal */}
+      <PropertySettingModal
+        isOpen={showPropertyModal}
+        onClose={() => setShowPropertyModal(false)}
+        onSave={handlePropertySave}
+        initialData={importedRiskData}
+        isImported={true}
+        isNew={false}
+      />
     </Modal>
   );
 };

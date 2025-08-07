@@ -23,7 +23,7 @@ interface ImportResult {
 
 interface UseRiskGroupImportResult {
   isImporting: boolean;
-  importFile: (file: File) => Promise<ImportResult>;
+  importFile: (file: File, settings?: any) => Promise<ImportResult>;
   clearImportState: () => void;
 }
 
@@ -31,14 +31,14 @@ export const useRiskGroupImport = (): UseRiskGroupImportResult => {
   const [isImporting, setIsImporting] = useState(false);
   const { showToast } = useToast();
 
-  const importFile = async (file: File): Promise<ImportResult> => {
+  const importFile = async (file: File, settings?: any): Promise<ImportResult> => {
     setIsImporting(true);
     const errors: string[] = [];
     let importedCount = 0;
 
     try {
-      // 1. 파일명에서 Risk Group 이름 추출
-      const fileName = file.name.split('.').slice(0, -1).join('.');
+      // 1. 파일명에서 Risk Group 이름 추출 (설정에서 이름이 있으면 사용)
+      const fileName = settings?.name || file.name.split('.').slice(0, -1).join('.');
       
       // 2. Risk Group 생성
       const riskGroupId = generateRiskGroupId();
@@ -67,13 +67,13 @@ export const useRiskGroupImport = (): UseRiskGroupImportResult => {
         neff: 0,
         version: 1,
         updated: getCurrentTimestamp(),
-        status: 'Draft',
-        note: `Imported from ${file.name}`,
-        patientsPerYear: 1000,
-        period: 1,
-        currency: '$',
-        nextDueDate: '',
-        finalGoal: 'Successful Treatment',
+        status: settings?.status || 'Draft',
+        note: settings?.note || `Imported from ${file.name}`,
+        patientsPerYear: settings?.patientsPerYear || 1000,
+        period: settings?.period || 1,
+        currency: settings?.currency || '$',
+        nextDueDate: settings?.nextDueDate || '',
+        finalGoal: settings?.finalGoal || 'Successful Treatment',
         steps: [] // 하위 호환성을 위해 빈 배열
       };
 

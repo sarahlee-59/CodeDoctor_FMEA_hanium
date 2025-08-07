@@ -1,34 +1,35 @@
 import { useQuery } from '@tanstack/react-query';
-import { getUserProfile } from '../api/user';
-import { useUserStore } from '../stores/userStore';
-import { type UserProfile } from '../api/user';
+
+// 사용자 프로필 조회 API
+const fetchUserProfile = async () => {
+  const token = localStorage.getItem('authToken');
+  
+  if (!token) {
+    throw new Error('Authentication required');
+  }
+
+  const response = await fetch('/api/user/profile', {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    }
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch user profile');
+  }
+
+  const data = await response.json();
+  return data.data;
+};
 
 export const useUser = () => {
-  const { user, setUser } = useUserStore();
-  
-  // 로그인 상태 확인 (토큰 존재 여부)
-  const isLoggedIn = !!localStorage.getItem('authToken');
-
   return useQuery({
     queryKey: ['user', 'profile'],
-    queryFn: async () => {
-      try {
-        const response = await getUserProfile();
-        if (response.success) {
-          setUser(response.data);
-          return response.data;
-        } else {
-          throw new Error('Failed to fetch user profile');
-        }
-      } catch (error) {
-        throw error;
-      }
-    },
-    enabled: isLoggedIn, // 로그인된 경우에만 API 호출
+    queryFn: fetchUserProfile,
+    enabled: !!localStorage.getItem('authToken'),
     staleTime: 5 * 60 * 1000, // 5분
     cacheTime: 10 * 60 * 1000, // 10분
-    retry: 1,
-    // 초기 데이터로 store의 user 정보 사용
-    initialData: user,
   });
 }; 

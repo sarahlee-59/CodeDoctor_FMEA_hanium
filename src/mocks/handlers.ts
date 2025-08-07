@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import { getRisksFromStorage, saveRisksToStorage, riskAPI } from '../entities/risk/api';
+import { getRisksFromStorage, saveRisksToStorage, riskAPI, getRiskGroupsFromStorage, saveRiskGroupsToStorage } from '../entities/risk/api';
 import type { RiskData } from '../entities/risk/model';
 
 // 로그인 핸들러
@@ -108,21 +108,36 @@ export const riskGroupsHandler = http.get('/api/risk-groups', ({ request }) => {
   const pageSize = parseInt(url.searchParams.get('pageSize') || '10')
 
   try {
-    // 로컬스토리지에서 실제 Risk 데이터 가져오기
-    const risks = getRisksFromStorage();
+    // 🎯 새로운 구조의 Risk Group 데이터를 우선 사용
+    const riskGroups = getRiskGroupsFromStorage();
     
-    // Risk 데이터를 RiskGroup 형태로 변환
-    const riskGroups = risks.map((risk: RiskData) => ({
-      id: risk.id,
-      name: risk.name,
-      description: risk.note || `${risk.name} 리스크 분석 프로젝트`,
-      createdAt: risk.updated || new Date().toISOString(),
-      updatedAt: risk.updated || new Date().toISOString(),
-      riskCount: risk.total || 0, // 총 리스크 개수
-      status: risk.status === 'Pending' ? 'active' : 'inactive',
-      createdBy: 'admin',
-      lastModifiedBy: 'admin'
-    }));
+    // Risk Group이 없는 경우 기존 Risk 데이터를 변환하여 사용
+    if (riskGroups.length === 0) {
+      const risks = getRisksFromStorage();
+      
+      // Risk 데이터를 RiskGroup 형태로 변환
+      const convertedRiskGroups = risks.map((risk: RiskData) => ({
+        id: risk.id,
+        name: risk.name,
+        description: risk.note || `${risk.name} 리스크 분석 프로젝트`,
+        createdAt: risk.updated || new Date().toISOString(),
+        updatedAt: risk.updated || new Date().toISOString(),
+        riskCount: risk.total || 0, // 총 리스크 개수
+        status: risk.status === 'Pending' ? 'active' : 'inactive',
+        createdBy: 'admin',
+        lastModifiedBy: 'admin'
+      }));
+      
+      // 변환된 데이터를 저장
+      saveRiskGroupsToStorage(convertedRiskGroups);
+      return HttpResponse.json({
+        success: true,
+        data: convertedRiskGroups,
+        totalCount: convertedRiskGroups.length,
+        page,
+        pageSize
+      });
+    }
 
     // 페이지네이션 계산
     const startIndex = (page - 1) * pageSize

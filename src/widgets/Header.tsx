@@ -7,7 +7,14 @@ import {
   FiDownload, 
   FiSettings, 
   FiInfo, 
-  FiLogOut 
+  FiLogOut,
+  FiCode,
+  FiFolder,
+  FiBarChart,
+  FiAlertTriangle,
+  FiGitBranch,
+  FiFileText,
+  FiCpu
 } from 'react-icons/fi';
 import logoImage from '../assets/logo.png';
 import { useUser } from '../shared/hooks/useUser';
@@ -15,11 +22,13 @@ import { useNotificationCount } from '../shared/hooks/useNotifications';
 import { useUserStore } from '../shared/stores/userStore';
 import { useNotificationStore } from '../shared/stores/notificationStore';
 import { useToast } from '../shared/contexts/ToastContext';
+import { useAuth } from '../features/auth/model/useAuth';
 import { type UserProfile } from '../shared/api/user';
 import NotificationDropdown from './NotificationDropdown';
 import SettingsDropdown from './SettingsDropdown';
 import DownloadDropdown from './DownloadDropdown';
 import InfoDropdown from './InfoDropdown';
+import DebugDropdown from './DebugDropdown';
 
 interface HeaderProps {
   title: string;
@@ -46,6 +55,7 @@ const Header: React.FC<HeaderProps> = ({
   const [downloadDropdownOpen, setDownloadDropdownOpen] = useState(false);
   const [infoDropdownOpen, setInfoDropdownOpen] = useState(false);
   const [logoutDropdownOpen, setLogoutDropdownOpen] = useState(false);
+  const [debugDropdownOpen, setDebugDropdownOpen] = useState(false);
   
   // 🎯 드롭다운 닫힘 애니메이션 상태
   const [userDropdownClosing, setUserDropdownClosing] = useState(false);
@@ -54,12 +64,14 @@ const Header: React.FC<HeaderProps> = ({
   const [downloadDropdownClosing, setDownloadDropdownClosing] = useState(false);
   const [infoDropdownClosing, setInfoDropdownClosing] = useState(false);
   const [logoutDropdownClosing, setLogoutDropdownClosing] = useState(false);
+  const [debugDropdownClosing, setDebugDropdownClosing] = useState(false);
   
   const notificationRef = useRef<HTMLDivElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
   const downloadRef = useRef<HTMLDivElement>(null);
   const infoRef = useRef<HTMLDivElement>(null);
   const logoutRef = useRef<HTMLDivElement>(null);
+  const debugRef = useRef<HTMLDivElement>(null);
   const userDropdownRef = useRef<HTMLDivElement>(null);
   
   const navigate = useNavigate();
@@ -73,13 +85,18 @@ const Header: React.FC<HeaderProps> = ({
   
   // TanStack Query hooks
   const { data: userData, isLoading: userLoading } = useUser();
-  const { data: notificationCount, refetch: refetchNotificationCount } = useNotificationCount();
+  
+  // Auth hook
+  const { logout } = useAuth();
   
   // 로그인 상태 확인
   const isLoggedIn = !!localStorage.getItem('authToken');
   
   // 현재 유저 정보 (API 데이터 우선, 없으면 store 데이터)
   const currentUser: UserProfile | null = (userData as UserProfile) || user || null;
+  
+  // 사용자별 알림 수 조회
+  const { data: notificationCount, refetch: refetchNotificationCount } = useNotificationCount(currentUser?.id);
   
   // 현재 알림 수 (API 데이터 우선, 없으면 store 데이터)
   const currentUnreadCount: number = (notificationCount as number) ?? unreadCount ?? 0;
@@ -94,11 +111,7 @@ const Header: React.FC<HeaderProps> = ({
         {
           id: 'risk-group',
           name: 'Risk Group',
-          icon: (
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-            </svg>
-          )
+          icon: <FiFolder className="w-5 h-5" />
         }
       ];
       }
@@ -109,47 +122,27 @@ const Header: React.FC<HeaderProps> = ({
     {
       id: 'process-map',
       name: 'Process Map',
-      icon: (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-        </svg>
-      )
+      icon: <FiBarChart className="w-5 h-5" />
     },
     {
       id: 'fmea-table',
-      name: 'Failure Mode',
-      icon: (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
-        </svg>
-      )
+      name: 'FMEA Table',
+      icon: <FiAlertTriangle className="w-5 h-5" />
     },
     {
       id: 'ai-failure-modes',
       name: 'AI Failure Modes',
-      icon: (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-        </svg>
-      )
+      icon: <FiCpu className="w-5 h-5" />
     },
     {
       id: 'fault-tree-analysis',
       name: 'Fault Tree Analysis',
-      icon: (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-        </svg>
-      )
+      icon: <FiGitBranch className="w-5 h-5" />
     },
     {
       id: 'report',
       name: 'Report',
-      icon: (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-        </svg>
-      )
+      icon: <FiFileText className="w-5 h-5" />
     }
   ];
     }
@@ -206,21 +199,16 @@ const Header: React.FC<HeaderProps> = ({
     if (downloadDropdownOpen) closeDropdownWithAnimation(setDownloadDropdownClosing, setDownloadDropdownOpen);
     if (infoDropdownOpen) closeDropdownWithAnimation(setInfoDropdownClosing, setInfoDropdownOpen);
     if (logoutDropdownOpen) closeDropdownWithAnimation(setLogoutDropdownClosing, setLogoutDropdownOpen);
+    if (debugDropdownOpen) closeDropdownWithAnimation(setDebugDropdownClosing, setDebugDropdownOpen);
   };
   
   // 로그아웃 처리
   const handleLogout = () => {
-    // localStorage 정리
-    localStorage.removeItem('authToken');
+    // useAuth 훅의 logout 함수 사용
+    logout();
     
-    // Zustand store 정리
-    setUser(undefined as any);
+    // 알림 카운트 초기화
     setUnreadCount(0);
-    
-    // TanStack Query cache 정리
-    queryClient.removeQueries({ queryKey: ['user', 'profile'] });
-    queryClient.removeQueries({ queryKey: ['notifications'] });
-    queryClient.removeQueries({ queryKey: ['notifications', 'count'] });
     
     // 로그인 페이지로 리다이렉트
     navigate('/', { replace: true });
@@ -259,16 +247,21 @@ const Header: React.FC<HeaderProps> = ({
       if (logoutRef.current && !logoutRef.current.contains(event.target as Node)) {
         if (logoutDropdownOpen) closeDropdownWithAnimation(setLogoutDropdownClosing, setLogoutDropdownOpen);
       }
+
+      // 디버깅 드롭다운 외부 클릭
+      if (debugRef.current && !debugRef.current.contains(event.target as Node)) {
+        if (debugDropdownOpen) closeDropdownWithAnimation(setDebugDropdownClosing, setDebugDropdownOpen);
+      }
     };
 
-    if (userDropdownOpen || notificationDropdownOpen || settingsDropdownOpen || downloadDropdownOpen || infoDropdownOpen || logoutDropdownOpen) {
+    if (userDropdownOpen || notificationDropdownOpen || settingsDropdownOpen || downloadDropdownOpen || infoDropdownOpen || logoutDropdownOpen || debugDropdownOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [userDropdownOpen, notificationDropdownOpen, settingsDropdownOpen, downloadDropdownOpen, infoDropdownOpen, logoutDropdownOpen]);
+  }, [userDropdownOpen, notificationDropdownOpen, settingsDropdownOpen, downloadDropdownOpen, infoDropdownOpen, logoutDropdownOpen, debugDropdownOpen]);
   
   // 드롭다운 애니메이션 효과
   useEffect(() => {
@@ -358,15 +351,20 @@ const Header: React.FC<HeaderProps> = ({
     handleLogout();
   };
 
+  const handleDebugClick = () => {
+    closeAllDropdownsWithAnimation();
+    setDebugDropdownOpen(!debugDropdownOpen);
+  };
+
   return (
-    <header className="bg-slate-800 shadow w-full h-14">
+    <header className="bg-slate-800 shadow w-full h-16">
       <div className="w-full h-full px-4">
         <div className="flex items-center whitespace-nowrap h-full">
           <div className="flex items-center mr-6 pt-1" style={{ minWidth: '200px', maxWidth: '300px' }}>
             <img 
               src={logoImage} 
               alt="FMEA Analytics Logo" 
-              style={{ height: '55px', width: '230px', objectFit: 'contain' }}
+              style={{ height: '60px', width: '230px', objectFit: 'contain' }}
             />
           </div>
           
@@ -526,6 +524,23 @@ const Header: React.FC<HeaderProps> = ({
                     isOpen={infoDropdownOpen}
                     onClose={() => setInfoDropdownOpen(false)}
                     isClosing={infoDropdownClosing}
+                  />
+                </div>
+
+                {/* 디버깅 아이콘 */}
+                <div className="relative" ref={debugRef}>
+                  <button 
+                    onClick={handleDebugClick}
+                    className="w-8 h-8 text-gray-300 hover:text-white transition-colors flex items-center justify-center"
+                  >
+                    <FiCode className="w-6 h-6" />
+                  </button>
+                  
+                  {/* 디버깅 드롭다운 */}
+                  <DebugDropdown 
+                    isOpen={debugDropdownOpen}
+                    onClose={() => setDebugDropdownOpen(false)}
+                    isClosing={debugDropdownClosing}
                   />
                 </div>
 

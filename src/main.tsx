@@ -2,18 +2,20 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ToastProvider } from './shared/contexts/ToastContext'
-import { CustomDevtools } from './shared/ui/CustomDevtools'
+
 import App from './app/index.tsx'
 import './index.css'
 
-// MSW 설정
+// MSW 초기화 (개발 환경에서만)
 async function enableMocking() {
   if (process.env.NODE_ENV !== 'development') {
-    return
+    return;
   }
 
-  const { worker } = await import('./mocks/browser')
-  return worker.start()
+  const { worker } = await import('./mocks/browser');
+  return worker.start({
+    onUnhandledRequest: 'bypass', // 처리되지 않은 요청은 실제 네트워크로 전달
+  });
 }
 
 // TanStack Query 클라이언트 설정
@@ -32,7 +34,6 @@ enableMocking().then(() => {
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
         <App />
-          <CustomDevtools />
         </ToastProvider>
       </QueryClientProvider>
     </React.StrictMode>,

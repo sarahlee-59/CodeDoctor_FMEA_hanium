@@ -674,7 +674,7 @@ export function migrateToNewStructure(): void {
         neff: oldRisk.neff,
         version: oldRisk.version,
         updated: oldRisk.updated,
-        status: oldRisk.status,
+        status: oldRisk.status as 'Draft' | 'Pending',
         note: oldRisk.note,
         patientsPerYear: oldRisk.patientsPerYear,
         period: oldRisk.period,

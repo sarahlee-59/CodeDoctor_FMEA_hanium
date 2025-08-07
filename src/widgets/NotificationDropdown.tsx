@@ -6,8 +6,9 @@ import {
   FiCheckCircle, 
   FiAlertCircle 
 } from 'react-icons/fi';
-import { useNotifications } from '../shared/hooks/useNotifications';
+import { useNotifications, useMarkNotificationAsRead, useMarkAllNotificationsAsRead } from '../shared/hooks/useNotifications';
 import { useNotificationStore } from '../shared/stores/notificationStore';
+import { useUserStore } from '../shared/stores/userStore';
 import { type Notification } from '../shared/api/notifications';
 
 interface NotificationDropdownProps {
@@ -17,12 +18,32 @@ interface NotificationDropdownProps {
 }
 
 const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onClose, isClosing = false }) => {
+  const { user } = useUserStore();
   const { notifications, isLoading, error } = useNotificationStore();
-  const { refetch } = useNotifications();
+  const { refetch } = useNotifications(user?.id);
+  const { markAsRead } = useMarkNotificationAsRead();
+  const { markAllAsRead } = useMarkAllNotificationsAsRead();
 
-  const handleNotificationClick = () => {
-    // 알림 클릭 시 처리 로직
-    console.log('알림 클릭됨');
+  const handleNotificationClick = async (notification: Notification) => {
+    try {
+      // 알림을 읽음 처리
+      if (!notification.isRead) {
+        await markAsRead(notification.id);
+      }
+      
+      // 알림 클릭 시 처리 로직
+      console.log('알림 클릭됨:', notification);
+    } catch (error) {
+      console.error('알림 읽음 처리 실패:', error);
+    }
+  };
+
+  const handleMarkAllAsRead = async () => {
+    try {
+      await markAllAsRead();
+    } catch (error) {
+      console.error('모든 알림 읽음 처리 실패:', error);
+    }
   };
 
   const formatDate = (dateString: string) => {
@@ -94,7 +115,7 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onC
             {notifications.map((notification) => (
               <div
                 key={notification.id}
-                onClick={handleNotificationClick}
+                onClick={() => handleNotificationClick(notification)}
                 className={`p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors ${
                   !notification.isRead ? 'bg-blue-50' : ''
                 }`}
@@ -132,10 +153,7 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onC
       {notifications.length > 0 && (
         <div className="p-3 border-t border-gray-200">
           <button
-            onClick={() => {
-              // 모든 알림 읽음 처리
-              console.log('모든 알림 읽음 처리');
-            }}
+            onClick={handleMarkAllAsRead}
             className="w-full text-xs text-blue-600 hover:text-blue-800 text-center"
           >
             모든 알림 읽음 처리
