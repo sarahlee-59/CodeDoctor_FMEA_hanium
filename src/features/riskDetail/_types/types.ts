@@ -122,3 +122,28 @@ export interface ValidationResult {
   errors: string[];
   warnings: string[];
 } 
+
+// Fault Tree Analysis 테이블용 타입 (확장 가능하도록 설계)
+export type FaultGateType = 'and-gate' | 'or-gate';
+
+export interface FaultAnalysisRow {
+  itemId: string; // FlatItem id
+  stepNumber: string;
+  majorProcesses: string;
+  step: string;
+  failureMode: string;
+  avgO: number;
+  avgS: number;
+  avgD: number;
+  avgRPN: number;
+  rankNumber: number;
+  gateType: FaultGateType;
+  notes?: string;
+}
+
+export interface FaultAnalysisColumnConfig {
+  key: keyof FaultAnalysisRow;
+  label: string;
+  width?: number | string;
+  align?: 'left' | 'center' | 'right';
+}

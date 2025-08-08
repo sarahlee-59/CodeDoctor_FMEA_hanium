@@ -1,10 +1,11 @@
 import { useNavigate, useParams } from 'react-router-dom';
+import Layout from '../../../app/layout';
 import type { RiskData } from '../../../entities/risk/model';
 import { useRiskDetail } from '../../../features/riskDetail/_model/useRiskDetail';
+import FaultTreeAnalysisTable from '../../../features/riskDetail/faultTreeAnalysis/FaultTreeAnalysisTable';
 import FaultTreeDiagram from '../../../features/riskDetail/faultTreeAnalysis/FaultTreeDiagram';
 import PropertySettingModal from '../../../features/riskGroup/ui/PropertySettingModal';
 import useModal from '../../../shared/hooks/useModal';
-import Layout from '../../../app/layout';
 import Toolbar from '../../../widgets/Toolbar';
 
 export default function FaultTreeAnalysisPage() {
@@ -100,39 +101,45 @@ export default function FaultTreeAnalysisPage() {
         />
       }
     >
-      <div className="flex-1 border border-gray-200 rounded-md overflow-hidden bg-[#e9f5fe] px-4 pt-4 pb-4 mt-20">
-        <div className="bg-white rounded-md shadow h-full p-6 overflow-hidden flex flex-col">
-          
+      <div className="flex-1 px-4 pt-2 pb-4">
+        <div className="rounded-md h-full overflow-hidden flex flex-col bg-slate-900">
           {/* Header */}
-          <div className="mb-6">
-            <h2 className="text-xl font-bold text-gray-800 mb-2">
-              Fault Tree Analysis
-            </h2>
-            <p className="text-gray-600">
-              Interactive fault tree diagram showing failure mode relationships and risk levels
-            </p>
+          <div className="px-5 pt-4 pb-3 border-b border-slate-700 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-700">
+            <h2 className="text-xl font-bold text-white mb-0.5">Fault Tree Analysis</h2>
+            <p className="text-slate-300 text-sm">Interactive fault tree diagram showing failure mode relationships and risk levels</p>
           </div>
 
-          {/* Fault Tree Visualization Area */}
-          <div className="flex-1 border border-gray-200 rounded-lg overflow-hidden">
-            <FaultTreeDiagram riskId={Number(riskId)} finalGoal={risk.finalGoal} />
+          {/* Fault Tree Analysis: 좌측 테이블, 우측 다이어그램 */}
+          <div className="flex-1 grid grid-cols-12 gap-4 p-4">
+            {/* Left: Analysis Table (40%) */}
+            <div className="col-span-12 lg:col-span-5 border border-slate-700 rounded-lg overflow-hidden bg-slate-800" style={{ height: '70vh' }}>
+              <FaultTreeAnalysisTable riskId={Number(riskId)} maxHeightClass="max-h-[70vh]" />
+            </div>
+            {/* Right: Diagram (60%) */}
+            <div className="col-span-12 lg:col-span-7 border border-slate-700 rounded-lg overflow-hidden bg-slate-800" style={{ height: '70vh' }}>
+              <div className="h-full">
+                <FaultTreeDiagram riskId={Number(riskId)} finalGoal={risk.finalGoal} />
+              </div>
+            </div>
           </div>
 
           {/* Legend */}
-          <div className="mt-4 bg-gray-50 rounded-lg p-4">
-            <h3 className="text-sm font-semibold text-gray-700 mb-2">Legend</h3>
-            <div className="flex flex-wrap gap-4 text-xs text-gray-600">
-              <div className="flex items-center">
-                <div className="w-3 h-3 bg-green-500 rounded mr-2"></div>
-                <span>Low Risk</span>
-              </div>
-              <div className="flex items-center">
-                <div className="w-3 h-3 bg-yellow-500 rounded mr-2"></div>
-                <span>Medium Risk</span>
-              </div>
-              <div className="flex items-center">
-                <div className="w-3 h-3 bg-red-500 rounded mr-2"></div>
-                <span>High Risk</span>
+          <div className="mt-0 px-4 pb-4">
+            <div className="bg-slate-800 rounded-lg p-3 border border-slate-700">
+              <h3 className="text-sm font-semibold text-slate-200 mb-2">Legend</h3>
+              <div className="flex flex-wrap gap-4 text-xs text-slate-300">
+                <div className="flex items-center">
+                  <div className="w-3 h-3 bg-green-500 rounded mr-2"></div>
+                  <span>Low Risk</span>
+                </div>
+                <div className="flex items-center">
+                  <div className="w-3 h-3 bg-yellow-500 rounded mr-2"></div>
+                  <span>Medium Risk</span>
+                </div>
+                <div className="flex items-center">
+                  <div className="w-3 h-3 bg-red-500 rounded mr-2"></div>
+                  <span>High Risk</span>
+                </div>
               </div>
             </div>
           </div>

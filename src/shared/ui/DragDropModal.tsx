@@ -1,6 +1,6 @@
 import React from 'react';
+import type { PendingMove } from '../../features/riskDetail/processMap/managers/TreeViewDragManager';
 import Button from './Button';
-import type { PendingMove } from '../../features/riskDetail/faultTreeAnalysis/managers/TreeViewDragManager';
 
 interface DragDropModalProps {
   isOpen: boolean;

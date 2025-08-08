@@ -9,10 +9,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getFlatItemsForRisk } from '../../../entities/risk/api';
 import { type FlatItem } from '../../../entities/risk/model';
+import { TreeViewToastManager } from '../fmeaTable/managers/TreeViewToastManager';
+import TreeToasts from '../processMap/TreeToasts';
 import { FaultTreeManager, type FaultTreeNode } from './managers/FaultTreeManager';
 import { FaultTreeUIManager } from './managers/FaultTreeUIManager';
-import { TreeViewToastManager } from '../fmeaTable/managers/TreeViewToastManager';
-import TreeToasts from './TreeToasts';
 
 interface FaultTreeDiagramProps {
   riskId: number;
@@ -559,7 +559,7 @@ const FaultTreeDiagram: React.FC<FaultTreeDiagramProps> = ({ riskId, finalGoal }
 
              {/* 다이어그램 영역 */}
        <div 
-         className="w-full h-full overflow-auto"
+         className="w-full h-full overflow-hidden"
          onMouseDown={handleMouseDown}
          onMouseMove={handleMouseMove}
          onMouseUp={handleMouseUp}

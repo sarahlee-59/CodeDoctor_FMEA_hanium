@@ -1,24 +1,21 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useRiskDetail } from '../_model/useRiskDetail';
-import { useRiskStepTreeDataManager } from '../processMap/managers/RiskStepTreeDataManager';
-import { useTreeViewToastManager } from './managers/TreeViewToastManager';
+import React, { useMemo, useState } from 'react';
+import { FiAlertTriangle, FiBarChart2, FiCheckCircle, FiEdit2, FiFilter, FiPlus, FiTrash2, FiUpload, FiXCircle } from 'react-icons/fi';
 import {
-  extractIndexNo, 
-  getNextIndexNo, 
-  initializeMaxIndexNo 
-} from '../../../shared/utils/idGenerator';
-import { 
-  getFlatItemsForRisk,
   addFlatItem,
-  updateFlatItem,
-  deleteFlatItem
+  deleteFlatItem,
+  getFlatItemsForRisk,
+  updateFlatItem
 } from '../../../entities/risk/api';
 import type { FlatItem, FMEAItem, StepGroup } from '../../../entities/risk/model';
-import type { TreeNodeData } from '../_types/types';
 import Button from '../../../shared/ui/Button';
 import Dropdown from '../../../shared/ui/Dropdown';
 import Popup from '../../../shared/ui/Popup';
-import { FiPlus, FiEdit2, FiTrash2, FiFilter, FiSearch, FiDownload, FiUpload, FiBarChart2, FiAlertTriangle, FiCheckCircle, FiXCircle } from 'react-icons/fi';
+import {
+  extractIndexNo,
+  getNextIndexNo,
+  initializeMaxIndexNo
+} from '../../../shared/utils/idGenerator';
+import type { TreeNodeData } from '../_types/types';
 
 
 interface FMEATableViewProps {

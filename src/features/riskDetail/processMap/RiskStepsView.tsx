@@ -1,21 +1,17 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FiFolder } from 'react-icons/fi';
-import { useRiskDetail } from '../_model/useRiskDetail';
-import { useRiskStepTreeDataManager } from './managers/RiskStepTreeDataManager';
-import { useTreeViewToastManager } from '../fmeaTable/managers/TreeViewToastManager';
-import { useRiskStepSearchManager } from './managers/RiskStepSearchManager';
-import { useRiskStepExportManager } from './managers/RiskStepExportManager';
-import {
-  generateStepId, 
-  generateStepGroupId 
-} from '../../../shared/utils/idGenerator';
 import { CreateConfirmModal, DeleteConfirmModal, UpdateConfirmModal } from '../../../shared/ui/Modal';
-import { RiskStepEditManager, type EditManagerCallbacks } from './managers/RiskStepEditManager';
-import { RiskStepExportManager } from './managers/RiskStepExportManager';
-import { RiskStepSearchManager } from './managers/RiskStepSearchManager';
+import {
+  generateStepGroupId,
+  generateStepId
+} from '../../../shared/utils/idGenerator';
 import type { RiskStepsViewProps, TreeNodeData } from '../_types/types';
-import CustomTreeView, { type CustomTreeViewRef } from '../faultTreeAnalysis/CustomTreeView';
+import CustomTreeView, { type CustomTreeViewRef } from './CustomTreeView';
+import { RiskStepEditManager, type EditManagerCallbacks } from './managers/RiskStepEditManager';
+import { useRiskStepExportManager } from './managers/RiskStepExportManager';
+import { useRiskStepSearchManager } from './managers/RiskStepSearchManager';
+import { useRiskStepTreeDataManager } from './managers/RiskStepTreeDataManager';
 
 const RiskStepsView: React.FC<RiskStepsViewProps> = ({ 
   steps, 
