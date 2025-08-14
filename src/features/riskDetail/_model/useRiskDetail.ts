@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { RiskData, StepGroup, FMEAItem, FlatItem } from '../../../entities/risk/model';
-import { riskAPI, getFlatItemsForRisk } from '../../../entities/risk/api';
+import { riskAPI, getFlatItemsForRiskGroup } from '../../../entities/risk/api';
 
 interface UseRiskDetailReturn {
   risk: RiskData | null;
@@ -92,7 +92,7 @@ export function useRiskDetail(riskId: number | null): UseRiskDetailReturn {
         setRisk(foundRisk);
         
         // 🎯 간소화된 플로우: FlatItem에서 StepGroup 생성
-        const flatItems = getFlatItemsForRisk(foundRisk.id);
+        const flatItems = getFlatItemsForRiskGroup(foundRisk.id);
         const convertedSteps = convertFlatItemsToStepGroups(flatItems);
         setSteps(convertedSteps);
         
@@ -126,7 +126,7 @@ export function useRiskDetail(riskId: number | null): UseRiskDetailReturn {
         setRisk(updatedRisk);
         
         // 🎯 FlatItem 기반으로 steps 재생성
-        const flatItems = getFlatItemsForRisk(updatedRisk.id);
+        const flatItems = getFlatItemsForRiskGroup(updatedRisk.id);
         const convertedSteps = convertFlatItemsToStepGroups(flatItems);
         setSteps(convertedSteps);
       }
@@ -144,7 +144,7 @@ export function useRiskDetail(riskId: number | null): UseRiskDetailReturn {
       setFailureModes(updatedModes);
       
       // FlatItem에서 StepGroup 재생성
-      const flatItems = getFlatItemsForRisk(risk.id);
+      const flatItems = getFlatItemsForRiskGroup(risk.id);
       const convertedSteps = convertFlatItemsToStepGroups(flatItems);
       setSteps(convertedSteps);
     } catch (err) {

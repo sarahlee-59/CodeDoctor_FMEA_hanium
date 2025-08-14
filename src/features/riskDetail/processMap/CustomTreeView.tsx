@@ -106,24 +106,9 @@ const CustomTreeView = React.forwardRef<CustomTreeViewRef, CustomTreeViewProps>(
   }));
 
   // 🎯 디버깅 드롭다운 상태
-  const [showDebugDropdown, setShowDebugDropdown] = useState(false);
 
-  // 🎯 디버깅 드롭다운 외부 클릭 시 닫기
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (showDebugDropdown) {
-        const target = event.target as HTMLElement;
-        if (!target.closest('.debug-dropdown')) {
-          setShowDebugDropdown(false);
-        }
-      }
-    };
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [showDebugDropdown]);
+
 
 
 
@@ -167,79 +152,13 @@ const CustomTreeView = React.forwardRef<CustomTreeViewRef, CustomTreeViewProps>(
     }
   };
 
-  // 🎯 디버깅 토스트 테스트 함수들
-  const testToastSuccess = () => {
-    toastManager.showSuccessToast(TOAST_MESSAGES.SUCCESS.ITEM_MODIFIED, 'success');
-    setShowDebugDropdown(false);
-  };
 
-  const testToastError = () => {
-    toastManager.showSuccessToast(TOAST_MESSAGES.ERROR.PROCESSING_ERROR, 'error');
-    setShowDebugDropdown(false);
-  };
-
-  const testToastWarning = () => {
-    toastManager.showSuccessToast(TOAST_MESSAGES.WARNING.IRREVERSIBLE_ACTION, 'warning');
-    setShowDebugDropdown(false);
-  };
-
-  const testToastInfo = () => {
-    toastManager.showSuccessToast(TOAST_MESSAGES.INFO.AUTO_SAVE, 'info');
-    setShowDebugDropdown(false);
-  };
 
   return (
     <div className="bg-slate-800 shadow-sm overflow-hidden h-full flex flex-col relative" style={{ borderRadius: 0 }}>
-      {/* 🎯 디버깅 드롭다운 메뉴 */}
-      <div className="absolute top-2 right-2 z-[70]">
-        <div className="relative debug-dropdown">
-          <button
-            onClick={() => setShowDebugDropdown(!showDebugDropdown)}
-            className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center text-xs font-mono text-gray-600 border border-gray-300"
-            title="토스트 디버깅 도구"
-          >
-            🐛
-          </button>
+
           
-          {showDebugDropdown && (
-            <div className="absolute top-full right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg z-50 min-w-48">
-              <div className="py-1">
-                <div className="px-3 py-2 text-xs font-semibold text-gray-500 border-b border-gray-200">
-                  토스트 테스트
-                </div>
-                <button
-                  onClick={testToastSuccess}
-                  className="w-full px-3 py-2 text-left text-sm hover:bg-green-50 flex items-center text-green-700"
-                >
-                  <div className="w-3 h-3 bg-green-300 rounded-full mr-2"></div>
-                  Success 토스트
-                </button>
-                <button
-                  onClick={testToastError}
-                  className="w-full px-3 py-2 text-left text-sm hover:bg-red-50 flex items-center text-red-700"
-                >
-                  <div className="w-3 h-3 bg-red-300 rounded-full mr-2"></div>
-                  Error 토스트
-                </button>
-                <button
-                  onClick={testToastWarning}
-                  className="w-full px-3 py-2 text-left text-sm hover:bg-yellow-50 flex items-center text-yellow-700"
-                >
-                  <div className="w-3 h-3 bg-yellow-300 rounded-full mr-2"></div>
-                  Warning 토스트
-                </button>
-                <button
-                  onClick={testToastInfo}
-                  className="w-full px-3 py-2 text-left text-sm hover:bg-blue-50 flex items-center text-blue-700"
-                >
-                  <div className="w-3 h-3 bg-blue-300 rounded-full mr-2"></div>
-                  Info 토스트
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+
 
       <div className="flex-1 overflow-y-auto">
         {Array.isArray(data) && data.length > 0 ? data.map((node) => (

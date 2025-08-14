@@ -6,6 +6,7 @@ import RiskStepsView from '../../../features/riskDetail/processMap/RiskStepsView
 import RiskFlowChartView from '../../../features/riskDetail/processMap/RiskFlowChartView';
 import { useRiskDataFlow } from '../../../features/riskDetail/processMap/hooks/useRiskDataFlow';
 import PropertySettingModal from '../../../features/riskGroup/ui/PropertySettingModal';
+import LevelTagManagementModal from '../../../shared/ui/LevelTagManagementModal';
 import Layout from '../../../app/layout';
 import Toolbar from '../../../widgets/Toolbar';
 import { 
@@ -25,6 +26,7 @@ export default function ProcessMapPage() {
   
   const { risk, steps, isLoading, error, updateRiskInfo } = useRiskDetail(parsedRiskId);
   const propertyModal = useModal(false);
+  const levelTagModal = useModal(false);
   const [activeTab, setActiveTab] = useState('process-map');
   const [selectedItem, setSelectedItem] = useState<{
     type: 'majorProcess' | 'step' | 'failureMode';
@@ -142,6 +144,7 @@ export default function ProcessMapPage() {
           riskName={risk.name}
           onBackToList={handleBackToList}
           onEditSettings={handleEditSettings}
+          onLevelTagManagement={() => levelTagModal.open()}
           patientsPerYear={risk.patientsPerYear}
           period={risk.period}
           currency={risk.currency}
@@ -151,14 +154,21 @@ export default function ProcessMapPage() {
         />
       }
       modals={
-        <PropertySettingModal
-          isOpen={propertyModal.isOpen}
-          onClose={propertyModal.close}
-          onSave={handlePropertySave}
-          initialData={risk}
-          isImported={false}
-          isNew={false}
-        />
+        <>
+          <PropertySettingModal
+            isOpen={propertyModal.isOpen}
+            onClose={propertyModal.close}
+            onSave={handlePropertySave}
+            initialData={risk}
+            isImported={false}
+            isNew={false}
+          />
+          <LevelTagManagementModal
+            isOpen={levelTagModal.isOpen}
+            onClose={levelTagModal.close}
+            riskGroupId={risk?.riskGroupId}
+          />
+        </>
       }
     >
                            <div className="flex flex-col h-full w-full">

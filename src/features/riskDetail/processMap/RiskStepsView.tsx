@@ -856,7 +856,7 @@ const RiskStepsView: React.FC<RiskStepsViewProps> = ({
       </div>
       
       {/* Content */}
-      <div className="flex-1 overflow-hidden">
+      <div className="flex-1 overflow-hidden flex flex-col h-0">
         {searchState.term && filteredData.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-slate-400 p-8">
             <div className="mb-4">
@@ -882,130 +882,133 @@ const RiskStepsView: React.FC<RiskStepsViewProps> = ({
             </button>
           </div>
         ) : (
-          <CustomTreeView
-            ref={customTreeViewRef}
-            data={filteredData()}
-            selectedNodeId={selectedNodeId}
-            editingNodeId={editingState.editingNodeId}
-            editingFmeaNodeId={editingState.editingFMEANodeId}
-            editingValue={editingState.editingValue}
-            expandedIds={expandedIds}
-            showFailureModeToast={showFailureModeToast}
-            isPopupOpen={popupState.showDeleteConfirm || popupState.showNewContentConfirm}
-            searchTerm={searchState.term}
-            isSearchMode={searchManager.isSearchActive()}
-            onNavigateToNode={(nodeId) => {
-              const result = searchManager.navigateToNode(nodeId, data);
-              if (result.success) {
-                const newExpandedIds = new Set([...searchManager.getOriginalExpandedIds(), ...result.parentIds]);
-                setExpandedIds(newExpandedIds);
-                setSelectedNodeId(nodeId);
-              }
-            }}
-            onNodeClick={(node) => {
-              setSelectedNodeId(node.id);
-              if (!node.isFolder && node.fmeaData) {
-                editManager.toggleFailureModeInfo(node.id);
-              }
-            }}
-            onNodeEdit={(nodeId, newName) => {
-              console.log('🔧 onNodeEdit 호출:', nodeId, newName);
-              
-              // 빈 문자열은 취소 신호
-              if (newName === '') {
-                const currentNode = findNodeInData(data, nodeId);
-                if (currentNode) {
-                  console.log('❌ 편집 취소 신호 감지');
-                  editManager.cancelEdit(currentNode);
+          // 트리 뷰를 감싸는 스크롤 컨테이너 추가
+          <div className="h-full overflow-y-auto">
+            <CustomTreeView
+              ref={customTreeViewRef}
+              data={filteredData()}
+              selectedNodeId={selectedNodeId}
+              editingNodeId={editingState.editingNodeId}
+              editingFmeaNodeId={editingState.editingFMEANodeId}
+              editingValue={editingState.editingValue}
+              expandedIds={expandedIds}
+              showFailureModeToast={showFailureModeToast}
+              isPopupOpen={popupState.showDeleteConfirm || popupState.showNewContentConfirm}
+              searchTerm={searchState.term}
+              isSearchMode={searchManager.isSearchActive()}
+              onNavigateToNode={(nodeId) => {
+                const result = searchManager.navigateToNode(nodeId, data);
+                if (result.success) {
+                  const newExpandedIds = new Set([...searchManager.getOriginalExpandedIds(), ...result.parentIds]);
+                  setExpandedIds(newExpandedIds);
+                  setSelectedNodeId(nodeId);
                 }
-                return;
-              }
-              
-              const currentNode = findNodeInData(data, nodeId);
-              if (currentNode) {
-                console.log('✅ 편집 확정 처리:', currentNode.name, '->', newName);
-                editManager.confirmEdit(currentNode, newName);
-              } else {
-                console.error('❌ 노드를 찾을 수 없음:', nodeId);
-              }
-            }}
-            onNodeDelete={(nodeId) => {
-              const nodeToDelete = findNodeInData(data, nodeId);
-              if (nodeToDelete) {
-                editManager.showDeleteConfirmation(nodeId, nodeToDelete.name);
-              }
-            }}
-            onNodeAdd={(parentId, isFolder) => {
-              const newNode = treeDataManager.createNode(parentId, isFolder, '');
-              
-              // 트리에 노드 추가
-              const addNodeToTree = (nodes: TreeNodeData[]): TreeNodeData[] => {
-                if (parentId === 'root' || parentId === null) {
-                  return [...nodes, newNode];
+              }}
+              onNodeClick={(node) => {
+                setSelectedNodeId(node.id);
+                if (!node.isFolder && node.fmeaData) {
+                  editManager.toggleFailureModeInfo(node.id);
+                }
+              }}
+              onNodeEdit={(nodeId, newName) => {
+                console.log('🔧 onNodeEdit 호출:', nodeId, newName);
+                
+                // 빈 문자열은 취소 신호
+                if (newName === '') {
+                  const currentNode = findNodeInData(data, nodeId);
+                  if (currentNode) {
+                    console.log('❌ 편집 취소 신호 감지');
+                    editManager.cancelEdit(currentNode);
+                  }
+                  return;
                 }
                 
-                return nodes.map(node => {
-                  if (node.id === parentId) {
-                    return {
-                      ...node,
-                      children: [...(node.children || []), newNode]
-                    };
-                  } else if (node.children) {
-                    return {
-                      ...node,
-                      children: addNodeToTree(node.children)
-                    };
-                  }
-                  return node;
-                });
-              };
-
-              const newData = addNodeToTree(data);
-              
-              // 🎯 부모 폴더 확장을 먼저 처리 (이미 확장된 경우 중복 처리 방지)
-              if (parentId && parentId !== 'root') {
-                setExpandedIds(prev => {
-                  // 이미 확장된 폴더인지 확인
-                  if (prev.has(parentId)) {
-                    console.log('📁 부모 폴더가 이미 확장되어 있음:', parentId);
-                    return prev; // 변경 없이 반환
-                  }
-                  console.log('📁 부모 폴더 확장:', parentId);
-                  return new Set([...prev, parentId]);
-                });
-              }
-              
-              // 🎯 데이터 업데이트를 확장 상태 업데이트 후에 처리
-              setData(newData);
-              
-              // 🎯 편집 모드로 진입 (타이밍 조정)
-              setTimeout(() => {
-                editManager.startEdit(newNode.id, newNode.name);
-                setSelectedNodeId(newNode.id);
-              }, 50); // 100ms에서 50ms로 단축
-            }}
-            onNodeMove={handleNodeMove}
-            onFmeaEdit={(nodeId, fmeaData) => {
-              editManager.completeFMEAEdit(nodeId, fmeaData);
-            }}
-            onFmeaEditStart={(nodeId) => {
-              editManager.startFMEAEdit(nodeId);
-            }}
-            onFmeaEditCancel={(nodeId) => {
-              editManager.cancelFMEAEdit();
-            }}
-            onToggleExpand={(nodeId) => {
-              setExpandedIds(prev => {
-                const newSet = new Set(prev);
-                if (newSet.has(nodeId)) {
-                  newSet.delete(nodeId);
+                const currentNode = findNodeInData(data, nodeId);
+                if (currentNode) {
+                  console.log('✅ 편집 확정 처리:', currentNode.name, '->', newName);
+                  editManager.confirmEdit(currentNode, newName);
                 } else {
-                  newSet.add(nodeId);
+                  console.error('❌ 노드를 찾을 수 없음:', nodeId);
                 }
-                return newSet;
-              });
-            }}
-          />
+              }}
+              onNodeDelete={(nodeId) => {
+                const nodeToDelete = findNodeInData(data, nodeId);
+                if (nodeToDelete) {
+                  editManager.showDeleteConfirmation(nodeId, nodeToDelete.name);
+                }
+              }}
+              onNodeAdd={(parentId, isFolder) => {
+                const newNode = treeDataManager.createNode(parentId, isFolder, '');
+                
+                // 트리에 노드 추가
+                const addNodeToTree = (nodes: TreeNodeData[]): TreeNodeData[] => {
+                  if (parentId === 'root' || parentId === null) {
+                    return [...nodes, newNode];
+                  }
+                  
+                  return nodes.map(node => {
+                    if (node.id === parentId) {
+                      return {
+                        ...node,
+                        children: [...(node.children || []), newNode]
+                      };
+                    } else if (node.children) {
+                      return {
+                        ...node,
+                        children: addNodeToTree(node.children)
+                      };
+                    }
+                    return node;
+                  });
+                };
+
+                const newData = addNodeToTree(data);
+                
+                // 🎯 부모 폴더 확장을 먼저 처리 (이미 확장된 경우 중복 처리 방지)
+                if (parentId && parentId !== 'root') {
+                  setExpandedIds(prev => {
+                    // 이미 확장된 폴더인지 확인
+                    if (prev.has(parentId)) {
+                      console.log('📁 부모 폴더가 이미 확장되어 있음:', parentId);
+                      return prev; // 변경 없이 반환
+                    }
+                    console.log('📁 부모 폴더 확장:', parentId);
+                    return new Set([...prev, parentId]);
+                  });
+                }
+                
+                // 🎯 데이터 업데이트를 확장 상태 업데이트 후에 처리
+                setData(newData);
+                
+                // 🎯 편집 모드로 진입 (타이밍 조정)
+                setTimeout(() => {
+                  editManager.startEdit(newNode.id, newNode.name);
+                  setSelectedNodeId(newNode.id);
+                }, 50); // 100ms에서 50ms로 단축
+              }}
+              onNodeMove={handleNodeMove}
+              onFmeaEdit={(nodeId, fmeaData) => {
+                editManager.completeFMEAEdit(nodeId, fmeaData);
+              }}
+              onFmeaEditStart={(nodeId) => {
+                editManager.startFMEAEdit(nodeId);
+              }}
+              onFmeaEditCancel={(nodeId) => {
+                editManager.cancelFMEAEdit();
+              }}
+              onToggleExpand={(nodeId) => {
+                setExpandedIds(prev => {
+                  const newSet = new Set(prev);
+                  if (newSet.has(nodeId)) {
+                    newSet.delete(nodeId);
+                  } else {
+                    newSet.add(nodeId);
+                  }
+                  return newSet;
+                });
+              }}
+            />
+          </div>
         )}
       </div>
 

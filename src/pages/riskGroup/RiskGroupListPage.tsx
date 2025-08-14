@@ -279,6 +279,9 @@ export default function RiskGroupListPage() {
                   <thead className="bg-slate-800">
                     <tr>
                       <th className="px-6 py-3 text-left text-xs font-medium text-slate-200 uppercase tracking-wider">
+                        Group ID
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-200 uppercase tracking-wider">
                         그룹명
                       </th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-slate-200 uppercase tracking-wider">
@@ -318,6 +321,11 @@ export default function RiskGroupListPage() {
                           }
                         }}
                       >
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm font-mono text-slate-400 bg-slate-700 px-2 py-1 rounded">
+                            #{group.id}
+                          </div>
+                        </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="text-sm font-medium text-slate-100">{group.name}</div>
                         </td>

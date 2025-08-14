@@ -1,10 +1,11 @@
 import { formatDateTime } from '../../shared/utils/formatDate';
 import { deleteRiskIndexNoStorage, generateFailureModeId, generateFolderId } from '../../shared/utils/idGenerator';
-import type { FlatItem, RiskData, StepGroup } from './model';
+import type { FlatItem, RiskData, StepGroup, LevelTag } from './model';
 
 // 로컬 스토리지 키
 const STORAGE_KEY = 'risk_analyses_data';
 const FLAT_ITEMS_STORAGE_KEY = 'flat_items';
+const LEVEL_TAGS_STORAGE_KEY = 'level_tags'; // 🎯 레벨 태그 저장소 키
 
 // 🎯 새로운 로컬 스토리지 키
 const RISK_GROUPS_STORAGE_KEY = 'risk_groups';
@@ -60,47 +61,7 @@ interface RiskIndex {
   lastUpdated: string;
 }
 
-// 샘플 데이터
-const mockData: RiskData[] = [
-  {
-    id: 1,
-    name: 'ART Ethos v2',
-    total: 48,
-    green: 31,
-    yellow: 9,
-    red: 8,
-    neff: 187.33,
-    version: 1,
-    updated: '2023-09-14 09:45',
-    status: 'Pending',
-    note: '',
-    patientsPerYear: 1000,
-    period: 5,
-    currency: '$',
-    nextDueDate: '2023-12-31',
-    finalGoal: 'Successful Treatment',
-    steps: [],
-  },
-  {
-    id: 2,
-    name: 'Sample Risk',
-    total: 15,
-    green: 10,
-    yellow: 3,
-    red: 2,
-    neff: 42.5,
-    version: 1,
-    updated: '2024-06-10 10:00',
-    status: 'Pending',
-    note: '샘플 데이터',
-    patientsPerYear: 2000,
-    period: 2,
-    currency: '₩',
-    nextDueDate: '2024-07-01',
-    finalGoal: 'Patient Safety',
-    steps: [],
-  },
-];
+// 🎯 샘플 데이터 제거 - 실제 데이터만 사용
 
 // 🎯 현재 타임스탬프 생성
 export function getCurrentTimestamp(): string {
@@ -179,10 +140,10 @@ export function generateRiskId(): number {
 export function getRisksFromStorage(): RiskData[] {
   try {
     const storedRisks = localStorage.getItem(STORAGE_KEY);
-    return storedRisks ? JSON.parse(storedRisks) : mockData;
+    return storedRisks ? JSON.parse(storedRisks) : [];
   } catch (error) {
     console.error('Failed to load risks from storage:', error);
-    return mockData;
+    return [];
   }
 }
 
@@ -250,12 +211,42 @@ export function addRiskGroup(riskGroupData: Partial<RiskGroup>): RiskGroup {
     status: riskGroupData.status || 'active',
     createdAt: riskGroupData.createdAt || getCurrentTimestamp(),
     updatedAt: getCurrentTimestamp(),
-    createdBy: riskGroupData.createdBy || 'admin',
-    lastModifiedBy: riskGroupData.lastModifiedBy || 'admin',
+    createdBy: riskGroupData.createdBy || 'system',
+    lastModifiedBy: riskGroupData.lastModifiedBy || 'system',
   };
   
   const updatedRiskGroups = [...riskGroups, newRiskGroup];
   saveRiskGroupsToStorage(updatedRiskGroups);
+  
+  // 🎯 Risk Group 생성 시 기본 LevelTag 자동 할당 (1회만)
+  try {
+    const existingLevelTags = getLevelTagsFromStorage();
+    
+    // 해당 Risk Group에 대한 LevelTag가 이미 있는지 확인
+    const hasExistingTags = existingLevelTags.some(tag => 
+      tag.riskGroupId === newId
+    );
+    
+    // 없으면 기본 LevelTag 할당
+    if (!hasExistingTags) {
+      const newLevelTags = defaultLevelTags.map(tag => ({
+        ...tag,
+        id: Date.now() + Math.random(), // 고유 ID 생성
+        riskGroupId: newId, // 🎯 Risk Group과 연결
+        createdAt: getCurrentTimestamp(),
+        updatedAt: getCurrentTimestamp()
+      }));
+      
+      // 기존 LevelTag에 새로 생성된 것들 추가
+      const updatedLevelTags = [...existingLevelTags, ...newLevelTags];
+      saveLevelTagsToStorage(updatedLevelTags);
+      
+      console.log(`✅ Risk Group ${newId}에 기본 LevelTag 자동 할당 완료`);
+    }
+  } catch (levelTagError) {
+    console.warn('LevelTag 자동 할당 실패:', levelTagError);
+    // LevelTag 할당 실패해도 Risk Group 생성은 계속 진행
+  }
   
   return newRiskGroup;
 }
@@ -414,25 +405,44 @@ export function saveFlatItemsToStorage(flatItems: FlatItem[]): void {
   }
 }
 
-export function getFlatItemsForRisk(riskId: number): FlatItem[] {
+export function getFlatItemsForRiskGroup(riskGroupId: number): FlatItem[] {
   const allItems = getFlatItemsFromStorage();
-  return allItems.filter(item => item.riskId === riskId);
+  return allItems.filter(item => item.riskGroupId === riskGroupId);
 }
 
-export function addFlatItem(riskId: number, parentId: string | null, name: string, isFolder: boolean, level: number): FlatItem {
-  const id = isFolder ? generateFolderId() : generateFailureModeId(riskId);
+// 🎯 특정 레벨을 사용하는 FlatItem들을 가져오는 함수
+export function getFlatItemsByLevel(level: number): FlatItem[] {
+  const allItems = getFlatItemsFromStorage();
+  return allItems.filter(item => item.level === level);
+}
+
+// 🎯 특정 레벨을 사용하는 FlatItem들의 개수를 가져오는 함수
+export function getFlatItemCountByLevel(level: number): number {
+  const items = getFlatItemsByLevel(level);
+  return items.length;
+}
+
+export function addFlatItem(riskGroupId: number, parentId: string | null, name: string, isFolder: boolean): FlatItem {
+  const id = isFolder ? generateFolderId() : generateFailureModeId(riskGroupId);
   const timestamp = getCurrentTimestamp();
   
-  // 같은 부모의 자식들 중 최대 order 찾기
+  // 🎯 level 자동 계산: 부모가 없으면 0, 있으면 부모 level + 1
   const allItems = getFlatItemsFromStorage();
-  const siblings = allItems.filter(item => item.riskId === riskId && item.parentId === parentId);
+  let level = 0;
+  if (parentId) {
+    const parent = allItems.find(item => item.id === parentId);
+    level = parent ? parent.level + 1 : 0;
+  }
+  
+  // 같은 부모의 자식들 중 최대 order 찾기
+  const siblings = allItems.filter(item => item.riskGroupId === riskGroupId && item.parentId === parentId);
   const maxOrder = siblings.length > 0 ? Math.max(...siblings.map(item => item.order)) : -1;
   
   const newItem: FlatItem = {
     id,
-    riskId,
+    riskGroupId,
     name,
-    level,
+    level, // 🎯 자동 계산된 level
     parentId,
     isFolder,
     order: maxOrder + 1,
@@ -493,11 +503,207 @@ export function deleteFlatItem(itemId: string): boolean {
   return true;
 }
 
-export function deleteFlatItemsForRisk(riskId: number): void {
+export function deleteFlatItemsForRiskGroup(riskGroupId: number): void {
   const allItems = getFlatItemsFromStorage();
-  const filteredItems = allItems.filter(item => item.riskId !== riskId);
+  const filteredItems = allItems.filter(item => item.riskGroupId !== riskGroupId);
   saveFlatItemsToStorage(filteredItems);
-  deleteRiskIndexNoStorage(riskId);
+  // 🎯 Risk ID 관련 정리 로직 제거 (더 이상 필요 없음)
+}
+
+// 🎯 레벨 태그 기본 데이터 (초기값)
+export const defaultLevelTags: Omit<LevelTag, 'riskGroupId'>[] = [
+  {
+    id: 1,
+    level: 0,
+    name: 'Major Process',
+    description: '주요 프로세스 단계',
+    color: '#3B82F6',
+    icon: '🏭',
+    isActive: true,
+    order: 1,
+    createdAt: getCurrentTimestamp(),
+    updatedAt: getCurrentTimestamp()
+  },
+  {
+    id: 2,
+    level: 1,
+    name: 'Step',
+    description: '세부 단계',
+    color: '#10B981',
+    icon: '⚙️',
+    isActive: true,
+    order: 2,
+    createdAt: getCurrentTimestamp(),
+    updatedAt: getCurrentTimestamp()
+  },
+  {
+    id: 3,
+    level: 2,
+    name: 'Failure Mode',
+    description: '실패 모드',
+    color: '#EF4444',
+    icon: '⚠️',
+    isActive: true,
+    order: 3,
+    createdAt: getCurrentTimestamp(),
+    updatedAt: getCurrentTimestamp()
+  }
+];
+
+// 🎯 레벨 태그 관리 함수들
+export function getLevelTagsFromStorage(): LevelTag[] {
+  try {
+    const stored = localStorage.getItem(LEVEL_TAGS_STORAGE_KEY);
+    return stored ? JSON.parse(stored) : defaultLevelTags;
+  } catch (error) {
+    console.error('Failed to load level tags from storage:', error);
+    return defaultLevelTags;
+  }
+}
+
+export function saveLevelTagsToStorage(levelTags: LevelTag[]): void {
+  try {
+    localStorage.setItem(LEVEL_TAGS_STORAGE_KEY, JSON.stringify(levelTags));
+  } catch (error) {
+    console.error('Failed to save level tags to storage:', error);
+  }
+}
+
+export function getLevelTagById(id: number): LevelTag | undefined {
+  const levelTags = getLevelTagsFromStorage();
+  return levelTags.find(tag => tag.id === id);
+}
+
+export function getLevelTagByLevel(level: number, riskGroupId?: number): LevelTag | undefined {
+  const levelTags = getLevelTagsFromStorage();
+  return levelTags.find(tag => 
+    tag.level === level && 
+    tag.isActive && 
+    (riskGroupId === undefined || tag.riskGroupId === riskGroupId)
+  );
+}
+
+// 🎯 Risk Group별 LevelTag 가져오기
+export function getLevelTagsByRiskGroup(riskGroupId: number): LevelTag[] {
+  const levelTags = getLevelTagsFromStorage();
+  return levelTags.filter(tag => tag.riskGroupId === riskGroupId);
+}
+
+export function addLevelTag(levelTagData: Partial<LevelTag>): LevelTag {
+  const levelTags = getLevelTagsFromStorage();
+  const newId = levelTagData.id || Math.max(...levelTags.map(tag => tag.id), 0) + 1;
+  
+  const newLevelTag: LevelTag = {
+    id: newId,
+    level: levelTagData.level || 0,
+    name: levelTagData.name || 'New Level Tag',
+    description: levelTagData.description || '',
+    color: levelTagData.color || '#6B7280',
+    icon: levelTagData.icon || '🏷️',
+    isActive: levelTagData.isActive !== undefined ? levelTagData.isActive : true,
+    order: levelTagData.order || levelTags.length + 1,
+    riskGroupId: levelTagData.riskGroupId || 0, // 🎯 Risk Group ID 추가
+    createdAt: levelTagData.createdAt || getCurrentTimestamp(),
+    updatedAt: getCurrentTimestamp()
+  };
+  
+  const updatedLevelTags = [...levelTags, newLevelTag];
+  saveLevelTagsToStorage(updatedLevelTags);
+  
+  return newLevelTag;
+}
+
+export function updateLevelTag(id: number, updates: Partial<LevelTag>): LevelTag | null {
+  const levelTags = getLevelTagsFromStorage();
+  const tagIndex = levelTags.findIndex(tag => tag.id === id);
+  
+  if (tagIndex === -1) return null;
+  
+  const updatedLevelTag = {
+    ...levelTags[tagIndex],
+    ...updates,
+    updatedAt: getCurrentTimestamp()
+  };
+  
+  const updatedLevelTags = [
+    ...levelTags.slice(0, tagIndex),
+    updatedLevelTag,
+    ...levelTags.slice(tagIndex + 1)
+  ];
+  
+  saveLevelTagsToStorage(updatedLevelTags);
+  return updatedLevelTag;
+}
+
+export function deleteLevelTag(id: number): boolean {
+  const levelTags = getLevelTagsFromStorage();
+  const tagToDelete = levelTags.find(tag => tag.id === id);
+  
+  if (!tagToDelete) {
+    return false; // 삭제할 태그가 없음
+  }
+  
+  // 🎯 디버깅을 위한 로그
+  console.log('🔍 LevelTag 삭제 시도:', {
+    id: tagToDelete.id,
+    name: tagToDelete.name,
+    level: tagToDelete.level,
+    riskGroupId: tagToDelete.riskGroupId
+  });
+  
+  // 🎯 삭제 제한 로직: 해당 레벨에 객체가 있으면 삭제 불가
+  const flatItems = getFlatItemsFromStorage();
+  
+  // 🎯 디버깅: 모든 FlatItem의 level 확인
+  console.log('🔍 모든 FlatItem의 level:', flatItems.map(item => ({
+    id: item.id,
+    name: item.name,
+    level: item.level,
+    riskId: item.riskId
+  })));
+  
+  // 🎯 해당 LevelTag의 level과 동일한 level을 가진 FlatItem이 있는지 확인
+  const hasObjectsAtLevel = flatItems.some(item => {
+    // FlatItem의 level이 삭제하려는 LevelTag의 level과 동일한지 확인
+    return item.level === tagToDelete.level;
+  });
+  
+  if (hasObjectsAtLevel) {
+    // 🎯 사용중인 객체들의 상세 정보 로깅
+    const usedObjects = flatItems.filter(item => item.level === tagToDelete.level);
+    
+    console.warn(`⚠️ Level ${tagToDelete.level} ("${tagToDelete.name}")에 ${usedObjects.length}개의 객체가 존재하여 삭제할 수 없습니다.`);
+    console.warn('사용중인 객체들:', usedObjects.map(item => ({
+      id: item.id,
+      name: item.name,
+      level: item.level,
+      riskId: item.riskId
+    })));
+    return false;
+  }
+  
+  const filteredTags = levelTags.filter(tag => tag.id !== id);
+  saveLevelTagsToStorage(filteredTags);
+  return true;
+}
+
+export function reorderLevelTags(newOrder: number[]): boolean {
+  try {
+    const levelTags = getLevelTagsFromStorage();
+    const reorderedTags = newOrder.map((id, index) => {
+      const tag = levelTags.find(t => t.id === id);
+      return tag ? { ...tag, order: index + 1, updatedAt: getCurrentTimestamp() } : null;
+    }).filter(Boolean) as LevelTag[];
+    
+    if (reorderedTags.length === levelTags.length) {
+      saveLevelTagsToStorage(reorderedTags);
+      return true;
+    }
+    return false;
+  } catch (error) {
+    console.error('Failed to reorder level tags:', error);
+    return false;
+  }
 }
 
 // 🎯 하위 호환성을 위한 함수들
@@ -658,8 +864,8 @@ export function migrateToNewStructure(): void {
         riskCount: 1, // 각 Risk는 하나의 Risk Group을 가짐
         status: oldRisk.status === 'Pending' ? 'active' : 'inactive',
         createdAt: oldRisk.updated,
-        createdBy: 'admin',
-        lastModifiedBy: 'admin'
+        createdBy: 'system',
+        lastModifiedBy: 'system'
       });
       
       // 2. Risk 생성 (Risk Group에 연결)
@@ -707,4 +913,104 @@ export function checkMigrationStatus(): { isMigrated: boolean; oldCount: number;
     newGroupCount: newRiskGroups.length,
     newRiskCount: newRisks.length
   };
+} 
+
+// 🎯 데이터 마이그레이션 함수: 기존 riskId 기반 데이터를 riskGroupId 기반으로 변환
+export function migrateRiskDataToRiskGroup(): void {
+  try {
+    console.log('🔄 데이터 마이그레이션 시작...');
+    
+    // 1. 기존 flat_items에서 riskId가 있는 항목들을 찾아서 riskGroupId로 변환
+    const allFlatItems = getFlatItemsFromStorage();
+    const itemsWithRiskId = allFlatItems.filter(item => 'riskId' in item);
+    
+    if (itemsWithRiskId.length > 0) {
+      console.log(`📊 ${itemsWithRiskId.length}개의 riskId 기반 항목 발견, 마이그레이션 시작`);
+      
+      // 2. 각 riskId에 대해 새로운 RiskGroup 생성
+      const riskIds = [...new Set(itemsWithRiskId.map(item => (item as any).riskId))];
+      console.log('🔍 발견된 Risk ID들:', riskIds);
+      
+      riskIds.forEach(riskId => {
+        // 해당 riskId를 가진 항목들 찾기
+        const itemsForRisk = itemsWithRiskId.filter(item => (item as any).riskId === riskId);
+        
+        // 새로운 RiskGroup 생성
+        const newRiskGroup: RiskGroup = {
+          id: riskId, // 기존 riskId를 riskGroupId로 사용
+          name: `Migrated Risk Group ${riskId}`,
+          description: `자동 마이그레이션된 Risk Group (기존 Risk ID: ${riskId})`,
+          riskCount: itemsForRisk.filter(item => !item.isFolder && item.level === 2).length,
+          status: 'active',
+          createdAt: getCurrentTimestamp(),
+          updatedAt: getCurrentTimestamp(),
+          createdBy: 'system',
+          lastModifiedBy: 'system'
+        };
+        
+        // RiskGroup 저장
+        const existingGroups = getRiskGroupsFromStorage();
+        if (!existingGroups.find(group => group.id === riskId)) {
+          const updatedGroups = [...existingGroups, newRiskGroup];
+          saveRiskGroupsToStorage(updatedGroups);
+          console.log(`✅ RiskGroup ${riskId} 생성 완료`);
+        }
+        
+        // FlatItem들을 riskGroupId 기반으로 변환
+        itemsForRisk.forEach(item => {
+          const { riskId: _, ...itemWithoutRiskId } = item as any;
+          const migratedItem: FlatItem = {
+            ...itemWithoutRiskId,
+            riskGroupId: riskId,
+          };
+          
+          // 기존 항목 제거하고 새 항목 추가
+          const otherItems = allFlatItems.filter(existingItem => 
+            existingItem.id !== item.id || (existingItem as any).riskId !== riskId
+          );
+          
+          const updatedItems = [...otherItems, migratedItem];
+          saveFlatItemsToStorage(updatedItems);
+        });
+        
+        console.log(`✅ Risk ID ${riskId}의 ${itemsForRisk.length}개 항목 마이그레이션 완료`);
+      });
+      
+      // 3. 중복 데이터 정리
+      const finalFlatItems = getFlatItemsFromStorage();
+      const uniqueItems = finalFlatItems.filter((item, index, self) => 
+        index === self.findIndex(other => 
+          other.id === item.id && other.riskGroupId === item.riskGroupId
+        )
+      );
+      
+      if (uniqueItems.length < finalFlatItems.length) {
+        saveFlatItemsToStorage(uniqueItems);
+        console.log(`🧹 중복 데이터 정리 완료: ${finalFlatItems.length} → ${uniqueItems.length}`);
+      }
+      
+      console.log('✅ 데이터 마이그레이션 완료!');
+    } else {
+      console.log('ℹ️ 마이그레이션이 필요한 데이터가 없습니다.');
+    }
+    
+  } catch (error) {
+    console.error('❌ 데이터 마이그레이션 실패:', error);
+  }
+}
+
+// 🎯 Local Storage 초기화 함수 (개발용)
+export function clearAllRiskData(): void {
+  try {
+    localStorage.removeItem(FLAT_ITEMS_STORAGE_KEY);
+    localStorage.removeItem(LEVEL_TAGS_STORAGE_KEY);
+    localStorage.removeItem(RISK_GROUPS_STORAGE_KEY);
+    localStorage.removeItem(RISKS_STORAGE_KEY);
+    localStorage.removeItem(RISK_GROUP_INDEX_KEY);
+    localStorage.removeItem(RISK_INDEX_KEY);
+    localStorage.removeItem(STORAGE_KEY);
+    console.log('🗑️ 모든 Risk 데이터가 초기화되었습니다.');
+  } catch (error) {
+    console.error('❌ 데이터 초기화 실패:', error);
+  }
 } 

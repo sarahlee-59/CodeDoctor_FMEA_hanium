@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { FiTrash2, FiRefreshCw, FiDatabase, FiInfo, FiCode } from 'react-icons/fi';
+import { FiTrash2, FiRefreshCw, FiDatabase, FiInfo, FiCode, FiArrowRight } from 'react-icons/fi';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+import { migrateRiskDataToRiskGroup } from '../entities/risk/api';
 
 interface DebugDropdownProps {
   isOpen: boolean;
@@ -72,6 +73,18 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
     }
   };
 
+  const handleMigrateRiskData = () => {
+    if (window.confirm('기존 riskId 기반 데이터를 riskGroupId 기반으로 마이그레이션하시겠습니까?\n이 작업은 중복 데이터를 정리하고 새로운 구조로 변환합니다.')) {
+      try {
+        migrateRiskDataToRiskGroup();
+        alert('데이터 마이그레이션이 시작되었습니다. 콘솔을 확인해주세요.');
+      } catch (error) {
+        console.error('데이터 마이그레이션 중 오류 발생:', error);
+        alert('데이터 마이그레이션 중 오류가 발생했습니다.');
+      }
+    }
+  };
+
   if (!isOpen && !isClosing) return null;
 
   return (
@@ -99,6 +112,15 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
         >
           <FiInfo className="w-4 h-4 mr-3 text-blue-500 flex-shrink-0" />
           <span>스토리지 정보 보기</span>
+        </button>
+        
+        {/* 데이터 마이그레이션 */}
+        <button
+          onClick={handleMigrateRiskData}
+          className="w-full px-4 py-3 text-left hover:bg-gray-50 cursor-pointer transition-colors flex items-center text-sm text-gray-700"
+        >
+          <FiArrowRight className="w-4 h-4 mr-3 text-purple-500 flex-shrink-0" />
+          <span>데이터 마이그레이션 (riskId → riskGroupId)</span>
         </button>
         
         {/* Risk 데이터만 초기화 */}

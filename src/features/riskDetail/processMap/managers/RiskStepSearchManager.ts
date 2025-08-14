@@ -1,6 +1,8 @@
 import type { 
   SearchState, 
-  SearchResult 
+  SearchResult,
+  BaseManager,
+  TreeNodeData
 } from '../../_types/types';
 import { useRef } from 'react';
 

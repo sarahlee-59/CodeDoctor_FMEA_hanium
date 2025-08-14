@@ -3,7 +3,7 @@ import { FiAlertTriangle, FiBarChart2, FiCheckCircle, FiEdit2, FiFilter, FiPlus,
 import {
   addFlatItem,
   deleteFlatItem,
-  getFlatItemsForRisk,
+  getFlatItemsForRiskGroup,
   updateFlatItem
 } from '../../../entities/risk/api';
 import type { FlatItem, FMEAItem, StepGroup } from '../../../entities/risk/model';
@@ -53,7 +53,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
   const convertFlatItemsToFMEAItems = (): FMEAItem[] => {
     if (!riskId) return [];
     
-    const flatItems = getFlatItemsForRisk(riskId);
+    const flatItems = getFlatItemsForRiskGroup(riskId);
     console.log('🔍 FMEATableView - FlatItems for riskId:', riskId, flatItems);
     
     // FlatItem에서 폴더가 아닌 모든 항목들을 가져오기 (fmeaData가 없어도 포함)
@@ -192,7 +192,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
   const getTreeStructure = (): TreeNodeData[] => {
     if (!riskId) return [];
     
-    const flatItems = getFlatItemsForRisk(riskId);
+    const flatItems = getFlatItemsForRiskGroup(riskId);
     
     // FlatItem을 TreeNodeData로 변환하는 함수 (RiskStepsView에서 가져옴)
     const convertFlatItemsToTreeData = (flatItems: FlatItem[]): TreeNodeData[] => {
@@ -246,7 +246,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
   const getNodePath = (nodeId: string | null): string => {
     if (!nodeId || !riskId) return '루트';
     
-    const flatItems = getFlatItemsForRisk(riskId);
+    const flatItems = getFlatItemsForRiskGroup(riskId);
     const buildPath = (itemId: string): string[] => {
       const item = flatItems.find(i => i.id === itemId);
       if (!item) return [];
@@ -269,7 +269,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
   const handleShowAddForm = () => {
     // localStorage의 maxIndexNo를 실제 데이터와 동기화
     if (riskId) {
-      const flatItems = getFlatItemsForRisk(riskId);
+      const flatItems = getFlatItemsForRiskGroup(riskId);
       const failureModeItems = flatItems.filter(item => !item.isFolder && item.fmeaData);
       
       if (failureModeItems.length > 0) {
@@ -327,7 +327,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
         // 생성 시간 기준 정렬 - FlatItem에서 createdAt 가져오기
         if (!riskId) return 0;
         
-        const flatItems = getFlatItemsForRisk(riskId);
+        const flatItems = getFlatItemsForRiskGroup(riskId);
         const aFlatItem = flatItems.find(item => item.id === a.itemId);
         const bFlatItem = flatItems.find(item => item.id === b.itemId);
         
@@ -358,7 +358,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
   const recalculateAllRanks = () => {
     if (!riskId) return;
     
-    const allItems = getFlatItemsForRisk(riskId);
+    const allItems = getFlatItemsForRiskGroup(riskId);
     const failureModeItems = allItems.filter(item => !item.isFolder && item.fmeaData);
     
     // RPN으로 정렬하여 rank 계산
@@ -395,7 +395,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
     let level = 0; // 기본값 (루트 레벨)
     
     if (formData.selectedParentId) {
-      const flatItems = getFlatItemsForRisk(riskId);
+      const flatItems = getFlatItemsForRiskGroup(riskId);
       const parent = flatItems.find(item => item.id === formData.selectedParentId);
       if (parent) {
         level = parent.level + 1; // 부모 level + 1
@@ -454,7 +454,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
     if (!mode || !riskId) return;
     
     // 해당 Failure Mode의 부모 정보 찾기
-    const flatItems = getFlatItemsForRisk(riskId);
+    const flatItems = getFlatItemsForRiskGroup(riskId);
     const failureModeItem = flatItems.find(item => item.id === mode.itemId);
     
     const selectedParentId = failureModeItem?.parentId || null;
@@ -487,7 +487,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
     let level = 0;
     
     if (formData.selectedParentId) {
-      const flatItems = getFlatItemsForRisk(riskId);
+      const flatItems = getFlatItemsForRiskGroup(riskId);
       const parent = flatItems.find(item => item.id === formData.selectedParentId);
       if (parent) {
         level = parent.level + 1;
@@ -591,7 +591,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
     
     if (!nodeId || !riskId) return expandedNodes;
     
-    const flatItems = getFlatItemsForRisk(riskId);
+    const flatItems = getFlatItemsForRiskGroup(riskId);
     const addParentsToExpanded = (itemId: string) => {
       const item = flatItems.find(i => i.id === itemId);
       if (!item) return;
@@ -761,7 +761,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
     if (isEdit && editingId) {
       const editingMode = failureModesWithIds.find(item => item._id === editingId);
       if (editingMode && riskId) {
-        const flatItems = getFlatItemsForRisk(riskId);
+        const flatItems = getFlatItemsForRiskGroup(riskId);
         const failureModeItem = flatItems.find(item => item.id === editingMode.itemId);
         originalParentId = failureModeItem?.parentId || null;
         originalParentPath = getNodePath(originalParentId);

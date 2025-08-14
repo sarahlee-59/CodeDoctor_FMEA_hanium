@@ -10,6 +10,10 @@ import {
   getRiskGroupsFromStorage,
   getRisksFromStorage,
   getFlatItemsFromStorage,
+  // 🎯 LevelTag 관련 함수들 추가
+  getLevelTagsFromStorage,
+  saveLevelTagsToStorage,
+  defaultLevelTags,
   type RiskGroup,
   type Risk
 } from '../../../entities/risk/api';
@@ -54,6 +58,36 @@ export const useRiskGroupImport = (): UseRiskGroupImportResult => {
         lastModifiedBy: 'import'
       };
 
+      // 🎯 2-1. Risk Group에 기본 LevelTag 자동 할당 (1회만)
+      try {
+        const existingLevelTags = getLevelTagsFromStorage();
+        
+        // 해당 Risk Group에 대한 LevelTag가 이미 있는지 확인
+        const hasExistingTags = existingLevelTags.some(tag => 
+          tag.riskGroupId === riskGroupId
+        );
+        
+        // 없으면 기본 LevelTag 할당
+        if (!hasExistingTags) {
+          const newLevelTags = defaultLevelTags.map(tag => ({
+            ...tag,
+            id: Date.now() + Math.random(), // 고유 ID 생성
+            riskGroupId: riskGroupId, // 🎯 Risk Group과 연결
+            createdAt: getCurrentTimestamp(),
+            updatedAt: getCurrentTimestamp()
+          }));
+          
+          // 기존 LevelTag에 새로 생성된 것들 추가
+          const updatedLevelTags = [...existingLevelTags, ...newLevelTags];
+          saveLevelTagsToStorage(updatedLevelTags);
+          
+          console.log(`✅ Risk Group ${riskGroupId}에 기본 LevelTag 자동 할당 완료`);
+        }
+      } catch (levelTagError) {
+        console.warn('LevelTag 자동 할당 실패:', levelTagError);
+        // LevelTag 할당 실패해도 Risk Group 생성은 계속 진행
+      }
+
       // 3. Risk 생성 (Risk Group에 연결)
       const riskId = generateRiskId();
       const risk: Risk = {
@@ -77,8 +111,8 @@ export const useRiskGroupImport = (): UseRiskGroupImportResult => {
         steps: [] // 하위 호환성을 위해 빈 배열
       };
 
-      // 4. CSV/Excel → FMEAItem → FlatItem 변환 (기존 parseFile 사용)
-      const flatItems = await parseFile(file, riskId);
+      // 4. CSV/Excel → FMEAItem → FlatItem 변환 (riskGroupId 사용)
+      const flatItems = await parseFile(file, riskGroupId);
       
       // 5. Risk Group의 riskCount 업데이트 (FlatItem에서 계산)
       const failureModeCount = flatItems.filter(item => !item.isFolder && item.level === 2).length;

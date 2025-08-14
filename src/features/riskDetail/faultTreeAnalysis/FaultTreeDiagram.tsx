@@ -7,7 +7,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { getFlatItemsForRisk } from '../../../entities/risk/api';
+import { getFlatItemsForRiskGroup } from '../../../entities/risk/api';
 import { type FlatItem } from '../../../entities/risk/model';
 import { TreeViewToastManager } from '../fmeaTable/managers/TreeViewToastManager';
 import TreeToasts from '../processMap/TreeToasts';
@@ -77,7 +77,7 @@ const FaultTreeDiagram: React.FC<FaultTreeDiagramProps> = ({ riskId, finalGoal }
 
   // Major Process 목록 가져오기
   const majorProcesses = useMemo(() => {
-    const flatItems = getFlatItemsForRisk(riskId);
+    const flatItems = getFlatItemsForRiskGroup(riskId);
     return flatItems
       .filter(item => item.level === 0 && item.isFolder)
       .sort((a, b) => a.order - b.order);
@@ -147,7 +147,7 @@ const FaultTreeDiagram: React.FC<FaultTreeDiagramProps> = ({ riskId, finalGoal }
 
   // FlatItem을 Fault Tree 구조로 변환
   const faultTreeData = useMemo(() => {
-    const flatItems = getFlatItemsForRisk(riskId);
+    const flatItems = getFlatItemsForRiskGroup(riskId);
     
     // Top Event (최상위 이벤트)
     const topEvent: FaultTreeNode = {

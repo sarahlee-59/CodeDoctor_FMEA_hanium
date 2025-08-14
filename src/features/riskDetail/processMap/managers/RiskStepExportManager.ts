@@ -1,8 +1,7 @@
 import type { FlatItem } from '../../../../entities/risk/model';
-import type {
-  ExportFormat,
-  TreeNodeData
-} from '../../../types/types';
+import type { 
+  TreeNodeData 
+} from '../../_types/types';
 import { useRef } from 'react';
 
 export interface ExportData {
@@ -42,6 +41,7 @@ interface MySQLNodeData {
   name: string;
   node_type: string;
   level: number;
+  level_tag_id: number;  // 🎯 레벨 태그 ID 추가
   order_index: number;
   is_folder: number;
   potential_failure_modes: string | null;
@@ -282,6 +282,7 @@ export class RiskStepExportManager {
         riskId: this.riskId || 0,
         name: node.name,
         level: level,
+
         parentId: parentId,
         isFolder: node.isFolder,
         order: index,
@@ -321,6 +322,8 @@ export class RiskStepExportManager {
       }
       const nodeDbId = nodeIdMap.get(node.id)!;
       
+
+      
       // 모든 노드 정보 저장
       const nodeData: MySQLNodeData = {
         id: nodeDbId,
@@ -330,6 +333,7 @@ export class RiskStepExportManager {
           (node.level === 0 ? 'major_process' : 'step') : 
           'failure_mode',
         level: level,
+        level_tag_id: level,  // 🎯 FlatItem의 level 값 사용
         order_index: index,
         is_folder: node.children && node.children.length > 0 ? 1 : 0,
         
@@ -362,14 +366,37 @@ export class RiskStepExportManager {
    * MySQL 스크립트 생성
    */
   private generateMySQLScript(treeStructureData: MySQLNodeData[]): string {
-    // CREATE TABLE 쿼리
-    const createTableQuery = `-- FMEA 트리 구조 완전 보존 테이블
+    // CREATE TABLE 쿼리들
+    const createTableQueries = `-- 🎯 레벨 태그 테이블
+CREATE TABLE IF NOT EXISTS level_tags (
+  id INT PRIMARY KEY,
+  level INT NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  description TEXT NULL,
+  color VARCHAR(7) NOT NULL DEFAULT '#6B7280',
+  icon VARCHAR(10) NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  display_order INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  
+  -- 인덱스
+  INDEX idx_level (level),
+  INDEX idx_active (is_active),
+  INDEX idx_order (display_order),
+  
+  -- 유니크 제약조건
+  UNIQUE KEY uk_level (level)
+);
+
+-- 🎯 FMEA 트리 구조 완전 보존 테이블 (레벨 태그 외래키 추가)
 CREATE TABLE IF NOT EXISTS fmea_tree_structure (
   id INT PRIMARY KEY,
   parent_id INT NULL,
   name VARCHAR(500) NOT NULL,
   node_type VARCHAR(50) NOT NULL,
   level INT NOT NULL,
+  level_tag_id INT NOT NULL,  -- 🎯 레벨 태그 외래키
   order_index INT NOT NULL,
   is_folder TINYINT(1) NOT NULL DEFAULT 0,
   
@@ -391,13 +418,23 @@ CREATE TABLE IF NOT EXISTS fmea_tree_structure (
   -- 인덱스
   INDEX idx_parent_id (parent_id),
   INDEX idx_level (level),
+  INDEX idx_level_tag_id (level_tag_id),
   INDEX idx_order (parent_id, order_index),
   
-  -- 외래키 제약조건 (자기 참조)
-  FOREIGN KEY (parent_id) REFERENCES fmea_tree_structure(id) ON DELETE CASCADE
+  -- 외래키 제약조건
+  FOREIGN KEY (parent_id) REFERENCES fmea_tree_structure(id) ON DELETE CASCADE,
+  FOREIGN KEY (level_tag_id) REFERENCES level_tags(id) ON DELETE RESTRICT
 );
 
 `;
+
+    // 🎯 레벨 태그 INSERT 쿼리들 (기본 데이터)
+    const levelTagQueries = [
+      `INSERT INTO level_tags (id, level, name, description, color, icon, is_active, display_order, created_at, updated_at) VALUES 
+(1, 0, 'Major Process', '주요 프로세스 단계', '#3B82F6', '🏭', 1, 1, NOW(), NOW()),
+(2, 1, 'Step', '세부 단계', '#10B981', '⚙️', 1, 2, NOW(), NOW()),
+(3, 2, 'Failure Mode', '실패 모드', '#EF4444', '⚠️', 1, 3, NOW(), NOW());`
+    ];
 
     // INSERT 쿼리들
     const insertQueries = treeStructureData.map(row => {
@@ -407,6 +444,7 @@ CREATE TABLE IF NOT EXISTS fmea_tree_structure (
         `'${row.name.replace(/'/g, "''")}'`,
         `'${row.node_type}'`,
         row.level,
+        row.level_tag_id,  // 🎯 레벨 태그 ID 추가
         row.order_index,
         row.is_folder,
         row.potential_failure_modes ? `'${row.potential_failure_modes.replace(/'/g, "''")}'` : 'NULL',
@@ -423,7 +461,7 @@ CREATE TABLE IF NOT EXISTS fmea_tree_structure (
       ].join(', ');
       
       return `INSERT INTO fmea_tree_structure (
-  id, parent_id, name, node_type, level, order_index, is_folder,
+  id, parent_id, name, node_type, level, level_tag_id, order_index, is_folder,
   potential_failure_modes, potential_causes, potential_effects,
   avg_o, avg_s, avg_d, avg_rpn, rank_number, notes,
   created_at, updated_at
@@ -437,17 +475,30 @@ CREATE TABLE IF NOT EXISTS fmea_tree_structure (
 -- 트리 구조 데이터 사용법 및 복원 쿼리들
 -- ============================================
 
--- 1. 전체 트리 구조 조회 (계층적 정렬)
+-- 1. 전체 트리 구조 조회 (계층적 정렬 + 레벨 태그 정보)
 SELECT 
-    CONCAT(REPEAT('  ', level), name) AS tree_structure,
-    id, parent_id, level, order_index, node_type, is_folder
-FROM fmea_tree_structure 
+    CONCAT(REPEAT('  ', t.level), t.name) AS tree_structure,
+    t.id, t.parent_id, t.level, t.order_index, t.node_type, t.is_folder,
+    lt.name AS level_tag_name, lt.color AS level_tag_color, lt.icon AS level_tag_icon
+FROM fmea_tree_structure t
+LEFT JOIN level_tags lt ON t.level_tag_id = lt.id
 ORDER BY 
-    CASE WHEN parent_id IS NULL THEN id ELSE parent_id END,
-    level, 
-    order_index;
+    CASE WHEN t.parent_id IS NULL THEN t.id ELSE t.parent_id END,
+    t.level, 
+    t.order_index;
 
--- 2. 루트 노드들만 조회
+-- 2. 레벨 태그별 노드 수 조회
+SELECT 
+    lt.name AS level_tag_name,
+    lt.color,
+    lt.icon,
+    COUNT(*) AS node_count
+FROM fmea_tree_structure t
+JOIN level_tags lt ON t.level_tag_id = lt.id
+GROUP BY lt.id, lt.name, lt.color, lt.icon
+ORDER BY lt.display_order;
+
+-- 3. 루트 노드들만 조회
 SELECT * FROM fmea_tree_structure WHERE parent_id IS NULL ORDER BY order_index;
 
 -- 3. Failure Mode 데이터만 조회 (FMEA 분석용)
@@ -461,7 +512,7 @@ ORDER BY rank_number;
 
 `;
 
-    return createTableQuery + insertQueries.join('\n\n') + helpQueries;
+    return createTableQueries + '\n' + levelTagQueries.join('\n') + '\n' + insertQueries.join('\n\n') + helpQueries;
   }
 
   /**

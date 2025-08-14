@@ -17,16 +17,12 @@ interface FormData {
 interface PropertySettingModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (formData: FormData) => void;
-  initialData: Partial<RiskData> | null;
+  onSave: (data: FormData) => void;
+  initialData?: Partial<RiskData>;
   isImported?: boolean;
   isNew?: boolean;
 }
 
-// 필수 표시 컴포넌트
-const RequiredMark = () => <span className="text-red-500 ml-0.5">*</span>;
-
-// 에러 메시지 컴포넌트
 const ErrorMessage = ({ field, errors, touched }: { field: string, errors: Record<string, string>, touched: Record<string, boolean> }) => {
   if (touched[field] && errors[field]) {
     return <p className="text-red-500 text-xs mt-1">{errors[field]}</p>;
@@ -97,7 +93,7 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
       setErrors({});
       setTouched({});
     }
-  }, [initialData, isOpen, isImported, isNew]);
+  }, [initialData, isImported, isNew]);
 
   if (!isOpen || !formData) return null;
 
@@ -214,7 +210,7 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
     
     // Setting 모드일 때 톱니바퀴 아이콘
     return (
-      <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
       </svg>
@@ -239,161 +235,155 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
   );
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={title}
-      footerContent={renderFooter()}
-    >
-      <div className="space-y-4">
-        {/* Import 모드일 때 안내 메시지 */}
-        {isImported && (
-          <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-4">
-            <div className="flex items-center">
-              <svg className="w-4 h-4 text-blue-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-              </svg>
-              <p className="text-sm text-blue-700">
-                파일을 Import하기 전에 Risk Group의 속성을 설정해주세요. 설정한 이름이 Risk Group의 제목으로 사용됩니다.
-              </p>
+    <>
+      <Modal
+        isOpen={isOpen}
+        onClose={onClose}
+        title={title}
+        footerContent={renderFooter()}
+      >
+        <div className="space-y-4">
+          {/* Import 모드일 때 안내 메시지 */}
+          {isImported && (
+            <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-4">
+              <div className="flex items-center">
+                <svg className="w-4 h-4 text-blue-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <p className="text-sm text-blue-700">
+                  파일을 Import하기 전에 Risk Group의 속성을 설정해주세요. 설정한 이름이 Risk Group의 제목으로 사용됩니다.
+                </p>
+              </div>
+            </div>
+          )}
+          <div className="flex flex-col">
+            <label className="text-gray-600 text-sm mb-1">
+              Risk analysis name *
+            </label>
+            <input
+              className={`border rounded px-2 py-1 text-sm ${
+                touched.name && errors.name ? 'border-red-500' : 'border-gray-300'
+              }`}
+              value={formData.name || ''}
+              onChange={e => handleChange('name', e.target.value)}
+              onBlur={() => handleBlur('name')}
+              required
+            />
+            <ErrorMessage field="name" errors={errors} touched={touched} />
+          </div>
+
+          <div className="flex flex-col">
+            <label className="text-gray-600 text-sm mb-1">
+              Final Goal *
+            </label>
+            <input
+              className={`border rounded px-2 py-1 text-sm ${
+                touched.finalGoal && errors.finalGoal ? 'border-red-500' : 'border-gray-300'
+              }`}
+              value={formData.finalGoal || ''}
+              onChange={e => handleChange('finalGoal', e.target.value)}
+              onBlur={() => handleBlur('finalGoal')}
+              placeholder="e.g., Successful Treatment, Patient Safety"
+              required
+            />
+            <ErrorMessage field="finalGoal" errors={errors} touched={touched} />
+          </div>
+
+          <div className="flex flex-col">
+            <label className="text-gray-600 text-sm mb-1">
+              Patients per year *
+            </label>
+            <div className="relative">
+              <input
+                type="number"
+                className={`border rounded px-2 py-1 text-sm w-32 ${
+                  touched.patientsPerYear && errors.patientsPerYear ? 'border-red-500' : 'border-gray-300'
+                }`}
+                value={formData?.patientsPerYear || ''}
+                onChange={handlePatientChange}
+                onBlur={() => handleBlur('patientsPerYear')}
+                required
+                min={1}
+                max={100000}
+                step={1}
+                placeholder="1 - 99,999"
+              />
+            </div>
+            <ErrorMessage field="patientsPerYear" errors={errors} touched={touched} />
+          </div>
+
+          <div className="flex flex-col">
+            <label className="text-gray-600 text-sm mb-1">
+              Period for cost calculation (years) *
+            </label>
+            <div className="relative">
+              <input
+                type="number"
+                className={`border rounded px-2 py-1 text-sm w-32 ${
+                  touched.period && errors.period ? 'border-red-500' : 'border-gray-300'
+                }`}
+                value={formData?.period || ''}
+                onChange={handlePeriodChange}
+                onBlur={() => handleBlur('period')}
+                required
+                min={1}
+                max={100000}
+                step={1}
+                placeholder="1 - 99,999"
+              />
+            </div>
+            <ErrorMessage field="period" errors={errors} touched={touched} />
+          </div>
+
+          <div className="flex flex-col">
+            <label className="text-gray-600 text-sm mb-1">
+              Currency
+            </label>
+            <select
+              className="border border-gray-300 rounded px-2 py-1 text-sm w-32"
+              value={formData?.currency || '$'}
+              onChange={e => handleChange('currency', e.target.value)}
+            >
+              {CURRENCY_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col">
+            <label className="text-gray-600 text-sm mb-1">
+              Next due date
+            </label>
+            <div className="relative w-40">
+              <input
+                type="date"
+                className="border border-gray-300 rounded px-2 py-1 text-sm w-full"
+                value={formData?.nextDueDate ? formData.nextDueDate.substring(0, 10) : ''}
+                onChange={e => handleChange('nextDueDate', e.target.value)}
+              />
             </div>
           </div>
-        )}
-        <div className="flex flex-col">
-          <label className="text-gray-600 text-sm mb-1">
-            Risk analysis name <RequiredMark />
-          </label>
-          <input
-            className={`border rounded px-2 py-1 text-sm ${
-              touched.name && errors.name ? 'border-red-500' : 'border-gray-300'
-            }`}
-            value={formData.name || ''}
-            onChange={e => handleChange('name', e.target.value)}
-            onBlur={() => handleBlur('name')}
-            required
-          />
-          {touched.name && errors.name && (
-            <p className="text-red-500 text-xs mt-1">{errors.name}</p>
-          )}
-        </div>
 
-        <div className="flex flex-col">
-          <label className="text-gray-600 text-sm mb-1">
-            Final Goal <RequiredMark />
-          </label>
-          <input
-            className={`border rounded px-2 py-1 text-sm ${
-              touched.finalGoal && errors.finalGoal ? 'border-red-500' : 'border-gray-300'
-            }`}
-            value={formData.finalGoal || ''}
-            onChange={e => handleChange('finalGoal', e.target.value)}
-            onBlur={() => handleBlur('finalGoal')}
-            placeholder="e.g., Successful Treatment, Patient Safety"
-            required
-          />
-          {touched.finalGoal && errors.finalGoal && (
-            <p className="text-red-500 text-xs mt-1">{errors.finalGoal}</p>
-          )}
-        </div>
-
-        <div className="flex flex-col">
-          <label className="text-gray-600 text-sm mb-1">
-            Patients per year <RequiredMark />
-          </label>
-          <div className="relative">
-            <input
-              type="number"
-              className={`border rounded px-2 py-1 text-sm w-32 ${
-                touched.patientsPerYear && errors.patientsPerYear ? 'border-red-500' : 'border-gray-300'
-              }`}
-              value={formData?.patientsPerYear || ''}
-              onChange={handlePatientChange}
-              onBlur={() => handleBlur('patientsPerYear')}
-              required
-              min={1}
-              max={100000}
-              step={1}
-              placeholder="1 - 99,999"
+          <div className="flex flex-col">
+            <label className="text-gray-600 text-sm mb-1">
+              Version note
+            </label>
+            <textarea
+              className="border border-gray-300 rounded px-2 py-1 text-sm"
+              value={formData?.note || ''}
+              onChange={e => handleChange('note', e.target.value)}
+              rows={2}
             />
           </div>
-          {touched.patientsPerYear && errors.patientsPerYear && (
-            <p className="text-red-500 text-xs mt-1">{errors.patientsPerYear}</p>
-          )}
-        </div>
 
-        <div className="flex flex-col">
-          <label className="text-gray-600 text-sm mb-1">
-            Period for cost calculation (years) <RequiredMark />
-          </label>
-          <div className="relative">
-            <input
-              type="number"
-              className={`border rounded px-2 py-1 text-sm w-32 ${
-                touched.period && errors.period ? 'border-red-500' : 'border-gray-300'
-              }`}
-              value={formData?.period || ''}
-              onChange={handlePeriodChange}
-              onBlur={() => handleBlur('period')}
-              required
-              min={1}
-              max={100000}
-              step={1}
-              placeholder="1 - 99,999"
-            />
-          </div>
-          {touched.period && errors.period && (
-            <p className="text-red-500 text-xs mt-1">{errors.period}</p>
-          )}
-        </div>
-
-        <div className="flex flex-col">
-          <label className="text-gray-600 text-sm mb-1">
-            Currency
-          </label>
-          <select
-            className="border border-gray-300 rounded px-2 py-1 text-sm w-32"
-            value={formData?.currency || '$'}
-            onChange={e => handleChange('currency', e.target.value)}
-          >
-            {CURRENCY_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="flex flex-col">
-          <label className="text-gray-600 text-sm mb-1">
-            Next due date
-          </label>
-          <div className="relative w-40">
-            <input
-              type="date"
-              className="border border-gray-300 rounded px-2 py-1 text-sm w-full"
-              value={formData?.nextDueDate ? formData.nextDueDate.substring(0, 10) : ''}
-              onChange={e => handleChange('nextDueDate', e.target.value)}
-            />
+          <div className="text-gray-500 text-xs mt-2">
+            * Required
           </div>
         </div>
-
-        <div className="flex flex-col">
-          <label className="text-gray-600 text-sm mb-1">
-            Version note
-          </label>
-          <textarea
-            className="border border-gray-300 rounded px-2 py-1 text-sm"
-            value={formData?.note || ''}
-            onChange={e => handleChange('note', e.target.value)}
-            rows={2}
-          />
-        </div>
-
-        <div className="text-gray-500 text-xs mt-2">
-          <RequiredMark /> Required
-        </div>
-      </div>
-    </Modal>
+      </Modal>
+    </>
   );
 };
 

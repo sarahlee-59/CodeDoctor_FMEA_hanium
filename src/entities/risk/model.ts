@@ -16,10 +16,25 @@ export interface FMEAItem {
   itemId?: string;
 }
 
+// 🎯 레벨 태그 인터페이스 (새로 추가)
+export interface LevelTag {
+  id: number;
+  level: number;           // 계층 레벨 (0, 1, 2, ...)
+  name: string;            // 태그 이름 (예: "Major Process", "Step", "Failure Mode")
+  description: string;     // 태그 설명
+  color: string;           // UI에서 사용할 색상
+  icon?: string;           // 아이콘 (선택사항)
+  isActive: boolean;       // 활성화 여부
+  order: number;           // 정렬 순서
+  riskGroupId: number;     // 🎯 소속 Risk Group ID (외래키)
+  createdAt: string;
+  updatedAt: string;
+}
+
 // 🎯 플랫 구조 아이템 (모든 항목을 파일로 저장) - react-arborist 호환
 export interface FlatItem {
   id: string;                // 고유 ID
-  riskId: number;           // 소속 Risk Analysis ID
+  riskGroupId: number;       // 🎯 소속 Risk Group ID (Risk ID 대신)
   name: string;             // 표시 이름
   level: number;            // 계층 레벨 (0부터 시작)
   parentId: string | null;  // 부모 ID (루트면 null)

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { getFlatItemsForRisk } from '../../../entities/risk/api';
+import { getFlatItemsForRiskGroup } from '../../../entities/risk/api';
 import type { FlatItem } from '../../../entities/risk/model';
 import Dropdown from '../../../shared/ui/Dropdown';
 import { extractIndexNo } from '../../../shared/utils/idGenerator';
@@ -49,7 +49,7 @@ const columns: FaultAnalysisColumnConfig[] = [
 
 const FaultTreeAnalysisTable: React.FC<FaultTreeAnalysisTableProps> = ({ riskId, maxHeightClass }) => {
   const rows = useMemo<FaultAnalysisRow[]>(() => {
-    const flatItems = getFlatItemsForRisk(riskId);
+    const flatItems = getFlatItemsForRiskGroup(riskId);
 
     // FMEATable과 동일한 변환 로직 사용
     const findMajorProcessName = (item: FlatItem, all: FlatItem[]): string => {

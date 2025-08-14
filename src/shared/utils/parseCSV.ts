@@ -9,13 +9,13 @@ import {
 } from './idGenerator';
 
 // CSV 파일 파싱 함수
-const parseCSV = (file: File, riskId?: number): Promise<FMEAItem[]> => {
+const parseCSV = (file: File, riskGroupId?: number): Promise<FMEAItem[]> => {
   return new Promise((resolve, reject) => {
     Papa.parse(file, {
       header: true,
       complete: (results) => {
         try {
-          const data = mapRawDataToFMEAItems(results.data as CSVRawData[], riskId);
+          const data = mapRawDataToFMEAItems(results.data as CSVRawData[], riskGroupId);
           resolve(data);
         } catch (error) {
           reject(error);
@@ -29,7 +29,7 @@ const parseCSV = (file: File, riskId?: number): Promise<FMEAItem[]> => {
 };
 
 // Excel 파일 파싱 함수
-const parseExcel = async (file: File, riskId?: number): Promise<FMEAItem[]> => {
+const parseExcel = async (file: File, riskGroupId?: number): Promise<FMEAItem[]> => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -39,7 +39,7 @@ const parseExcel = async (file: File, riskId?: number): Promise<FMEAItem[]> => {
         const sheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[sheetName];
         const rawData = XLSX.utils.sheet_to_json(worksheet);
-        const fmeaData = mapRawDataToFMEAItems(rawData as CSVRawData[], riskId);
+        const fmeaData = mapRawDataToFMEAItems(rawData as CSVRawData[], riskGroupId);
         resolve(fmeaData);
       } catch (error) {
         reject(error);
@@ -72,7 +72,7 @@ interface CSVRawData {
 }
 
 // 🎯 1단계: 원시 데이터를 FMEA 항목으로 매핑
-const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskId?: number): FMEAItem[] => {
+const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): FMEAItem[] => {
   // 유효한 데이터만 필터링 (step이 있는 항목만)
   const validData = rawData.filter((item: CSVRawData) => 
     item['Step'] && typeof item['Step'] === 'string' && item['Step'].trim()
@@ -132,96 +132,126 @@ const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskId?: number): FMEAItem
   
   const mappedItems = itemsWithStepNumbers.map(({ item, stepNumber }) => {
     const finalStepNumber = stepNumber !== null ? stepNumber : autoAssignedNumbers[autoAssignIndex++];
-    const ucid = generateUCID();
-    const failureModeId = `${finalStepNumber}_${ucid}`;
-    generatedIds.push(failureModeId);
+    
+    // Major Process 추출 (첫 번째 컬럼에서)
+    const majorProcessKey = Object.keys(item).find(key => 
+      key.toLowerCase().includes('major') || 
+      key.toLowerCase().includes('process') ||
+      key === 'Major Processes'
+    );
+    const majorProcess = majorProcessKey ? item[majorProcessKey] : 'Unnamed Major Process';
+    
+    // Step 추출
+    const step = item['Step'] || 'Unnamed Step';
+    
+    // SubStep 추출
+    const subStepKey = Object.keys(item).find(key => 
+      key.toLowerCase().includes('sub') && key.toLowerCase().includes('step')
+    );
+    const subStep = subStepKey ? item[subStepKey] : '';
+    
+    // Potential Failure Modes 추출
+    const failureModesKey = Object.keys(item).find(key => 
+      key.toLowerCase().includes('failure') && key.toLowerCase().includes('mode')
+    );
+    const potentialFailureModes = failureModesKey ? item[failureModesKey] : 'Unnamed Failure Mode';
+    
+    // Potential Causes of Failure 추출
+    const causesKey = Object.keys(item).find(key => 
+      key.toLowerCase().includes('cause') && key.toLowerCase().includes('failure')
+    );
+    const potentialCausesOfFailure = causesKey ? item[causesKey] : '';
+    
+    // Potential Effects of Failure 추출
+    const effectsKey = Object.keys(item).find(key => 
+      key.toLowerCase().includes('effect') && key.toLowerCase().includes('failure')
+    );
+    const potentialEffectsOfFailure = effectsKey ? item[effectsKey] : '';
+    
+    // AVG O, S, D, RPN 추출
+    const avgO = item['AVG O'] || 0;
+    const avgS = item['AVG S'] || 0;
+    const avgD = item['AVG D'] || 0;
+    const avgRPN = item['AVG RPN'] || 0;
+    
+    // Rank Number 추출
+    const rankNumber = item['Rank Number'] || 0;
+    
+    // Notes 추출
+    const notesKey = Object.keys(item).find(key => 
+      key.toLowerCase().includes('note') || key.toLowerCase().includes('example')
+    );
+    const notes = notesKey ? item[notesKey] : '';
+    
+    // 고유 ID 생성
+    const itemId = generateUCID();
+    generatedIds.push(itemId);
     
     return {
-      itemId: failureModeId,
-      stepNumber: finalStepNumber.toString(),
-      majorProcesses: item['Major Processes'] || '',
-      step: item['Step'] || '',
-      substep: item['SubStep'] || item['Sub Step'] || undefined,
-      potentialFailureModes: item['Potential Failure Modes'] || '',
-      potentialCausesOfFailure: item['Potential Causes of Failure'] || '',
-      potentialEffectsOfFailure: item['Potential Effects of Failure'] || '',
-      avgO: parseFloat(item['AVG O'] as string) || 0,
-      avgS: parseFloat(item['AVG S'] as string) || 0,
-      avgD: parseFloat(item['AVG D'] as string) || 0,
-      avgRPN: parseFloat(item['AVG RPN'] as string) || 0,
-      rankNumber: parseInt(item['Rank Number'] as string, 10) || 0,
-      notes: item['Notes and Examples of Causes and Failures Compiled during the analysis'] || ''
+      itemId,
+      majorProcess: typeof majorProcess === 'string' ? majorProcess : String(majorProcess),
+      step: typeof step === 'string' ? step : String(step),
+      subStep: typeof subStep === 'string' ? subStep : String(subStep),
+      stepNumber: finalStepNumber,
+      potentialFailureModes: typeof potentialFailureModes === 'string' ? potentialFailureModes : String(potentialFailureModes),
+      potentialCausesOfFailure: typeof potentialCausesOfFailure === 'string' ? potentialCausesOfFailure : String(potentialCausesOfFailure),
+      potentialEffectsOfFailure: typeof potentialEffectsOfFailure === 'string' ? potentialEffectsOfFailure : String(potentialEffectsOfFailure),
+      avgO: typeof avgO === 'number' ? avgO : Number(avgO) || 0,
+      avgS: typeof avgS === 'number' ? avgS : Number(avgS) || 0,
+      avgD: typeof avgD === 'number' ? avgD : Number(avgD) || 0,
+      avgRPN: typeof avgRPN === 'number' ? avgRPN : Number(avgRPN) || 0,
+      rankNumber: typeof rankNumber === 'number' ? rankNumber : Number(rankNumber) || 0,
+      notes: typeof notes === 'string' ? notes : String(notes),
+      originalIndex: itemsWithStepNumbers.findIndex(({ item: i }) => i === item)
     };
   });
   
-  // maxIndexNo 설정
-  if (riskId && generatedIds.length > 0) {
-    const indexNumbers = generatedIds.map(id => {
-      const match = id.match(/^(\d+)_/);
-      return match ? parseInt(match[1], 10) : 0;
-    });
-    const maxIndexFromGenerated = Math.max(...indexNumbers);
-    setMaxIndexNo(maxIndexFromGenerated, riskId);
-  }
+  // Major Process별로 그룹화
+  const majorProcessGroups = new Map<string, FMEAItem[]>();
+  mappedItems.forEach(item => {
+    const majorProcessKey = item.majorProcess;
+    if (!majorProcessGroups.has(majorProcessKey)) {
+      majorProcessGroups.set(majorProcessKey, []);
+    }
+    majorProcessGroups.get(majorProcessKey)!.push(item);
+  });
   
-  return mappedItems;
+  // Major Process별로 정렬
+  const sortedMajorProcesses = Array.from(majorProcessGroups.keys()).sort();
+  
+  // 정렬된 순서로 FMEA 항목 재구성
+  const sortedItems: FMEAItem[] = [];
+  sortedMajorProcesses.forEach(majorProcess => {
+    const items = majorProcessGroups.get(majorProcess)!;
+    // Step Number로 정렬
+    items.sort((a, b) => a.stepNumber - b.stepNumber);
+    sortedItems.push(...items);
+  });
+  
+  return sortedItems;
 };
 
-// 🎯 2단계: FMEAItem을 계층적 FlatItem으로 변환
-export const convertFMEAItemsToFlatItems = (fmeaItems: FMEAItem[], riskId: number): FlatItem[] => {
+// 🎯 2단계: FMEA 항목을 FlatItem으로 변환
+const convertFMEAItemsToFlatItems = (items: FMEAItem[], riskGroupId: number): FlatItem[] => {
   const flatItems: FlatItem[] = [];
   
-  // Major Process별로 그룹화하고 정렬
+  // Major Process별로 그룹화
   const majorProcessGroups = new Map<string, FMEAItem[]>();
-  
-  fmeaItems.forEach(item => {
-    const majorProcess = item.majorProcesses;
-    if (!majorProcessGroups.has(majorProcess)) {
-      majorProcessGroups.set(majorProcess, []);
+  items.forEach(item => {
+    const majorProcessKey = item.majorProcess;
+    if (!majorProcessGroups.has(majorProcessKey)) {
+      majorProcessGroups.set(majorProcessKey, []);
     }
-    majorProcessGroups.get(majorProcess)!.push(item);
+    majorProcessGroups.get(majorProcessKey)!.push(item);
   });
   
-  // Major Process 정렬 (숫자 있는 것 우선, 알파벳 순)
-  const sortedMajorProcesses = Array.from(majorProcessGroups.entries()).sort(([a], [b]) => {
-    const extractNumber = (name: string) => {
-      const match = name.match(/^(\d+)\s*-?\s*/);
-      return match ? { hasNumber: true, number: parseInt(match[1]), cleanName: name.replace(/^(\d+)\s*-?\s*/, '').trim() } :
-                    { hasNumber: false, number: 0, cleanName: name };
-    };
-    
-    const aInfo = extractNumber(a);
-    const bInfo = extractNumber(b);
-    
-    if (aInfo.hasNumber && bInfo.hasNumber) return aInfo.number - bInfo.number;
-    if (aInfo.hasNumber && !bInfo.hasNumber) return -1;
-    if (!aInfo.hasNumber && bInfo.hasNumber) return 1;
-    return aInfo.cleanName.localeCompare(bInfo.cleanName);
-  });
-  
-  // 숫자 있는 것과 없는 것 구분하여 order 부여
-  const numberedProcesses = sortedMajorProcesses.filter(([name]) => /^(\d+)\s*-?\s*/.test(name));
-  const unnumberedProcesses = sortedMajorProcesses.filter(([name]) => !/^(\d+)\s*-?\s*/.test(name));
-  
-  // FlatItem 생성
-  [...numberedProcesses, ...unnumberedProcesses].forEach(([majorProcessName, items], groupIndex) => {
-    // Major Process 이름에서 번호 제거
-    const cleanMajorProcessName = majorProcessName.replace(/^(\d+)\s*-?\s*/, '').trim();
-    
-    // Major Process order 계산
-    let majorProcessOrder: number;
-    if (groupIndex < numberedProcesses.length) {
-      // 숫자 있는 항목들은 정렬된 순서대로 0, 1, 2...
-      majorProcessOrder = groupIndex;
-    } else {
-      // 숫자 없는 항목들은 숫자 있는 항목들 다음부터
-      majorProcessOrder = numberedProcesses.length + (groupIndex - numberedProcesses.length);
-    }
-    
-    // Major Process FlatItem 생성
+  // Major Process FlatItem들 생성
+  let majorProcessOrder = 0;
+  majorProcessGroups.forEach((items, majorProcessName) => {
+    const cleanMajorProcessName = majorProcessName.trim();
     const majorProcessItem: FlatItem = {
       id: generateFolderId(),
-      riskId,
+      riskGroupId,
       name: cleanMajorProcessName,
       level: 0,
       parentId: null,
@@ -247,7 +277,7 @@ export const convertFMEAItemsToFlatItems = (fmeaItems: FMEAItem[], riskId: numbe
     stepGroups.forEach((stepItems, stepName) => {
       const stepItem: FlatItem = {
         id: generateFolderId(),
-        riskId,
+        riskGroupId,
         name: stepName,
         level: 1,
         parentId: majorProcessItem.id,
@@ -261,8 +291,8 @@ export const convertFMEAItemsToFlatItems = (fmeaItems: FMEAItem[], riskId: numbe
       // Failure Mode FlatItem들 생성
       stepItems.forEach((item, failureModeIndex) => {
         const failureItem: FlatItem = {
-          id: item.itemId || generateFailureModeId(riskId),
-          riskId,
+          id: item.itemId || generateFailureModeId(riskGroupId),
+          riskGroupId,
           name: item.potentialFailureModes || `Failure Mode ${failureModeIndex + 1}`,
           level: 2,
           parentId: stepItem.id,
@@ -291,34 +321,34 @@ export const convertFMEAItemsToFlatItems = (fmeaItems: FMEAItem[], riskId: numbe
 };
 
 // 🎯 간소화된 파일 파싱 함수
-export const parseFile = async (file: File, riskId?: number): Promise<FlatItem[]> => {
+export const parseFile = async (file: File, riskGroupId?: number): Promise<FlatItem[]> => {
   try {
     const fileExtension = file.name.split('.').pop()?.toLowerCase();
     let fmeaItems: FMEAItem[] = [];
     
     if (fileExtension === 'csv') {
-      fmeaItems = await parseCSV(file, riskId);
+      fmeaItems = await parseCSV(file, riskGroupId);
     } else if (fileExtension === 'xlsx' || fileExtension === 'xls') {
-      fmeaItems = await parseExcel(file, riskId);
+      fmeaItems = await parseExcel(file, riskGroupId);
     } else {
       throw new Error('지원되지 않는 파일 형식입니다. .csv 또는 .xlsx 파일만 업로드해주세요.');
     }
     
-    if (!riskId) {
-      throw new Error('Risk ID가 필요합니다.');
+    if (!riskGroupId) {
+      throw new Error('Risk Group ID가 필요합니다.');
     }
     
-    return convertFMEAItemsToFlatItems(fmeaItems, riskId);
+    return convertFMEAItemsToFlatItems(fmeaItems, riskGroupId);
   } catch (error) {
     console.error('파일 파싱 오류:', error);
     throw error;
   }
 };
 
-export const parseCSVFile = (file: File, riskId?: number): Promise<FlatItem[]> => {
-  return parseFile(file, riskId);
+export const parseCSVFile = (file: File, riskGroupId?: number): Promise<FlatItem[]> => {
+  return parseFile(file, riskGroupId);
 };
 
-export const parseExcelFile = (file: File, riskId?: number): Promise<FlatItem[]> => {
-  return parseFile(file, riskId);
+export const parseExcelFile = (file: File, riskGroupId?: number): Promise<FlatItem[]> => {
+  return parseFile(file, riskGroupId);
 }; 

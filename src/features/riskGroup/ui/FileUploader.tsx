@@ -7,14 +7,14 @@ interface FileUploaderProps {
   onDataParsed: (data: { flatItems: FlatItem[]; fileName?: string }) => void;
   onError: (error: Error) => void;
   onFileSelect?: (event: ChangeEvent<HTMLInputElement>) => void;
-  riskId?: number;
+  riskGroupId?: number;
 }
 
 const FileUploader: React.FC<FileUploaderProps> = ({ 
   onDataParsed, 
   onError, 
   onFileSelect,
-  riskId 
+  riskGroupId 
 }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -43,8 +43,8 @@ const FileUploader: React.FC<FileUploaderProps> = ({
   };
 
   const processFile = async (file: File) => {
-    if (!riskId) {
-      onError(new Error('Risk ID가 필요합니다.'));
+    if (!riskGroupId) {
+      onError(new Error('Risk Group ID가 필요합니다.'));
       return;
     }
 
@@ -53,11 +53,11 @@ const FileUploader: React.FC<FileUploaderProps> = ({
     
     try {
       // 🎯 간소화된 플로우: CSV → FMEAItem → FlatItem
-      const flatItems = await parseFile(file, riskId);
+      const flatItems = await parseFile(file, riskGroupId);
       
       // LocalStorage에 저장
       const allFlatItems = getFlatItemsFromStorage();
-      const otherRiskItems = allFlatItems.filter(item => item.riskId !== riskId);
+      const otherRiskItems = allFlatItems.filter(item => item.riskGroupId !== riskGroupId);
       const updatedAllItems = [...otherRiskItems, ...flatItems];
       saveFlatItemsToStorage(updatedAllItems);
       
