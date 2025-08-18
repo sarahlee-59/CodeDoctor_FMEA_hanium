@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { FiAlertTriangle, FiBarChart2, FiCheckCircle, FiEdit2, FiFilter, FiPlus, FiTrash2, FiUpload, FiXCircle } from 'react-icons/fi';
+import { FiAlertTriangle, FiBarChart2, FiCheckCircle, FiEdit2, FiEye, FiFilter, FiInfo, FiPlus, FiTrash2, FiUpload, FiXCircle } from 'react-icons/fi';
 import {
   addFlatItem,
   deleteFlatItem,
@@ -10,25 +10,13 @@ import type { FlatItem, FMEAItem, StepGroup } from '../../../entities/risk/model
 import Button from '../../../shared/ui/Button';
 import Dropdown from '../../../shared/ui/Dropdown';
 import Popup from '../../../shared/ui/Popup';
-import {
-  extractIndexNo,
-  getNextIndexNo,
-  initializeMaxIndexNo
-} from '../../../shared/utils/idGenerator';
+import FMEAInfoModal from './FMEAInfoModal';
 import type { TreeNodeData } from '../_types/types';
-
-
-interface FMEATableViewProps {
-  failureModes: FMEAItem[];
-  onUpdate: (updatedModes: FMEAItem[]) => void;
-  riskId?: number; // Risk ID ì¶”ê°€
-  steps?: StepGroup[]; // Steps ë°ì´í„° ì¶”ê°€
-}
 
 interface FormData {
   stepNumber: string;
-  selectedParentId: string | null; // ì„ íƒëœ ë¶€ëª¨ í´ë” ID
-  selectedParentPath: string; // ì„ íƒëœ ê²½ë¡œ í‘œì‹œìš©
+  selectedParentId: string | null;
+  selectedParentPath: string;
   potentialFailureModes: string;
   potentialCausesOfFailure: string;
   potentialEffectsOfFailure: string;
@@ -38,37 +26,43 @@ interface FormData {
   notes: string;
 }
 
-// ë‚´ë¶€ì ìœ¼ë¡œ ì‚¬ìš©í•  IDê°€ ì¶”ê°€ëœ FMEAItem íƒ€ì…
+interface FMEATableViewProps {
+  failureModes: FMEAItem[];
+  onUpdate: (updatedModes: FMEAItem[]) => void;
+  riskId?: number;
+  steps?: StepGroup[];
+}
+
+// ³»ºÎÀûÀ¸·Î »ç¿ëÇÒ ID°¡ Ãß°¡µÈ FMEAItem Å¸ÀÔ
 interface FMEAItemWithId extends FMEAItem {
   _id: string;
 }
 
 const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, riskId, steps }) => {
-
   
-  // ê³ ìœ  IDë¥¼ ìƒì„±í•˜ëŠ” í•¨ìˆ˜ (ê¸°ì¡´ ë°©ì‹ - ë‚´ë¶€ UIìš©)
+  // °íÀ¯ ID¸¦ »ı¼ºÇÏ´Â ÇÔ¼ö (±âÁ¸ ¹æ½Ä - ³»ºÎ UI¿ë)
   const generateUniqueId = () => `fm-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
   
-  // FlatItemì—ì„œ Failure Modeë“¤ë§Œ í•„í„°ë§í•˜ì—¬ FMEAItemìœ¼ë¡œ ë³€í™˜
+  // FlatItem¿¡¼­ Failure Modeµé¸¸ ÇÊÅÍ¸µÇÏ¿© FMEAItemÀ¸·Î º¯È¯
   const convertFlatItemsToFMEAItems = (): FMEAItem[] => {
     if (!riskId) return [];
     
     const flatItems = getFlatItemsForRiskGroup(riskId);
-    console.log('ğŸ” FMEATableView - FlatItems for riskId:', riskId, flatItems);
+    console.log('? FMEATableView - FlatItems for riskId:', riskId, flatItems);
     
-    // FlatItemì—ì„œ í´ë”ê°€ ì•„ë‹Œ ëª¨ë“  í•­ëª©ë“¤ì„ ê°€ì ¸ì˜¤ê¸° (fmeaDataê°€ ì—†ì–´ë„ í¬í•¨)
+    // FlatItem¿¡¼­ Æú´õ°¡ ¾Æ´Ñ ¸ğµç Ç×¸ñµéÀ» °¡Á®¿À±â (fmeaData°¡ ¾ø¾îµµ Æ÷ÇÔ)
     const failureModeItems = flatItems.filter(item => !item.isFolder);
-    console.log('ğŸ” FMEATableView - Failure mode items:', failureModeItems);
+    console.log('? FMEATableView - Failure mode items:', failureModeItems);
     
-    // ë§Œì•½ FlatItemì— ë°ì´í„°ê°€ ì—†ë‹¤ë©´, steps ë°ì´í„°ë¥¼ ì‚¬ìš©í•˜ì—¬ ê¸°ë³¸ FMEA í•­ëª© ìƒì„±
+    // ¸¸¾à FlatItem¿¡ µ¥ÀÌÅÍ°¡ ¾ø´Ù¸é, steps µ¥ÀÌÅÍ¸¦ »ç¿ëÇÏ¿© ±âº» FMEA Ç×¸ñ »ı¼º
     if (failureModeItems.length === 0 && steps && steps.length > 0) {
-      console.log('ğŸ” FMEATableView - No FlatItem data, using steps data:', steps);
-      return steps.flatMap(stepGroup => 
-        stepGroup.steps.map(step => ({
+      console.log('? FMEATableView - No FlatItem data, using steps data:', steps);
+      return steps.flatMap((stepGroup, groupIndex) => 
+        stepGroup.steps?.map((step, stepIndex) => ({
           itemId: step.id,
           stepNumber: step.stepNumber?.toString() || '0',
-          majorProcesses: stepGroup.name,
-          step: step.name,
+          majorProcesses: stepGroup.name || '',
+          step: step.name || '',
           substep: '',
           potentialFailureModes: '',
           potentialCausesOfFailure: '',
@@ -78,18 +72,19 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
           avgD: 1,
           avgRPN: 1,
           rankNumber: 0,
-          notes: ''
-        }))
+          notes: '',
+          stepOrder: step.stepNumber || (groupIndex * 100 + stepIndex + 1)
+        })) || []
       );
     }
     
     return failureModeItems.map(item => ({
       itemId: item.id,
-      stepNumber: extractIndexNo(item.id)?.toString() || '0',
+      stepNumber: item.stepOrder?.toString() || '0',
       majorProcesses: findMajorProcessName(item, flatItems),
       step: findStepName(item, flatItems),
       substep: '',
-      potentialFailureModes: item.fmeaData?.potentialFailureModes || item.name || '',
+      potentialFailureModes: item.fmeaData?.potentialFailureModes || '',
       potentialCausesOfFailure: item.fmeaData?.potentialCausesOfFailure || '',
       potentialEffectsOfFailure: item.fmeaData?.potentialEffectsOfFailure || '',
       avgO: item.fmeaData?.avgO || 1,
@@ -97,119 +92,95 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
       avgD: item.fmeaData?.avgD || 1,
       avgRPN: item.fmeaData?.avgRPN || 1,
       rankNumber: item.fmeaData?.rankNumber || 0,
-      notes: item.fmeaData?.notes || ''
+      notes: item.fmeaData?.notes || '',
+      stepOrder: item.stepOrder || 0 // Ensure stepOrder is passed to FMEAItem
     }));
   };
 
-  // FlatItemì—ì„œ Major Process ì´ë¦„ ì°¾ê¸°
+  // Major Process ÀÌ¸§ Ã£±â (level 0)
   const findMajorProcessName = (item: FlatItem, allItems: FlatItem[]): string => {
     if (item.level === 0) return item.name;
     
-    let currentItem = item;
-    while (currentItem.parentId) {
-      const parent = allItems.find(i => i.id === currentItem.parentId);
+    let current = item;
+    while (current.parentId && current.level > 0) {
+      const parent = allItems.find(p => p.id === current.parentId);
       if (!parent) break;
-      
-      if (parent.level === 0) {
-        // ë²ˆí˜¸ë¥¼ í¬í•¨í•œ ì „ì²´ ì´ë¦„ ë°˜í™˜
-        return parent.name;
-      }
-      currentItem = parent;
+      current = parent;
     }
-    return '';
+    return current.name;
   };
 
-  // FlatItemì—ì„œ Step ì´ë¦„ ì°¾ê¸°
+  // Step ÀÌ¸§ Ã£±â (level 1)
   const findStepName = (item: FlatItem, allItems: FlatItem[]): string => {
     if (item.level === 1) return item.name;
     
-    if (item.parentId) {
-      const parent = allItems.find(i => i.id === item.parentId);
-      if (parent && parent.level === 1) {
-        // ë²ˆí˜¸ë¥¼ í¬í•¨í•œ ì „ì²´ ì´ë¦„ ë°˜í™˜
-        return parent.name;
-      }
+    let current = item;
+    while (current.parentId && current.level > 1) {
+      const parent = allItems.find(p => p.id === current.parentId);
+      if (!parent) break;
+      current = parent;
     }
-    return '';
+    return current.name;
   };
 
-  // ì‹¤ì‹œê°„ìœ¼ë¡œ FlatItemì—ì„œ ë°ì´í„° ë¡œë“œ
-  const currentFailureModes = convertFlatItemsToFMEAItems();
-  console.log('ğŸ” FMEATableView - currentFailureModes:', currentFailureModes.length, currentFailureModes);
-  
-  // propsë¡œ ì „ë‹¬ëœ failureModesì™€ ë‚´ë¶€ ë°ì´í„°ë¥¼ ë³‘í•©
+  // ¸ğµç Failure Mode¿¡ °íÀ¯ ID ºÎ¿©
   const allFailureModes = useMemo(() => {
-    const internalModes = currentFailureModes;
-    const propModes = failureModes || [];
-    
-    // ë‚´ë¶€ ë°ì´í„°ê°€ ìˆìœ¼ë©´ ë‚´ë¶€ ë°ì´í„° ìš°ì„ , ì—†ìœ¼ë©´ props ë°ì´í„° ì‚¬ìš©
-    return internalModes.length > 0 ? internalModes : propModes;
-  }, [currentFailureModes, failureModes]);
-  
-  // ê° ì•„ì´í…œì— ê³ ìœ  ID ë¶€ì—¬ (itemIdê°€ ì—†ëŠ” ê²½ìš°ì—ë§Œ)
-  const failureModesWithIds = useMemo(() => {
-    const result = allFailureModes.map(item => ({
+    const result = convertFlatItemsToFMEAItems().map(item => ({
       ...item,
       _id: (item as FMEAItemWithId)._id || item.itemId || generateUniqueId()
     })) as FMEAItemWithId[];
     
-    console.log('ğŸ” FMEATableView - failureModesWithIds:', result.length, result);
+    console.log('? FMEATableView - failureModesWithIds:', result.length, result);
     return result;
-  }, [allFailureModes]);
+  }, [failureModes]);
+
+  const [modalConfig, setModalConfig] = useState<{
+    isOpen: boolean;
+    mode: 'add' | 'edit' | 'view';
+    data?: FMEAItemWithId;
+  }>({
+    isOpen: false,
+    mode: 'add'
+  });
   
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [showAddForm, setShowAddForm] = useState(false);
   const [sortOrder, setSortOrder] = useState<'step-number' | 'rank-number' | 'major-process' | 'created-newest' | 'created-oldest'>('step-number');
 
-  // ì •ë ¬ ì˜µì…˜ ì •ì˜
+  // Á¤·Ä ¿É¼Ç Á¤ÀÇ
   const sortOptions = [
     { value: 'step-number', label: 'Step Number' },
     { value: 'rank-number', label: 'Rank Number' },
     { value: 'major-process', label: 'Major Process Groups' },
-    { value: 'created-newest', label: 'ìµœê·¼ ìƒì„±ìˆœ' },
-    { value: 'created-oldest', label: 'ì˜¤ë˜ëœ ìƒì„±ìˆœ' }
+    { value: 'created-newest', label: 'ÃÖ±Ù »ı¼º¼ø' },
+    { value: 'created-oldest', label: '¿À·¡µÈ »ı¼º¼ø' }
   ];
-
-  const [formData, setFormData] = useState<FormData>({
-    stepNumber: '',
-    selectedParentId: null,
-    selectedParentPath: 'ë£¨íŠ¸',
-    potentialFailureModes: '',
-    potentialCausesOfFailure: '',
-    potentialEffectsOfFailure: '',
-    avgO: 1,
-    avgS: 1,
-    avgD: 1,
-    notes: ''
-  });
 
   const [showTreeSelector, setShowTreeSelector] = useState(false);
   const [showWhitespaceConfirm, setShowWhitespaceConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<{ id: string; name: string } | null>(null);
 
-  // íŠ¸ë¦¬ êµ¬ì¡°ë¥¼ TreeNodeDataë¡œ ë³€í™˜
+  // Æ®¸® ±¸Á¶¸¦ TreeNodeData·Î º¯È¯
   const getTreeStructure = (): TreeNodeData[] => {
     if (!riskId) return [];
     
     const flatItems = getFlatItemsForRiskGroup(riskId);
     
-    // FlatItemì„ TreeNodeDataë¡œ ë³€í™˜í•˜ëŠ” í•¨ìˆ˜ (RiskStepsViewì—ì„œ ê°€ì ¸ì˜´)
+    // FlatItemÀ» TreeNodeData·Î º¯È¯ÇÏ´Â ÇÔ¼ö (RiskStepsView¿¡¼­ °¡Á®¿È)
     const convertFlatItemsToTreeData = (flatItems: FlatItem[]): TreeNodeData[] => {
       const itemMap = new Map<string, TreeNodeData>();
       
-      // ëª¨ë“  ì•„ì´í…œì„ Mapì— ì¶”ê°€
+      // ¸ğµç ¾ÆÀÌÅÛÀ» Map¿¡ Ãß°¡
       flatItems.forEach(item => {
         itemMap.set(item.id, {
           ...item,
           children: [],
-          isOpen: true, // íŠ¸ë¦¬ ì„ íƒê¸°ì—ì„œëŠ” ëª¨ë“  ë…¸ë“œ ì—´ê¸°
+          isOpen: true, // Æ®¸® ¼±ÅÃ±â¿¡¼­´Â ¸ğµç ³ëµå ¿­±â
           isSelected: false,
           isEditing: false
         });
       });
       
-      // ë¶€ëª¨-ìì‹ ê´€ê³„ êµ¬ì„±
+      // ºÎ¸ğ-ÀÚ½Ä °ü°è ±¸¼º
       const rootItems: TreeNodeData[] = [];
       flatItems.forEach(item => {
         const treeNode = itemMap.get(item.id)!;
@@ -225,7 +196,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
         }
       });
       
-      // ê° ë ˆë²¨ì—ì„œ order ìˆœìœ¼ë¡œ ì •ë ¬
+      // °¢ ·¹º§¿¡¼­ order ¼øÀ¸·Î Á¤·Ä
       const sortByOrder = (items: TreeNodeData[]) => {
         items.sort((a, b) => a.order - b.order);
         items.forEach(item => {
@@ -242,16 +213,16 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
     return convertFlatItemsToTreeData(flatItems);
   };
 
-  // ì„ íƒëœ ë…¸ë“œì˜ ì „ì²´ ê²½ë¡œ ìƒì„±
+  // ¼±ÅÃµÈ ³ëµåÀÇ ÀüÃ¼ °æ·Î »ı¼º
   const getNodePath = (nodeId: string | null): string => {
-    if (!nodeId || !riskId) return 'ë£¨íŠ¸';
+    if (!nodeId || !riskId) return '·çÆ®';
     
     const flatItems = getFlatItemsForRiskGroup(riskId);
     const buildPath = (itemId: string): string[] => {
       const item = flatItems.find(i => i.id === itemId);
       if (!item) return [];
       
-      // ë²ˆí˜¸ë¥¼ í¬í•¨í•œ ì „ì²´ ì´ë¦„ ì‚¬ìš© (ë²ˆí˜¸ ì œê±°í•˜ì§€ ì•ŠìŒ)
+      // ¹øÈ£¸¦ Æ÷ÇÔÇÑ ÀüÃ¼ ÀÌ¸§ »ç¿ë (¹øÈ£ Á¦°ÅÇÏÁö ¾ÊÀ½)
       const fullName = item.name;
       
       if (item.parentId) {
@@ -262,125 +233,64 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
     };
     
     const pathArray = buildPath(nodeId);
-    return pathArray.length > 0 ? pathArray.join(' > ') : 'ë£¨íŠ¸';
+    return pathArray.length > 0 ? pathArray.join(' > ') : '·çÆ®';
   };
 
-  // ìƒˆ í•­ëª© ì¶”ê°€ ì‹œ ë‹¤ìŒ step numberë¥¼ ë¯¸ë¦¬ í‘œì‹œ
+  // »õ Ç×¸ñ Ãß°¡ ½Ã ´ÙÀ½ step number¸¦ ¹Ì¸® Ç¥½Ã
   const handleShowAddForm = () => {
-    // localStorageì˜ maxIndexNoë¥¼ ì‹¤ì œ ë°ì´í„°ì™€ ë™ê¸°í™”
+    // ´ÙÀ½ stepOrder °è»ê
+    let nextStepOrder = 1;
     if (riskId) {
       const flatItems = getFlatItemsForRiskGroup(riskId);
       const failureModeItems = flatItems.filter(item => !item.isFolder && item.fmeaData);
       
       if (failureModeItems.length > 0) {
-        // ê¸°ì¡´ Failure Mode IDë“¤ë¡œ maxIndexNo ì´ˆê¸°í™”
-        const failureModeIds = failureModeItems.map(item => item.id);
-        initializeMaxIndexNo(failureModeIds, riskId);
+        // ±âÁ¸ Failure ModeµéÀÇ stepOrder Áß ÃÖ´ë°ª + 1
+        const maxStepOrder = Math.max(...failureModeItems.map(item => item.stepOrder || 0));
+        nextStepOrder = maxStepOrder + 1;
       }
     }
     
-    // ë™ê¸°í™”ëœ í›„ ë‹¤ìŒ ë²ˆí˜¸ ê°€ì ¸ì˜¤ê¸°
-    const nextIndexNo = getNextIndexNo(riskId);
-    
-    // Form ë°ì´í„° ì´ˆê¸°í™” ë° ë‹¤ìŒ step number ì„¤ì •
-    setFormData({
-      stepNumber: nextIndexNo.toString(),
-      selectedParentId: null,
-      selectedParentPath: 'ë£¨íŠ¸',
-      potentialFailureModes: '',
-      potentialCausesOfFailure: '',
-      potentialEffectsOfFailure: '',
-      avgO: 1,
-      avgS: 1,
-      avgD: 1,
-      notes: ''
+    setModalConfig({
+      isOpen: true,
+      mode: 'add'
     });
-    setShowAddForm(true);
   };
 
-  const sortedFailureModes = useMemo(() => {
-    return [...failureModesWithIds].sort((a, b) => {
-      if (sortOrder === 'step-number') {
-        const aNum = a.itemId ? (extractIndexNo(a.itemId) || 0) : 0;
-        const bNum = b.itemId ? (extractIndexNo(b.itemId) || 0) : 0;
-        return aNum - bNum;
-      } else if (sortOrder === 'rank-number') {
-        const aRank = parseInt(a.rankNumber.toString(), 10);
-        const bRank = parseInt(b.rankNumber.toString(), 10);
-        return aRank - bRank;
-      } else if (sortOrder === 'major-process') {
-        // Major Processë¡œ ê·¸ë£¹í•‘ ì •ë ¬
-        const aMajor = a.majorProcesses;
-        const bMajor = b.majorProcesses;
-        
-        // ë¨¼ì € Major Process ì´ë¦„ìœ¼ë¡œ ì •ë ¬
-        const majorComparison = aMajor.localeCompare(bMajor);
-        if (majorComparison !== 0) {
-          return majorComparison;
-        }
-        
-        // ê°™ì€ Major Process ë‚´ì—ì„œëŠ” Step Numberë¡œ ì •ë ¬
-        const aNum = a.itemId ? (extractIndexNo(a.itemId) || 0) : 0;
-        const bNum = b.itemId ? (extractIndexNo(b.itemId) || 0) : 0;
-        return aNum - bNum;
-      } else if (sortOrder === 'created-newest' || sortOrder === 'created-oldest') {
-        // ìƒì„± ì‹œê°„ ê¸°ì¤€ ì •ë ¬ - FlatItemì—ì„œ createdAt ê°€ì ¸ì˜¤ê¸°
-        if (!riskId) return 0;
-        
-        const flatItems = getFlatItemsForRiskGroup(riskId);
-        const aFlatItem = flatItems.find(item => item.id === a.itemId);
-        const bFlatItem = flatItems.find(item => item.id === b.itemId);
-        
-        if (!aFlatItem || !bFlatItem) return 0;
-        
-        const aTime = new Date(aFlatItem.createdAt || '').getTime();
-        const bTime = new Date(bFlatItem.createdAt || '').getTime();
-        
-        if (sortOrder === 'created-newest') {
-          // ê°€ì¥ ìµœê·¼ ìƒì„±ëœ ê²ƒë¶€í„° (ë‚´ë¦¼ì°¨ìˆœ)
-          return bTime - aTime;
-        } else {
-          // ê°€ì¥ ì˜¤ë˜ëœ ê²ƒë¶€í„° (ì˜¤ë¦„ì°¨ìˆœ)
-          return aTime - bTime;
-        }
-      }
-      return 0;
-    });
-  }, [failureModesWithIds, sortOrder, riskId]);
-
+  // RPN °è»ê ÇÔ¼ö
   const calculateRPN = (o: number, s: number, d: number) => {
     return o * s * d;
   };
 
-
-
-  // RPN ê¸°ë°˜ìœ¼ë¡œ ëª¨ë“  Failure Modeì˜ Rank ì¬ê³„ì‚° ë° ì—…ë°ì´íŠ¸
+  // ¸ğµç Ç×¸ñÀÇ rank Àç°è»ê
   const recalculateAllRanks = () => {
     if (!riskId) return;
     
-    const allItems = getFlatItemsForRiskGroup(riskId);
-    const failureModeItems = allItems.filter(item => !item.isFolder && item.fmeaData);
+    const flatItems = getFlatItemsForRiskGroup(riskId);
+    const failureModeItems = flatItems.filter(item => !item.isFolder && item.fmeaData);
     
-    // RPNìœ¼ë¡œ ì •ë ¬í•˜ì—¬ rank ê³„ì‚°
-    const sortedByRPN = [...failureModeItems].sort((a, b) => (b.fmeaData?.avgRPN || 0) - (a.fmeaData?.avgRPN || 0));
+    // RPN ¼øÀ¸·Î Á¤·Ä
+    const sortedByRPN = failureModeItems.sort((a, b) => {
+      const rpnA = (a.fmeaData?.avgO || 1) * (a.fmeaData?.avgS || 1) * (a.fmeaData?.avgD || 1);
+      const rpnB = (b.fmeaData?.avgO || 1) * (b.fmeaData?.avgS || 1) * (b.fmeaData?.avgD || 1);
+      return rpnB - rpnA; // ³ôÀº RPNÀÌ ¸ÕÀú
+    });
     
-    // ê° í•­ëª©ì˜ rank ì—…ë°ì´íŠ¸
+    // Rank ¹øÈ£ ºÎ¿©
     sortedByRPN.forEach((item, index) => {
-      if (item.fmeaData) {
-        updateFlatItem(item.id, {
-          fmeaData: {
-            ...item.fmeaData,
-            rankNumber: index + 1
-          }
-        });
-      }
+      updateFlatItem(item.id, {
+        fmeaData: {
+          ...item.fmeaData,
+          rankNumber: index + 1
+        }
+      });
     });
   };
 
-  const handleAdd = () => {
+  const handleAdd = (formData: FormData) => {
     if (!riskId) return;
 
-    // ğŸ¯ ê³µë°±ë§Œ ì…ë ¥ëœ ê²½ìš° í™•ì¸ íŒì—… í‘œì‹œ
+    // ? °ø¹é¸¸ ÀÔ·ÂµÈ °æ¿ì È®ÀÎ ÆË¾÷ Ç¥½Ã
     const trimmedName = formData.potentialFailureModes.trim();
     const isOnlyWhitespace = formData.potentialFailureModes !== '' && trimmedName === '';
     
@@ -391,27 +301,32 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
     
     const newRPN = calculateRPN(formData.avgO, formData.avgS, formData.avgD);
     
-    // ì„ íƒëœ ë¶€ëª¨ì˜ levelì„ í™•ì¸í•˜ì—¬ ìƒˆ Failure Modeì˜ level ê²°ì •
-    let level = 0; // ê¸°ë³¸ê°’ (ë£¨íŠ¸ ë ˆë²¨)
+    // ¼±ÅÃµÈ ºÎ¸ğÀÇ levelÀ» È®ÀÎÇÏ¿© »õ Failure ModeÀÇ level °áÁ¤
+    let level = 0; // ±âº»°ª (·çÆ® ·¹º§)
     
     if (formData.selectedParentId) {
       const flatItems = getFlatItemsForRiskGroup(riskId);
       const parent = flatItems.find(item => item.id === formData.selectedParentId);
       if (parent) {
-        level = parent.level + 1; // ë¶€ëª¨ level + 1
+        level = parent.level + 1; // ºÎ¸ğ level + 1
       }
     }
     
-    // FlatItem ì¶”ê°€
+    // FlatItem Ãß°¡
     const newFlatItem = addFlatItem(
       riskId,
-      formData.selectedParentId,
       formData.potentialFailureModes || 'New Failure Mode',
-      false, // isFolder - Failure ModeëŠ” í´ë”ê°€ ì•„ë‹˜
-      level
+      formData.selectedParentId || '',
+      false // isFolder - Failure Mode´Â Æú´õ°¡ ¾Æ´Ô
     );
     
-    // FMEA ë°ì´í„° ì—…ë°ì´íŠ¸
+    // stepOrder ¼³Á¤
+    const nextStepOrder = parseInt(formData.stepNumber, 10) || 1;
+    updateFlatItem(newFlatItem.id, {
+      stepOrder: nextStepOrder
+    });
+    
+    // FMEA µ¥ÀÌÅÍ ¾÷µ¥ÀÌÆ®
     updateFlatItem(newFlatItem.id, {
       fmeaData: {
         potentialFailureModes: formData.potentialFailureModes,
@@ -421,69 +336,44 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
         avgS: formData.avgS,
         avgD: formData.avgD,
         avgRPN: newRPN,
-        rankNumber: 0, // ì„ì‹œê°’, ì•„ë˜ì—ì„œ ì¬ê³„ì‚°
+        rankNumber: 0, // ÀÓ½Ã°ª, ¾Æ·¡¿¡¼­ Àç°è»ê
         notes: formData.notes
       }
     });
     
-    // ëª¨ë“  í•­ëª©ì˜ rank ì¬ê³„ì‚°
+    // ¸ğµç Ç×¸ñÀÇ rank Àç°è»ê
     recalculateAllRanks();
     
-    // ìƒìœ„ ì»´í¬ë„ŒíŠ¸ì— ì—…ë°ì´íŠ¸ëœ ë°ì´í„° ì „ë‹¬
+    // »óÀ§ ÄÄÆ÷³ÍÆ®¿¡ ¾÷µ¥ÀÌÆ®µÈ µ¥ÀÌÅÍ Àü´Ş
     const updatedFailureModes = convertFlatItemsToFMEAItems();
     onUpdate(updatedFailureModes);
     
-    // í¼ ì´ˆê¸°í™”
-    setFormData({
-      stepNumber: '',
-      selectedParentId: null,
-      selectedParentPath: 'ë£¨íŠ¸',
-      potentialFailureModes: '',
-      potentialCausesOfFailure: '',
-      potentialEffectsOfFailure: '',
-      avgO: 1,
-      avgS: 1,
-      avgD: 1,
-      notes: ''
+    setModalConfig({
+      isOpen: false,
+      mode: 'add'
     });
-    setShowAddForm(false);
   };
 
   const handleEdit = (id: string) => {
-    const mode = failureModesWithIds.find(item => item._id === id);
+    const mode = allFailureModes.find(item => item._id === id);
     if (!mode || !riskId) return;
     
-    // í•´ë‹¹ Failure Modeì˜ ë¶€ëª¨ ì •ë³´ ì°¾ê¸°
-    const flatItems = getFlatItemsForRiskGroup(riskId);
-    const failureModeItem = flatItems.find(item => item.id === mode.itemId);
-    
-    const selectedParentId = failureModeItem?.parentId || null;
-    const selectedParentPath = getNodePath(selectedParentId);
-    
-    setFormData({
-      stepNumber: mode.stepNumber,
-      selectedParentId,
-      selectedParentPath,
-      potentialFailureModes: mode.potentialFailureModes,
-      potentialCausesOfFailure: mode.potentialCausesOfFailure,
-      potentialEffectsOfFailure: mode.potentialEffectsOfFailure,
-      avgO: mode.avgO,
-      avgS: mode.avgS,
-      avgD: mode.avgD,
-      notes: mode.notes
+    setModalConfig({
+      isOpen: true,
+      mode: 'edit',
+      data: mode
     });
-    setEditingId(id);
   };
 
-  const handleUpdate = () => {
-    if (editingId === null || !riskId) return;
+  const handleUpdate = (formData: FormData) => {
+    if (!riskId) return;
 
-    const editingMode = failureModesWithIds.find(item => item._id === editingId);
+    const editingMode = modalConfig.data;
     if (!editingMode || !editingMode.itemId) return;
 
     const newRPN = calculateRPN(formData.avgO, formData.avgS, formData.avgD);
     
-    // ì„ íƒëœ ë¶€ëª¨ì˜ levelì„ í™•ì¸í•˜ì—¬ level ê²°ì •
+    // ¼±ÅÃµÈ ºÎ¸ğÀÇ levelÀ» È®ÀÎÇÏ¿© level °áÁ¤
     let level = 0;
     
     if (formData.selectedParentId) {
@@ -494,7 +384,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
       }
     }
     
-    // FlatItem ì—…ë°ì´íŠ¸
+    // FlatItem ¾÷µ¥ÀÌÆ®
     updateFlatItem(editingMode.itemId, {
       name: formData.potentialFailureModes || 'Updated Failure Mode',
       parentId: formData.selectedParentId,
@@ -507,44 +397,56 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
         avgS: formData.avgS,
         avgD: formData.avgD,
         avgRPN: newRPN,
-        rankNumber: 0, // ì„ì‹œê°’, ì•„ë˜ì—ì„œ ì¬ê³„ì‚°
+        rankNumber: 0, // ÀÓ½Ã°ª, ¾Æ·¡¿¡¼­ Àç°è»ê
         notes: formData.notes
       },
       updatedAt: new Date().toISOString()
     });
     
-    // ëª¨ë“  í•­ëª©ì˜ rank ì¬ê³„ì‚°
+    // ¸ğµç Ç×¸ñÀÇ rank Àç°è»ê
     recalculateAllRanks();
     
-    // ìƒìœ„ ì»´í¬ë„ŒíŠ¸ì— ì—…ë°ì´íŠ¸ëœ ë°ì´í„° ì „ë‹¬
+    // »óÀ§ ÄÄÆ÷³ÍÆ®¿¡ ¾÷µ¥ÀÌÆ®µÈ µ¥ÀÌÅÍ Àü´Ş
     const updatedFailureModes = convertFlatItemsToFMEAItems();
     onUpdate(updatedFailureModes);
     
-    setEditingId(null);
-    setFormData({
-      stepNumber: '',
-      selectedParentId: null,
-      selectedParentPath: 'ë£¨íŠ¸',
-      potentialFailureModes: '',
-      potentialCausesOfFailure: '',
-      potentialEffectsOfFailure: '',
-      avgO: 1,
-      avgS: 1,
-      avgD: 1,
-      notes: ''
+    setModalConfig({
+      isOpen: false,
+      mode: 'add'
     });
+  };
+
+  const handleViewInfo = (id: string) => {
+    const mode = allFailureModes.find(item => item._id === id);
+    if (!mode || !riskId) return;
+    
+    // ÇØ´ç Failure ModeÀÇ ÀüÃ¼ DB Á¤º¸ Ã£±â
+    const flatItems = getFlatItemsForRiskGroup(riskId);
+    const failureModeItem = flatItems.find(item => item.id === mode.itemId);
+    
+    console.log('? FMEA Failure Mode DB Info:', {
+      fmeaItem: mode,
+      flatItem: failureModeItem,
+      stepOrder: mode.stepOrder, // Changed from indexOrder
+      fullFlatItems: flatItems,
+      riskId: riskId
+    });
+    
+    // Ãß°¡·Î steps µ¥ÀÌÅÍµµ È®ÀÎ
+    if (steps) {
+      console.log('? Steps Data:', steps);
+    }
   };
 
   const handleDelete = (id: string) => {
     if (!riskId) return;
     
-    const modeToDelete = failureModesWithIds.find(item => item._id === id);
-    if (!modeToDelete || !modeToDelete.itemId) return;
+    const mode = allFailureModes.find(item => item._id === id);
+    if (!mode) return;
     
-    // ì‚­ì œ í™•ì¸ íŒì—… í‘œì‹œ
-    setItemToDelete({ 
-      id: modeToDelete.itemId, 
-      name: modeToDelete.potentialFailureModes || 'Untitled' 
+    setItemToDelete({
+      id: mode._id,
+      name: mode.potentialFailureModes || 'Unknown Failure Mode'
     });
     setShowDeleteConfirm(true);
   };
@@ -552,573 +454,87 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
   const confirmDelete = () => {
     if (!itemToDelete || !riskId) return;
     
-    // FlatItem DBì—ì„œ ì‚­ì œ
-    deleteFlatItem(itemToDelete.id);
+    const mode = allFailureModes.find(item => item._id === itemToDelete.id);
+    if (!mode || !mode.itemId) return;
     
-    // ëª¨ë“  í•­ëª©ì˜ rank ì¬ê³„ì‚°
+    // FlatItem »èÁ¦
+    deleteFlatItem(mode.itemId);
+    
+    // ¸ğµç Ç×¸ñÀÇ rank Àç°è»ê
     recalculateAllRanks();
     
-    // ìƒìœ„ ì»´í¬ë„ŒíŠ¸ì— ì—…ë°ì´íŠ¸ëœ ë°ì´í„° ì „ë‹¬
+    // »óÀ§ ÄÄÆ÷³ÍÆ®¿¡ ¾÷µ¥ÀÌÆ®µÈ µ¥ÀÌÅÍ Àü´Ş
     const updatedFailureModes = convertFlatItemsToFMEAItems();
     onUpdate(updatedFailureModes);
     
-    // íŒì—… ë‹«ê¸°
     setShowDeleteConfirm(false);
     setItemToDelete(null);
   };
 
   const handleCancel = () => {
-    setEditingId(null);
-    setShowAddForm(false);
+    setModalConfig({
+      isOpen: false,
+      mode: 'add'
+    });
     setShowTreeSelector(false);
-    setFormData({
-      stepNumber: '',
-      selectedParentId: null,
-      selectedParentPath: 'ë£¨íŠ¸',
-      potentialFailureModes: '',
-      potentialCausesOfFailure: '',
-      potentialEffectsOfFailure: '',
-      avgO: 1,
-      avgS: 1,
-      avgD: 1,
-      notes: ''
+  };
+
+  const handleShowItemDetailModal = (item: FMEAItemWithId) => {
+    setModalConfig({
+      isOpen: true,
+      mode: 'view',
+      data: item
     });
   };
 
-  // ì„ íƒëœ ë…¸ë“œê¹Œì§€ì˜ ëª¨ë“  ë¶€ëª¨ ê²½ë¡œ ì°¾ê¸° ë° í•´ë‹¹ í´ë”ê¹Œì§€ ì™„ì „ í™•ì¥
-  const getExpandedNodesForPath = (nodeId: string | null, editingFailureModeId?: string | null): Set<string> => {
-    const expandedNodes = new Set<string>();
-    
-    if (!nodeId || !riskId) return expandedNodes;
-    
-    const flatItems = getFlatItemsForRiskGroup(riskId);
-    const addParentsToExpanded = (itemId: string) => {
-      const item = flatItems.find(i => i.id === itemId);
-      if (!item) return;
-      
-      if (item.parentId) {
-        expandedNodes.add(item.parentId); // ë¶€ëª¨ ë…¸ë“œë¥¼ í™•ì¥ ëª©ë¡ì— ì¶”ê°€
-        addParentsToExpanded(item.parentId); // ì¬ê·€ì ìœ¼ë¡œ ìƒìœ„ ë¶€ëª¨ë“¤ë„ ì¶”ê°€
+  // Á¤·ÄµÈ Failure Mode ¸ñ·Ï
+  const sortedFailureModes = useMemo(() => {
+    return [...allFailureModes].sort((a, b) => {
+      if (sortOrder === 'step-number') {
+        const aNum = a.stepOrder || 0;
+        const bNum = b.stepOrder || 0;
+        return aNum - bNum;
       }
-    };
-    
-    addParentsToExpanded(nodeId);
-    
-    // ìˆ˜ì • ì¤‘ì¸ Failure Modeê°€ ìˆëŠ” ê²½ìš°, í•´ë‹¹ ë¶€ëª¨ í´ë”ë„ í™•ì¥
-    if (editingFailureModeId && editingId !== null) {
-      const editingMode = failureModesWithIds.find(item => item._id === editingId);
-      if (editingMode) {
-        const editingModeItem = flatItems.find(item => item.id === editingMode.itemId);
-        if (editingModeItem?.parentId) {
-          expandedNodes.add(editingModeItem.parentId);
-          addParentsToExpanded(editingModeItem.parentId);
-        }
+      if (sortOrder === 'rank-number') {
+        return (a.rankNumber || 0) - (b.rankNumber || 0);
       }
-    }
-    
-    return expandedNodes;
-  };
-
-  // íŠ¸ë¦¬ ë…¸ë“œ ë Œë”ë§ ì»´í¬ë„ŒíŠ¸
-  const TreeSelectorNode: React.FC<{
-    node: TreeNodeData;
-    level: number;
-    onSelect: (nodeId: string | null, path: string) => void;
-    selectedId: string | null;
-    expandedNodes: Set<string>;
-    editingFailureModeId?: string | null;
-  }> = ({ node, level, onSelect, selectedId, expandedNodes, editingFailureModeId }) => {
-    // í•´ë‹¹ ë…¸ë“œê°€ í™•ì¥ ëª©ë¡ì— ìˆìœ¼ë©´ í™•ì¥ëœ ìƒíƒœë¡œ ì‹œì‘
-    const [isExpanded, setIsExpanded] = useState(expandedNodes.has(node.id));
-    const isSelected = selectedId === node.id;
-    
-    // ìˆ˜ì • ì¤‘ì¸ Failure Modeì¸ì§€ í™•ì¸
-    const isEditingFailureMode = !node.isFolder && editingFailureModeId && 
-      failureModesWithIds.some(fm => fm._id === editingFailureModeId && fm.itemId === node.id);
-    
-    return (
-      <div>
-        <div
-          className={`
-            flex items-center py-2 px-3 select-none rounded-lg mx-2 transition-all duration-200
-            ${node.isFolder ? 'cursor-pointer hover:bg-slate-700 hover:shadow-sm' : 'cursor-default'}
-            ${isSelected ? 'bg-slate-700 border-l-4 border-blue-500 shadow-sm' : ''}
-            ${isEditingFailureMode ? 'bg-yellow-900 border-l-4 border-yellow-500 shadow-sm' : ''}
-            ${!node.isFolder ? 'text-slate-400' : ''}
-          `}
-          style={{ paddingLeft: `${level * 24 + 12}px` }}
-          onClick={() => {
-            // í´ë”ë§Œ ì„ íƒ ê°€ëŠ¥
-            if (node.isFolder) {
-              const path = getNodePath(node.id);
-              onSelect(node.id, path);
-            }
-          }}
-        >
-          {/* í™•ì¥/ì¶•ì†Œ ë²„íŠ¼ (í´ë”ì—ë§Œ í‘œì‹œ) */}
-          {node.isFolder && node.children && node.children.length > 0 && (
-            <button
-              className="w-5 h-5 flex items-center justify-center text-slate-400 hover:text-blue-400 hover:bg-slate-700 rounded mr-2 transition-colors"
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsExpanded(!isExpanded);
-              }}
-            >
-              {isExpanded ? (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" className="transition-transform">
-                  <path d="M7 10l5 5 5-5z"/>
-                </svg>
-              ) : (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" className="transition-transform">
-                  <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
-                </svg>
-              )}
-            </button>
-          )}
-          {!node.isFolder && <div className="w-7 flex-shrink-0" />}
-          
-          {/* ì•„ì´ì½˜ */}
-          <div className="mr-3">
-            {node.isFolder ? (
-              <div className="p-1.5 bg-yellow-900 rounded-lg">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="#FDC400">
-                  <path d="M1.75 2A.75.75 0 0 0 1 2.75v10.5c0 .414.336.75.75.75h12.5a.75.75 0 0 0 .75-.75v-8.5A.75.75 0 0 0 14.25 4H7.414l-1.167-1.167A.75.75 0 0 0 5.75 2.5H1.75z"/>
-                </svg>
-              </div>
-            ) : (
-              <div className="flex items-center">
-                <div className="p-1.5 bg-slate-700 rounded-lg">
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" className={`${isEditingFailureMode ? 'text-yellow-400' : 'text-slate-400'}`}>
-                    <path d="M3.5 2A1.5 1.5 0 0 0 2 3.5v9A1.5 1.5 0 0 0 3.5 14h9a1.5 1.5 0 0 0 1.5-1.5V6.621a1.5 1.5 0 0 0-.44-1.06L9.94 1.94A1.5 1.5 0 0 0 8.878 1.5H3.5zM4 4a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2A.5.5 0 0 1 4 4zm0 2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5A.5.5 0 0 1 4 6zm0 2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5A.5.5 0 0 1 4 8z"/>
-                  </svg>
-                </div>
-                {isEditingFailureMode && (
-                  <span className="ml-2 px-2 py-1 text-xs bg-yellow-900 text-yellow-200 rounded-full font-medium">í¸ì§‘ì¤‘</span>
-                )}
-              </div>
-            )}
-          </div>
-          
-          {/* ë…¸ë“œ ì´ë¦„ */}
-          <div className={`text-sm ${node.isFolder ? 'font-semibold text-slate-100' : 'font-normal text-slate-300'} ${isEditingFailureMode ? 'font-semibold text-yellow-300' : ''}`}>
-            {(() => {
-              // í•˜ì´í”ˆì„ ê¸°ì¤€ìœ¼ë¡œ ë¬¸ìì—´ ë¶„ë¦¬ (ë” í™•ì‹¤í•œ ë°©ë²•)
-              const hyphenIndex = node.name.indexOf(' - ');
-              
-              if (hyphenIndex > 0) {
-                // í•˜ì´í”ˆ ì•ì˜ ëª¨ë“  í…ìŠ¤íŠ¸ë¥¼ ì¸ë±ìŠ¤ë¡œ ì²˜ë¦¬ (ê³µë°± ë¬¸ì ì œê±°)
-                const indexPart = node.name.substring(0, hyphenIndex).trim();
-                const titlePart = node.name.substring(hyphenIndex + 3).trim(); // ' - ' ì´í›„ ë¶€ë¶„
-                
-                return (
-                  <>
-                    <span className="font-bold text-slate-100">{indexPart}</span>
-                    <span className="text-slate-400 mx-1">-</span>
-                    <span>{titlePart}</span>
-                  </>
-                );
-              }
-              
-              // í•˜ì´í”ˆì´ ì—†ëŠ” ê²½ìš° ì›ë˜ í…ìŠ¤íŠ¸ ê·¸ëŒ€ë¡œ í‘œì‹œ
-              return node.name;
-            })()}
-            {!node.isFolder && (
-              <span className="ml-2 text-xs text-slate-400 bg-slate-700 px-2 py-0.5 rounded-full">
-                Failure Mode
-              </span>
-            )}
-          </div>
-        </div>
-        
-        {/* ìì‹ ë…¸ë“œë“¤ */}
-        {isExpanded && node.children && (
-          <div className="ml-4 border-l border-slate-600">
-            {node.children.map((child) => (
-              <TreeSelectorNode
-                key={child.id}
-                node={child}
-                level={level + 1}
-                onSelect={onSelect}
-                selectedId={selectedId}
-                expandedNodes={expandedNodes}
-                editingFailureModeId={editingFailureModeId}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  const renderForm = (isEdit: boolean) => {
-    const treeData = getTreeStructure();
-    const expandedNodes = getExpandedNodesForPath(formData.selectedParentId, isEdit ? editingId : null);
-
-    // Edit ëª¨ë“œì—ì„œ ì›ë˜ ìœ„ì¹˜ ì •ë³´ ê°€ì ¸ì˜¤ê¸°
-    let originalParentId: string | null = null;
-    let originalParentPath: string = '';
-    
-    if (isEdit && editingId) {
-      const editingMode = failureModesWithIds.find(item => item._id === editingId);
-      if (editingMode && riskId) {
-        const flatItems = getFlatItemsForRiskGroup(riskId);
-        const failureModeItem = flatItems.find(item => item.id === editingMode.itemId);
-        originalParentId = failureModeItem?.parentId || null;
-        originalParentPath = getNodePath(originalParentId);
+      if (sortOrder === 'created-newest') {
+        return 0; // ±âº» Á¤·Ä (º¯°æ ¾øÀ½)
       }
-    }
-    
-    // ìœ„ì¹˜ê°€ ë³€ê²½ë˜ì—ˆëŠ”ì§€ í™•ì¸
-    const isLocationChanged = isEdit && (formData.selectedParentId !== originalParentId);
+      if (sortOrder === 'created-oldest') {
+        return 0; // ±âº» Á¤·Ä (º¯°æ ¾øÀ½)
+      }
+      // major-process Á¤·Ä
+      const aName = a.majorProcesses || '';
+      const bName = b.majorProcesses || '';
+      if (aName !== bName) {
+        return aName.localeCompare(bName);
+      }
+      // °°Àº Major Process ³»¿¡¼­´Â Step Number·Î Á¤·Ä
+      const aNum = a.stepOrder || 0;
+      const bNum = b.stepOrder || 0;
+      return aNum - bNum;
+    });
+  }, [allFailureModes, sortOrder]);
 
-    return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-        <div className="bg-slate-800 rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border border-slate-700">
-          {/* í—¤ë” */}
-          <div className="bg-gradient-to-r from-slate-800 via-slate-700 to-slate-600 text-white p-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3">
-                <div className="p-2 bg-white bg-opacity-20 rounded-lg">
-                  <FiBarChart2 className="w-6 h-6" />
-                </div>
-                <div>
-                  <h4 className="text-xl font-semibold">
-                    {isEdit ? 'Edit FMEA Record' : 'Add New FMEA Record'}
-                  </h4>
-                  <p className="text-blue-100 text-sm mt-1">
-                    {isEdit ? 'Update failure mode analysis data' : 'Create a new failure mode analysis entry'}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={handleCancel}
-                className="p-2 hover:bg-white hover:bg-opacity-20 rounded-lg transition-colors"
-                title="ë‹«ê¸°"
-              >
-                <FiXCircle className="w-6 h-6" />
-              </button>
-            </div>
-          </div>
-        
-          <div className="p-6 overflow-y-auto max-h-[calc(90vh-120px)]">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-200 mb-2">
-                    Step Number (Auto Generated)
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      value={formData.stepNumber}
-                      readOnly
-                      className="w-full px-4 py-3 border border-slate-600 rounded-lg bg-slate-700 cursor-not-allowed text-slate-300 font-mono"
-                      title="Step Number is auto-generated via UCID system and cannot be edited"
-                    />
-                    <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-                      <FiCheckCircle className="w-5 h-5 text-green-400" />
-                    </div>
-                  </div>
-                </div>
+  // µ¥ÀÌÅÍ°¡ ÀÖ´ÂÁö È®ÀÎ
+  const hasData = sortedFailureModes.length > 0;
+  const currentFailureModes = sortedFailureModes;
 
-                <div>
-                  <label className="block text-sm font-semibold text-slate-200 mb-2">
-                    ìœ„ì¹˜ ì„ íƒ (Location Selection) *
-                  </label>
-                  <div className="flex items-center space-x-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowTreeSelector(!showTreeSelector)}
-                      className="flex-1 px-4 py-3 text-left border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-700 hover:bg-slate-600 transition-colors text-slate-200"
-                    >
-                      <span className="text-sm text-slate-200">
-                        {formData.selectedParentPath || 'ìœ„ì¹˜ë¥¼ ì„ íƒí•˜ì„¸ìš”'}
-                      </span>
-                    </button>
-                                         {/* Edit ëª¨ë“œì—ì„œ ìœ„ì¹˜ê°€ ë³€ê²½ëœ ê²½ìš°ì—ë§Œ undo ë²„íŠ¼ í‘œì‹œ */}
-                     {isEdit && isLocationChanged && (
-                       <button
-                         type="button"
-                         onClick={() => {
-                           setFormData({
-                             ...formData,
-                             selectedParentId: originalParentId,
-                             selectedParentPath: originalParentPath || 'ë£¨íŠ¸'
-                           });
-                         }}
-                         className="px-4 py-3 text-blue-400 hover:text-blue-300 border border-blue-600 rounded-lg hover:bg-blue-900 flex items-center space-x-2 transition-colors"
-                         title="ì›ë˜ ìœ„ì¹˜ë¡œ ë˜ëŒë¦¬ê¸°"
-                       >
-                         <FiUpload className="w-4 h-4 rotate-90" />
-                         <span className="text-sm font-medium">ë˜ëŒë¦¬ê¸°</span>
-                       </button>
-                     )}
-                     {/* Add ëª¨ë“œì´ê±°ë‚˜ Edit ëª¨ë“œì—ì„œ ìœ„ì¹˜ê°€ ë³€ê²½ë˜ì§€ ì•Šì€ ê²½ìš° ì´ˆê¸°í™” ë²„íŠ¼ í‘œì‹œ */}
-                     {((!isEdit && formData.selectedParentId) || (isEdit && !isLocationChanged && formData.selectedParentId)) && (
-                       <button
-                         type="button"
-                         onClick={() => {
-                           setFormData({
-                             ...formData,
-                             selectedParentId: null,
-                             selectedParentPath: 'ë£¨íŠ¸'
-                           });
-                         }}
-                         className="px-4 py-3 text-slate-400 hover:text-slate-300 border border-slate-600 rounded-lg hover:bg-slate-700 transition-colors"
-                         title="ì„ íƒ í•´ì œ"
-                       >
-                         <FiXCircle className="w-5 h-5" />
-                       </button>
-                     )}
-                  </div>
-                </div>
-              </div>
-
-                             {/* ì„ íƒëœ ìœ„ì¹˜ í‘œì‹œ */}
-               {formData.selectedParentId !== null && (
-                 <div className="md:col-span-2">
-                   <div className="p-4 bg-gradient-to-r from-slate-700 to-slate-800 border border-slate-600 rounded-lg">
-                     <div className="flex items-center space-x-2 mb-2">
-                       <FiCheckCircle className="w-5 h-5 text-green-400" />
-                       <div className="text-sm font-semibold text-green-300">
-                         {isEdit && isLocationChanged ? 'ìƒˆë¡œ ì´ë™ì‹œí‚¬ ìœ„ì¹˜:' : 'ì„ íƒëœ ìœ„ì¹˜:'}
-                       </div>
-                     </div>
-                     <div className="text-sm text-green-200 font-medium">
-                       {formData.selectedParentPath} {'>'}  [{isEdit ? 'FMEA Record ì´ë™' : 'ìƒˆ FMEA Record'}]
-                     </div>
-                     {isEdit && isLocationChanged && (
-                       <div className="mt-2 text-xs text-slate-400">
-                         <span className="font-medium">ê¸°ì¡´ ìœ„ì¹˜:</span> {originalParentPath || 'ë£¨íŠ¸'}
-                       </div>
-                     )}
-                   </div>
-                 </div>
-               )}
-            </div>
-
-                         {/* íŠ¸ë¦¬ ì„ íƒê¸° */}
-             {showTreeSelector && (
-               <div className="mt-6 border border-slate-600 rounded-lg bg-slate-800 shadow-lg max-h-60 overflow-y-auto">
-                 <div className="p-4 border-b border-slate-600 bg-gradient-to-r from-slate-800 via-slate-700 to-slate-600">
-                   <div className="flex items-center justify-between">
-                     <div className="flex items-center space-x-2">
-                       <FiFilter className="w-5 h-5 text-slate-300" />
-                       <span className="text-sm font-semibold text-slate-200">í´ë” ì„ íƒ</span>
-                     </div>
-                     <button
-                       type="button"
-                       onClick={() => setShowTreeSelector(false)}
-                       className="p-1 hover:bg-slate-700 rounded transition-colors"
-                     >
-                       <FiXCircle className="w-5 h-5 text-slate-400" />
-                     </button>
-                   </div>
-                 </div>
-            
-                 {/* ë£¨íŠ¸ ì„ íƒ ì˜µì…˜ */}
-                 <div
-                   className={`
-                     flex items-center py-3 px-4 cursor-pointer hover:bg-slate-700 border-b border-slate-600 transition-colors
-                     ${formData.selectedParentId === null ? 'bg-slate-700 border-l-4 border-blue-500' : ''}
-                   `}
-                   onClick={() => {
-                     setFormData({
-                       ...formData,
-                       selectedParentId: null,
-                       selectedParentPath: 'ë£¨íŠ¸'
-                     });
-                     setShowTreeSelector(false);
-                   }}
-                 >
-                   <div className="mr-3">
-                     <div className="p-2 bg-slate-700 rounded-lg">
-                       <FiBarChart2 className="w-4 h-4 text-blue-400" />
-                     </div>
-                   </div>
-                   <span className="text-sm font-medium text-slate-200">ë£¨íŠ¸ (ìµœìƒìœ„)</span>
-                 </div>
-            
-                {/* íŠ¸ë¦¬ êµ¬ì¡° */}
-                <div className="p-3">
-                  {treeData.map((node) => (
-                    <TreeSelectorNode
-                      key={node.id}
-                      node={node}
-                      level={0}
-                      onSelect={(nodeId, path) => {
-                        setFormData({
-                          ...formData,
-                          selectedParentId: nodeId,
-                          selectedParentPath: path
-                        });
-                        setShowTreeSelector(false);
-                      }}
-                      selectedId={formData.selectedParentId}
-                      expandedNodes={expandedNodes}
-                      editingFailureModeId={isEdit ? editingId : null}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
-               <div className="md:col-span-2">
-                 <label className="block text-sm font-semibold text-slate-200 mb-2">
-                   Potential Failure Modes *
-                 </label>
-                 <textarea
-                   value={formData.potentialFailureModes}
-                   onChange={(e) => setFormData({ ...formData, potentialFailureModes: e.target.value })}
-                   rows={3}
-                   className="w-full px-4 py-3 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors resize-none bg-slate-700 text-slate-200 placeholder-slate-400"
-                   placeholder="Describe the potential failure mode..."
-                   required
-                 />
-               </div>
-
-               <div className="md:col-span-2">
-                 <label className="block text-sm font-semibold text-slate-200 mb-2">
-                   Potential Causes of Failure
-                 </label>
-                 <textarea
-                   value={formData.potentialCausesOfFailure}
-                   onChange={(e) => setFormData({ ...formData, potentialCausesOfFailure: e.target.value })}
-                   rows={3}
-                   className="w-full px-4 py-3 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors resize-none bg-slate-700 text-slate-200 placeholder-slate-400"
-                   placeholder="List the potential causes of this failure..."
-                 />
-               </div>
-
-               <div className="md:col-span-2">
-                 <label className="block text-sm font-semibold text-slate-200 mb-2">
-                   Potential Effects of Failure
-                 </label>
-                 <textarea
-                   value={formData.potentialEffectsOfFailure}
-                   onChange={(e) => setFormData({ ...formData, potentialEffectsOfFailure: e.target.value })}
-                   rows={3}
-                   className="w-full px-4 py-3 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors resize-none bg-slate-700 text-slate-200 placeholder-slate-400"
-                   placeholder="Describe the potential effects of this failure..."
-                 />
-               </div>
-             </div>
-
-                         {/* O, S, D, RPNì„ ì¹´ë“œ í˜•íƒœë¡œ ë°°ì¹˜ */}
-             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-               <div className="bg-gradient-to-br from-blue-900 to-blue-800 p-4 rounded-lg border border-blue-700">
-                 <label className="block text-sm font-semibold text-blue-200 mb-2">
-                   Occurrence (O)
-                 </label>
-                 <input
-                   type="number"
-                   min="0"
-                   max="10"
-                   step="0.01"
-                   value={formData.avgO}
-                   onChange={(e) => setFormData({ ...formData, avgO: parseFloat(e.target.value) || 0 })}
-                   className="w-full px-3 py-2 border border-blue-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-700 text-slate-200"
-                 />
-               </div>
-
-               <div className="bg-gradient-to-br from-red-900 to-red-800 p-4 rounded-lg border border-red-700">
-                 <label className="block text-sm font-semibold text-red-200 mb-2">
-                   Severity (S)
-                 </label>
-                 <input
-                   type="number"
-                   min="0"
-                   max="10"
-                   step="0.01"
-                   value={formData.avgS}
-                   onChange={(e) => setFormData({ ...formData, avgS: parseFloat(e.target.value) || 0 })}
-                   className="w-full px-3 py-2 border border-red-600 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 bg-slate-700 text-slate-200"
-                 />
-               </div>
-
-               <div className="bg-gradient-to-br from-yellow-900 to-yellow-800 p-4 rounded-lg border border-yellow-700">
-                 <label className="block text-sm font-semibold text-yellow-200 mb-2">
-                   Detectability (D)
-                 </label>
-                 <input
-                   type="number"
-                   min="0"
-                   max="10"
-                   step="0.01"
-                   value={formData.avgD}
-                   onChange={(e) => setFormData({ ...formData, avgD: parseFloat(e.target.value) || 0 })}
-                   className="w-full px-3 py-2 border border-yellow-600 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500 bg-slate-700 text-slate-200"
-                 />
-               </div>
-
-               <div className="bg-gradient-to-br from-purple-900 to-purple-800 p-4 rounded-lg border border-purple-700">
-                 <label className="block text-sm font-semibold text-purple-200 mb-2">
-                   RPN (Auto Calculated)
-                 </label>
-                 <input
-                   type="number"
-                   value={calculateRPN(formData.avgO, formData.avgS, formData.avgD)}
-                   readOnly
-                   className="w-full px-3 py-2 border border-purple-600 rounded-md bg-purple-900 font-semibold text-purple-200"
-                 />
-               </div>
-             </div>
-
-            {/* Notesë¥¼ ë” í° ì˜ì—­ìœ¼ë¡œ */}
-            <div className="mt-6">
-              <label className="block text-sm font-semibold text-slate-200 mb-2">
-                Notes
-              </label>
-              <textarea
-                value={formData.notes}
-                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                rows={4}
-                className="w-full px-4 py-3 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors resize-none bg-slate-700 text-slate-200 placeholder-slate-400"
-                placeholder="Additional notes or comments..."
-              />
-            </div>
-
-            <div className="flex justify-end gap-3 mt-8 pt-6 border-t border-slate-600">
-              <Button
-                variant="secondary"
-                onClick={handleCancel}
-                className="px-6 py-3 bg-slate-700 hover:bg-slate-600 text-slate-200"
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="primary"
-                onClick={isEdit ? handleUpdate : handleAdd}
-                className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white"
-              >
-                {isEdit ? 'Update Record' : 'Add Record'}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  // ë°ì´í„°ê°€ ì—†ì„ ë•ŒëŠ” ë¹ˆ ìƒíƒœ ë©”ì‹œì§€ë§Œ í‘œì‹œí•˜ê³ , í—¤ë”ì™€ ì»¨íŠ¸ë¡¤ì€ í•­ìƒ í‘œì‹œ
-  // steps ë°ì´í„°ê°€ ìˆê±°ë‚˜ failureModesWithIdsê°€ ìˆìœ¼ë©´ ë°ì´í„°ê°€ ìˆëŠ” ê²ƒìœ¼ë¡œ ê°„ì£¼
-  const hasData = (steps && steps.length > 0) || (failureModesWithIds && failureModesWithIds.length > 0);
-  
-  // ë””ë²„ê¹…ì„ ìœ„í•œ ë¡œê·¸
-  console.log('ğŸ” FMEATableView - Debug Info:', {
+  // µğ¹ö±ë Á¤º¸
+  console.log('? FMEATableView - Render Info:', {
+    failureModes: failureModes?.length || 0,
+    allFailureModes: allFailureModes?.length || 0,
+    sortedFailureModes: sortedFailureModes?.length || 0,
     steps: steps?.length || 0,
-    failureModesWithIds: failureModesWithIds?.length || 0,
     hasData,
-    riskId,
-    showAddForm,
-    editingId
+    riskId
   });
 
   return (
     <div className="h-full flex flex-col overflow-hidden bg-slate-800">
-      {/* í—¤ë” ë° ì»¨íŠ¸ë¡¤ - í•­ìƒ í‘œì‹œ */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-700 border-b border-slate-600 shadow-lg">
+      {/* Çì´õ ¹× ÄÁÆ®·Ñ - Ç×»ó Ç¥½Ã */}
+      <div className="bg-slate-800 border-b border-slate-600 shadow-lg">
         <div className="px-6 py-4">
           <div className="flex justify-between items-center">
             <div className="flex items-center space-x-4">
@@ -1143,27 +559,34 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
               </div>
             </div>
             
-            {!showAddForm && editingId === null && (
-              <Button
-                variant="primary"
-                onClick={handleShowAddForm}
-                className="flex items-center space-x-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white"
-              >
-                <FiPlus className="w-5 h-5" />
-                <span>Add New FMEA Record</span>
-              </Button>
-            )}
+            <Button
+              variant="primary"
+              onClick={handleShowAddForm}
+              className="flex items-center space-x-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white"
+            >
+              <FiPlus className="w-5 h-5" />
+              <span>Add New FMEA Record</span>
+            </Button>
           </div>
         </div>
       </div>
 
-      {/* ì¶”ê°€ í¼ */}
-      {showAddForm && renderForm(false)}
+      {/* FMEA ¸ğ´Ş */}
+      <FMEAInfoModal
+        mode={modalConfig.mode}
+        isOpen={modalConfig.isOpen}
+        onClose={handleCancel}
+        data={modalConfig.data}
+        riskId={riskId}
+        steps={steps}
+        onSubmit={handleAdd}
+        onUpdate={handleUpdate}
+        getFlatItemsForRiskGroup={getFlatItemsForRiskGroup}
+        getTreeStructure={getTreeStructure}
+        getNodePath={getNodePath}
+      />
 
-      {/* í¸ì§‘ í¼ */}
-      {editingId !== null && renderForm(true)}
-
-      {/* í…Œì´ë¸” ë˜ëŠ” ë¹ˆ ìƒíƒœ */}
+      {/* Å×ÀÌºí ¶Ç´Â ºó »óÅÂ */}
       {hasData ? (
         <div className="flex-1 overflow-hidden">
           <div className="h-full overflow-auto">
@@ -1214,76 +637,90 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
                     {sortedFailureModes.map((item, index) => (
                       <tr 
                         key={item._id} 
-                        className={`hover:bg-slate-700 transition-colors ${editingId === item._id ? 'bg-slate-600' : ''} ${index % 2 === 0 ? 'bg-slate-800' : 'bg-slate-750'}`}
+                        className={`hover:bg-slate-700 transition-colors cursor-pointer ${index % 2 === 0 ? 'bg-slate-800' : 'bg-slate-750'}`}
+                        onClick={() => handleShowItemDetailModal(item)}
                       >
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-slate-100 border-r border-slate-600">
-                          {item.itemId ? (extractIndexNo(item.itemId) || '-') : '-'}
+                          {item.stepOrder || '-'}
                         </td>
                         <td className="px-6 py-4 text-sm text-slate-100 border-r border-slate-600">
-                          <span className="font-medium">{item.majorProcesses}</span>
+                          {item.majorProcesses}
                         </td>
                         <td className="px-6 py-4 text-sm text-slate-100 border-r border-slate-600">
                           {item.step}
                         </td>
                         <td className="px-6 py-4 text-sm text-slate-100 border-r border-slate-600">
                           <div className="max-w-xs">
-                            <span className="font-medium">{item.potentialFailureModes}</span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 text-sm text-slate-300 border-r border-slate-600">
-                          <div className="max-w-xs break-words">
-                            {item.potentialCausesOfFailure}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 text-sm text-slate-300 border-r border-slate-600">
-                          <div className="max-w-xs break-words">
-                            {item.potentialEffectsOfFailure}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-center border-r border-slate-600">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-900 text-blue-200">
-                            {item.avgO.toFixed(2)}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-center border-r border-slate-600">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-900 text-red-200">
-                            {item.avgS.toFixed(2)}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-center border-r border-slate-600">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-900 text-yellow-200">
-                            {item.avgD.toFixed(2)}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-center border-r border-slate-600">
-                          <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-purple-900 text-purple-200">
-                            {item.avgRPN.toFixed(2)}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-center border-r border-slate-600">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-700 text-slate-200">
-                            #{item.rankNumber}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-center">
-                          {editingId !== item._id && (
-                            <div className="flex justify-center space-x-2">
-                              <button
-                                onClick={() => handleEdit(item._id)}
-                                className="p-2 text-blue-400 hover:text-blue-300 hover:bg-slate-700 rounded-lg transition-colors"
-                                title="Edit"
-                              >
-                                <FiEdit2 className="w-4 h-4" />
-                              </button>
-                              <button
-                                onClick={() => handleDelete(item._id)}
-                                className="p-2 text-red-400 hover:text-red-300 hover:bg-slate-700 rounded-lg transition-colors"
-                                title="Delete"
-                              >
-                                <FiTrash2 className="w-4 h-4" />
-                              </button>
+                            <div className="max-h-[115px] overflow-hidden">
+                              <span className="font-medium">
+                                {item.potentialFailureModes.length > 100 
+                                  ? `${item.potentialFailureModes.substring(0, 100)}...` 
+                                  : item.potentialFailureModes}
+                              </span>
                             </div>
-                          )}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-slate-300 border-r border-slate-600">
+                          <div className="max-w-xs">
+                            <div className="max-h-[115px] overflow-hidden">
+                              <span className="break-words">
+                                {item.potentialCausesOfFailure.length > 100 
+                                  ? `${item.potentialCausesOfFailure.substring(0, 100)}...` 
+                                  : item.potentialCausesOfFailure}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-slate-300 border-r border-slate-600">
+                          <div className="max-w-xs">
+                            <div className="max-h-[115px] overflow-hidden">
+                              <span className="break-words">
+                                {item.potentialEffectsOfFailure.length > 100 
+                                  ? `${item.potentialEffectsOfFailure.substring(0, 100)}...` 
+                                  : item.potentialEffectsOfFailure}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 text-center text-sm font-semibold text-blue-300 border-r border-slate-600">
+                          {item.avgO}
+                        </td>
+                        <td className="px-6 py-4 text-center text-sm font-semibold text-red-300 border-r border-slate-600">
+                          {item.avgS}
+                        </td>
+                        <td className="px-6 py-4 text-center text-sm font-semibold text-yellow-300 border-r border-slate-600">
+                          {item.avgD}
+                        </td>
+                        <td className="px-6 py-4 text-center text-sm font-semibold text-purple-300 border-r border-slate-600">
+                          {item.avgRPN}
+                        </td>
+                        <td className="px-6 py-4 text-center text-sm font-semibold text-green-300 border-r border-slate-600">
+                          {item.rankNumber}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-center" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex justify-center space-x-2">
+                            <button
+                              onClick={() => handleViewInfo(item._id)}
+                              className="p-2 text-green-400 hover:text-green-300 hover:bg-slate-700 rounded-lg transition-colors"
+                              title="View DB Info"
+                            >
+                              <FiEye className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleEdit(item._id)}
+                              className="p-2 text-blue-400 hover:text-blue-300 hover:bg-slate-700 rounded-lg transition-colors"
+                              title="Edit"
+                            >
+                              <FiEdit2 className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(item._id)}
+                              className="p-2 text-red-400 hover:text-red-300 hover:bg-slate-700 rounded-lg transition-colors"
+                              title="Delete"
+                            >
+                              <FiTrash2 className="w-4 h-4" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -1295,107 +732,49 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
         </div>
       ) : (
         <div className="flex-1 flex items-center justify-center">
-          <div className="text-center py-16">
+          <div className="text-center">
             <div className="p-4 bg-slate-700 rounded-full w-16 h-16 mx-auto mb-4 flex items-center justify-center">
-              <FiAlertTriangle className="w-8 h-8 text-slate-400" />
+              <FiAlertTriangle className="w-8 h-8 text-yellow-400" />
             </div>
-            <h3 className="text-lg font-medium text-slate-100 mb-2">No FMEA data available</h3>
-            <p className="text-slate-400 mb-6 max-w-md">
-              Start building your failure mode analysis by creating your first FMEA record.
+            <h3 className="text-lg font-semibold text-slate-200 mb-2">No FMEA Data Available</h3>
+            <p className="text-slate-400 mb-4">
+              {riskId ? 'No failure modes have been added yet.' : 'Please select a Risk Group to view FMEA data.'}
             </p>
-            <Button
-              variant="primary"
-              onClick={handleShowAddForm}
-              className="flex items-center space-x-2 mx-auto bg-blue-600 hover:bg-blue-700 text-white"
-            >
-              <FiPlus className="w-5 h-5" />
-              <span>Create First FMEA Record</span>
-            </Button>
+            {riskId && (
+              <Button
+                variant="primary"
+                onClick={handleShowAddForm}
+                className="flex items-center space-x-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white mx-auto"
+              >
+                <FiPlus className="w-5 h-5" />
+                <span>Add First FMEA Record</span>
+              </Button>
+            )}
           </div>
         </div>
       )}
 
-      {/* ğŸ¯ ê³µë°± ì…ë ¥ í™•ì¸ íŒì—… */}
+      {/* »èÁ¦ È®ÀÎ ÆË¾÷ */}
       <Popup
-        isOpen={showWhitespaceConfirm}
-        message="Cancel FMEA Record Creation"
-        onConfirm={() => {
-          // ìƒì„± ì·¨ì†Œ - í¼ ì´ˆê¸°í™”
-          setFormData({
-            stepNumber: '',
-            selectedParentId: null,
-            selectedParentPath: 'ë£¨íŠ¸',
-            potentialFailureModes: '',
-            potentialCausesOfFailure: '',
-            potentialEffectsOfFailure: '',
-            avgO: 1,
-            avgS: 1,
-            avgD: 1,
-            notes: ''
-          });
-          setShowAddForm(false);
-          setShowWhitespaceConfirm(false);
-        }}
-        onCancel={() => {
-          // í¸ì§‘ ê³„ì† - íŒì—…ë§Œ ë‹«ê¸°
-          setShowWhitespaceConfirm(false);
-        }}
-        confirmText="Confirm"
-        cancelText="Continue Editing"
+        isOpen={showDeleteConfirm}
+        onClose={() => setShowDeleteConfirm(false)}
+        title="Delete FMEA Record"
+        message={`Are you sure you want to delete "${itemToDelete?.name}"? This action cannot be undone.`}
+        onConfirm={confirmDelete}
+        confirmText="Delete"
+        confirmVariant="danger"
       />
 
-      {/* ì‚­ì œ í™•ì¸ íŒì—… */}
-      {showDeleteConfirm && itemToDelete && (
-        <div 
-          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
-          onClick={(e) => {
-            // ë°±ë“œë¡­ í´ë¦­ ì‹œ íŒì—… ë‹«ê¸° ì•ˆí•¨ (ì‹¤ìˆ˜ ë°©ì§€)
-            e.stopPropagation();
-          }}
-        >
-          <div className="bg-slate-800 rounded-xl shadow-2xl p-6 w-96 max-w-lg mx-4 border border-slate-700">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center space-x-3">
-                <div className="p-2 bg-red-900 rounded-lg">
-                  <FiTrash2 className="w-6 h-6 text-red-400" />
-                </div>
-                <h3 className="text-lg font-semibold text-slate-100">
-                  Delete FMEA Record
-                </h3>
-              </div>
-            </div>
-            
-            <div className="mb-6">
-              <p className="text-slate-300">
-                Are you sure you want to delete the FMEA Record <span className="font-semibold text-slate-100">"{itemToDelete.name}"</span>?
-              </p>
-              <p className="text-sm text-slate-400 mt-2">
-                This action cannot be undone.
-              </p>
-            </div>
-            
-            <div className="flex justify-end space-x-3">
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setShowDeleteConfirm(false);
-                  setItemToDelete(null);
-                }}
-                className="bg-slate-700 hover:bg-slate-600 text-slate-200"
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="danger"
-                onClick={confirmDelete}
-                className="bg-red-600 hover:bg-red-700 text-white"
-              >
-                Delete Record
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* °ø¹é È®ÀÎ ÆË¾÷ */}
+      <Popup
+        isOpen={showWhitespaceConfirm}
+        onClose={() => setShowWhitespaceConfirm(false)}
+        title="Invalid Input"
+        message="Potential Failure Modes cannot contain only whitespace characters. Please enter valid content."
+        onConfirm={() => setShowWhitespaceConfirm(false)}
+        confirmText="OK"
+        confirmVariant="primary"
+      />
     </div>
   );
 };

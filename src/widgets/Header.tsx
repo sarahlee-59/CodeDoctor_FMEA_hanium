@@ -357,7 +357,7 @@ const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="bg-slate-800 shadow w-full h-16">
+    <header className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-700 shadow w-full h-16">
       <div className="w-full h-full px-4">
         <div className="flex items-center whitespace-nowrap h-full">
           <div className="flex items-center mr-6 pt-1" style={{ minWidth: '200px', maxWidth: '300px' }}>

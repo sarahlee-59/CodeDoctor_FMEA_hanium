@@ -14,6 +14,7 @@ export interface FMEAItem {
   rankNumber: number;
   notes: string;
   itemId?: string;
+  stepOrder?: number;      // 🎯 FMEA 테이블에서 사용할 순차 번호
 }
 
 // 🎯 레벨 태그 인터페이스 (새로 추가)
@@ -40,6 +41,7 @@ export interface FlatItem {
   parentId: string | null;  // 부모 ID (루트면 null)
   isFolder: boolean;        // 폴더(true) vs 파일(false)
   order: number;            // 같은 부모 내에서의 순서
+  stepOrder?: number;      // 🎯 FMEA 테이블에서 사용할 순차 번호 (Failure Mode만)
   
   // react-arborist 호환 필드들
   children?: FlatItem[];    // 자식 노드들 (UI용)

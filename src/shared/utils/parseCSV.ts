@@ -193,6 +193,7 @@ const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): FME
       step: typeof step === 'string' ? step : String(step),
       subStep: typeof subStep === 'string' ? subStep : String(subStep),
       stepNumber: finalStepNumber,
+      stepOrder: finalStepNumber, // 🎯 stepOrder 필드에 Excel의 'Step #' 값 설정
       potentialFailureModes: typeof potentialFailureModes === 'string' ? potentialFailureModes : String(potentialFailureModes),
       potentialCausesOfFailure: typeof potentialCausesOfFailure === 'string' ? potentialCausesOfFailure : String(potentialCausesOfFailure),
       potentialEffectsOfFailure: typeof potentialEffectsOfFailure === 'string' ? potentialEffectsOfFailure : String(potentialEffectsOfFailure),
@@ -298,6 +299,7 @@ const convertFMEAItemsToFlatItems = (items: FMEAItem[], riskGroupId: number): Fl
           parentId: stepItem.id,
           isFolder: false,
           order: failureModeIndex,
+          stepOrder: item.stepNumber || 0, // 🎯 Excel의 'Step #' 값을 stepOrder에 설정
           fmeaData: {
             potentialFailureModes: item.potentialFailureModes || '',
             potentialCausesOfFailure: item.potentialCausesOfFailure || '',
