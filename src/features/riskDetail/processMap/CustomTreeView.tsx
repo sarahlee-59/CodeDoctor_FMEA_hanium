@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { TreeNodeData } from '../../../entities/risk/model';
+import type { TreeNodeData } from '../../../shared/types/tree';
 import DragDropModal from '../../../shared/ui/DragDropModal';
 import { TOAST_MESSAGES, type ToastType } from '../../../shared/utils/toastMessages';
 import { TreeViewToastManager } from '../fmeaTable/managers/TreeViewToastManager';

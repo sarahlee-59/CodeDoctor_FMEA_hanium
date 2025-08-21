@@ -116,8 +116,8 @@ const Header: React.FC<HeaderProps> = ({
       ];
       }
       
-    // /riskGroup/:id/process_map 또는 /riskGroup/:id/fmea_table 또는 /riskGroup/:id/fault_tree 등에서는 전체 탭 표시
-    if (path.includes('/riskGroup/') && (path.includes('/process_map') || path.includes('/fmea_table') || path.includes('/fault_tree'))) {
+    // /riskGroup/:id/process_map 또는 /riskGroup/:id/fmea_table 또는 /riskGroup/:id/fault_tree 또는 /riskGroup/:id/report 등에서는 전체 탭 표시
+    if (path.includes('/riskGroup/') && (path.includes('/process_map') || path.includes('/fmea_table') || path.includes('/fault_tree') || path.includes('/report'))) {
       return [
     {
       id: 'process-map',
@@ -170,6 +170,16 @@ const Header: React.FC<HeaderProps> = ({
     // /riskGroup/:id/fmea_table에서는 fmea-table 탭이 기본 선택
     if (path.includes('/fmea_table')) {
       return 'fmea-table';
+    }
+    
+    // /riskGroup/:id/fault_tree에서는 fault-tree-analysis 탭이 기본 선택
+    if (path.includes('/fault_tree')) {
+      return 'fault-tree-analysis';
+    }
+    
+    // /riskGroup/:id/report에서는 report 탭이 기본 선택
+    if (path.includes('/report')) {
+      return 'report';
     }
     
     // 기본값은 props에서 받은 activeTab 사용

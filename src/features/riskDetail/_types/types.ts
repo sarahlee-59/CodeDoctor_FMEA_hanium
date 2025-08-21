@@ -1,4 +1,4 @@
-import type { FlatItem, StepGroup } from '../../../entities/risk/model';
+import type { FlatItem } from '../../../entities/flatItem';
 
 // TreeNodeData 확장 타입
 export interface TreeNodeData extends FlatItem {
@@ -70,14 +70,14 @@ export type DropPosition = 'before' | 'after' | 'inside';
 export type NodeType = 'majorProcess' | 'step' | 'failureMode';
 
 // 트리 작업 타입
-export type TreeOperation = 'create' | 'update' | 'delete' | 'move' | 'rename';
+export type TreeOperation = 'create' | 'update' | 'delete' | 'move' | 'rename' | 'levelTagCreated';
 
 // 트리 변경 이벤트
 export interface TreeChangeEvent {
   operation: TreeOperation;
   nodeId: string;
   oldData?: Partial<TreeNodeData>;
-  newData?: Partial<TreeNodeData>;
+  newData?: Partial<TreeNodeData> | { levelTag: any }; // 🎯 levelTag도 포함
   parentId?: string | null;
   position?: number;
 }
@@ -93,9 +93,9 @@ export interface SelectedItem {
 
 // 컴포넌트 Props 타입들
 export interface RiskStepsViewProps {
-  steps: StepGroup[];
+  flatItems: FlatItem[];
   riskId?: number;
-  onStepUpdate?: (updatedSteps: StepGroup[]) => void;
+  onFlatItemUpdate?: (updatedItems: FlatItem[]) => void;
   selectedItem?: SelectedItem | null;
   onItemSelect?: (item: SelectedItem | null) => void;
   onDataUpdate?: () => void;

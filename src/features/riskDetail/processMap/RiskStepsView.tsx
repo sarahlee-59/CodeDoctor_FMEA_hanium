@@ -5,7 +5,7 @@ import { CreateConfirmModal, DeleteConfirmModal, UpdateConfirmModal } from '../.
 import {
   generateStepGroupId,
   generateStepId
-} from '../../../shared/utils/idGenerator';
+} from '../../../shared/utils/flatItemIdGenerator';
 import type { RiskStepsViewProps, TreeNodeData } from '../_types/types';
 import CustomTreeView, { type CustomTreeViewRef } from './CustomTreeView';
 import { RiskStepEditManager, type EditManagerCallbacks } from './managers/RiskStepEditManager';
@@ -14,9 +14,9 @@ import { useRiskStepSearchManager } from './managers/RiskStepSearchManager';
 import { useRiskStepTreeDataManager } from './managers/RiskStepTreeDataManager';
 
 const RiskStepsView: React.FC<RiskStepsViewProps> = ({ 
-  steps, 
+  flatItems, 
   riskId, 
-  onStepUpdate: _onStepUpdate, 
+  onFlatItemUpdate: _onFlatItemUpdate, 
   selectedItem: _selectedItem, 
   onItemSelect: _onItemSelect, 
   onDataUpdate,
@@ -233,8 +233,8 @@ const RiskStepsView: React.FC<RiskStepsViewProps> = ({
   useEffect(() => {
     console.log('🔄 RiskStepsView 데이터 로딩 시작:', { 
       riskId, 
-      stepsLength: steps?.length,
-      steps: steps 
+      flatItemsLength: flatItems?.length,
+      flatItems: flatItems 
     });
     
     if (!riskId) {
@@ -257,18 +257,15 @@ const RiskStepsView: React.FC<RiskStepsViewProps> = ({
         setData(numberedData);
         // 번호가 업데이트된 데이터를 다시 저장
         treeDataManager.saveTreeData(numberedData);
-      } else if (steps && steps.length > 0) {
-        console.log('🔄 steps에서 데이터 변환 시도...');
-        console.log('📋 steps 데이터:', steps);
-        // Fallback to converting from steps (backward compatibility)
-        const flatItems = treeDataManager.convertStepsToFlatItems(steps);
-        console.log('📋 FlatItems 변환 결과:', flatItems.length, '개 항목');
-        console.log('📋 FlatItems 상세:', flatItems);
+      } else if (flatItems && flatItems.length > 0) {
+        console.log('🔄 flatItems에서 데이터 변환 시도...');
+        console.log('📋 flatItems 데이터:', flatItems);
+        // Use flatItems directly
         const conversionResult = treeDataManager.convertFlatItemsToTreeData(flatItems);
         console.log('🌳 TreeData 변환 결과:', conversionResult);
         
         if (conversionResult.success && conversionResult.data && Array.isArray(conversionResult.data)) {
-          console.log('✅ steps에서 데이터 변환 성공:', conversionResult.data.length, '개 항목');
+          console.log('✅ flatItems에서 데이터 변환 성공:', conversionResult.data.length, '개 항목');
           console.log('🌳 변환된 TreeData:', conversionResult.data);
           const numberedData = treeDataManager.assignAutoNumbers(conversionResult.data);
           console.log('🔢 자동 번호 부여 완료:', numberedData.length, '개 항목');
@@ -280,14 +277,14 @@ const RiskStepsView: React.FC<RiskStepsViewProps> = ({
         }
       } else {
         console.log('📭 데이터가 없습니다. 빈 배열로 초기화합니다.');
-        console.log('📭 steps 상태:', steps);
+        console.log('📭 flatItems 상태:', flatItems);
         setData([]);
       }
     } catch (error) {
       console.error('❌ 데이터 로딩 중 오류 발생:', error);
       setData([]);
     }
-  }, [riskId, steps]);
+  }, [riskId, flatItems]);
 
   // Get current manager states - forceUpdate가 변경될 때마다 최신 상태 가져오기
   const searchState = searchManager.getSearchState();

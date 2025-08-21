@@ -1,24 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import Modal from '../../../shared/ui/Modal';
 import Button from '../../../shared/ui/Button';
-import type { RiskData } from '../../../entities/risk/model';
+import type { RiskGroup } from '../../../entities/riskGroup';
 
 interface FormData {
   name: string;
+  description: string;
   patientsPerYear: number;
   period: number;
-  currency?: string;
-  nextDueDate?: string;
-  note?: string;
-  updated?: string;
+  currency: string;
+  nextDueDate: string;
+  note: string;
   finalGoal: string;
+  version: number;
 }
 
 interface PropertySettingModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (data: FormData) => void;
-  initialData?: Partial<RiskData>;
+  initialData?: Partial<RiskGroup>;
   isImported?: boolean;
   isNew?: boolean;
 }
@@ -77,6 +78,18 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
         // finalGoal 기본값 설정
         if (!dataToSet.finalGoal) {
           dataToSet.finalGoal = 'Successful Treatment';
+        }
+        // description 기본값 설정
+        if (!dataToSet.description) {
+          dataToSet.description = '';
+        }
+        // note 기본값 설정
+        if (!dataToSet.note) {
+          dataToSet.note = '';
+        }
+        // version 기본값 설정
+        if (dataToSet.version === undefined || dataToSet.version === null) {
+          dataToSet.version = 1;
         }
       } else {
         // 일반 편집 시
@@ -270,6 +283,23 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
               required
             />
             <ErrorMessage field="name" errors={errors} touched={touched} />
+          </div>
+
+          <div className="flex flex-col">
+            <label className="text-gray-600 text-sm mb-1">
+              Description
+            </label>
+            <textarea
+              className={`border rounded px-2 py-1 text-sm ${
+                touched.description && errors.description ? 'border-red-500' : 'border-gray-300'
+              }`}
+              value={formData.description || ''}
+              onChange={e => handleChange('description', e.target.value)}
+              onBlur={() => handleBlur('description')}
+              placeholder="Risk Group에 대한 설명을 입력하세요"
+              rows={3}
+            />
+            <ErrorMessage field="description" errors={errors} touched={touched} />
           </div>
 
           <div className="flex flex-col">

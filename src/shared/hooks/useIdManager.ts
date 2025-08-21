@@ -6,7 +6,7 @@ import {
   findNextAvailableId, 
   ID_TYPES, 
   type IdType 
-} from '../utils/idManager';
+} from '../utils/riskGroupIdManager';
 
 interface UseIdManagerResult {
   generateNewId: (type: IdType) => number;

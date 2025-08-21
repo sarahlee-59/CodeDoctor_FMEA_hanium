@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw'
-import { getRisksFromStorage, saveRisksToStorage, riskAPI, getRiskGroupsFromStorage, saveRiskGroupsToStorage } from '../entities/risk/api';
-import type { RiskData } from '../entities/risk/model';
+import { getRiskGroupsFromStorage, addRiskGroup, updateRiskGroup, deleteRiskGroup } from '../entities/riskGroup';
+
+// 🎯 MSW 핸들러들을 외부로 export (중복 export 방지)
 
 // 로그인 핸들러
 export const loginHandler = http.post('/api/auth/login', async ({ request }) => {
@@ -101,44 +102,16 @@ export const notificationCountHandler = http.get('/api/notifications/count', () 
   })
 })
 
-// RiskGroup 목록 조회 - 로컬스토리지 데이터를 RiskGroup 형태로 변환
+// RiskGroup 목록 조회 - RiskGroup 테이블에서만 데이터 조회
 export const riskGroupsHandler = http.get('/api/risk-groups', ({ request }) => {
   const url = new URL(request.url)
   const page = parseInt(url.searchParams.get('page') || '1')
   const pageSize = parseInt(url.searchParams.get('pageSize') || '10')
 
   try {
-    // 🎯 새로운 구조의 Risk Group 데이터를 우선 사용
+    // 🎯 RiskGroup 테이블에서만 데이터 조회
     const riskGroups = getRiskGroupsFromStorage();
     
-    // Risk Group이 없는 경우 기존 Risk 데이터를 변환하여 사용
-    if (riskGroups.length === 0) {
-      const risks = getRisksFromStorage();
-      
-      // Risk 데이터를 RiskGroup 형태로 변환
-      const convertedRiskGroups = risks.map((risk: RiskData) => ({
-        id: risk.id,
-        name: risk.name,
-        description: risk.note || `${risk.name} 리스크 분석 프로젝트`,
-        createdAt: risk.updated || new Date().toISOString(),
-        updatedAt: risk.updated || new Date().toISOString(),
-        riskCount: risk.total || 0, // 총 리스크 개수
-        status: risk.status === 'Pending' ? 'active' : 'inactive',
-        createdBy: 'admin',
-        lastModifiedBy: 'admin'
-      }));
-      
-      // 변환된 데이터를 저장
-      saveRiskGroupsToStorage(convertedRiskGroups);
-      return HttpResponse.json({
-        success: true,
-        data: convertedRiskGroups,
-        totalCount: convertedRiskGroups.length,
-        page,
-        pageSize
-      });
-    }
-
     // 페이지네이션 계산
     const startIndex = (page - 1) * pageSize
     const endIndex = startIndex + pageSize
@@ -163,7 +136,7 @@ export const riskGroupsHandler = http.get('/api/risk-groups', ({ request }) => {
   }
 })
 
-// RiskGroup 생성 - 실제로는 Risk 생성
+// RiskGroup 생성 - addRiskGroup() 함수 사용
 export const createRiskGroupHandler = http.post('/api/risk-groups', async ({ request }) => {
   try {
     const body = await request.json() as { name: string; description?: string };
@@ -177,36 +150,14 @@ export const createRiskGroupHandler = http.post('/api/risk-groups', async ({ req
       }, { status: 400 })
     }
 
-    // 실제 Risk 데이터 생성
-    const newRisk = riskAPI.addRisk({
+    // 🎯 수정: addRiskGroup() 함수 사용하여 RiskGroup 테이블에 직접 저장
+    const newRiskGroup = addRiskGroup({
       name,
-      note: description,
-      status: 'Draft',
-      total: 0,
-      green: 0,
-      yellow: 0,
-      red: 0,
-      neff: 0,
-      patientsPerYear: 0,
-      period: 1,
-      currency: '$',
-      nextDueDate: '',
-      finalGoal: 'Successful Treatment',
-      steps: []
-    });
-
-    // RiskGroup 형태로 응답
-    const newRiskGroup = {
-      id: newRisk.id,
-      name: newRisk.name,
-      description: newRisk.note || `${newRisk.name} 리스크 분석 프로젝트`,
-      createdAt: newRisk.updated,
-      updatedAt: newRisk.updated,
-      riskCount: newRisk.total || 0,
-      status: newRisk.status === 'Pending' ? 'active' : 'inactive',
+      description,
+      status: 'active',
       createdBy: 'admin',
       lastModifiedBy: 'admin'
-    };
+    });
 
     return HttpResponse.json({
       success: true,
@@ -222,40 +173,28 @@ export const createRiskGroupHandler = http.post('/api/risk-groups', async ({ req
   }
 })
 
-// RiskGroup 수정 - 실제로는 Risk 수정
+// RiskGroup 수정 - updateRiskGroup() 함수 사용
 export const updateRiskGroupHandler = http.put('/api/risk-groups/:id', async ({ request, params }) => {
   try {
     const body = await request.json() as { name?: string; description?: string; status?: string };
     const { id } = params;
-    const riskId = parseInt(id as string);
+    const riskGroupId = parseInt(id as string);
 
-    // 실제 Risk 데이터 수정
-    const updatedRisk = riskAPI.updateRisk(riskId, {
+    // 🎯 수정: updateRiskGroup() 함수 사용하여 RiskGroup 테이블에 직접 수정
+    const updatedRiskGroup = updateRiskGroup(riskGroupId, {
       name: body.name,
-      note: body.description,
-      status: body.status === 'active' ? 'Pending' : 'Draft'
+      description: body.description,
+      status: body.status,
+      lastModifiedBy: 'admin'
     });
 
-    if (!updatedRisk) {
+    if (!updatedRiskGroup) {
       return HttpResponse.json({
         success: false,
-        message: 'Risk를 찾을 수 없습니다.',
+        message: 'Risk Group을 찾을 수 없습니다.',
         data: null
       }, { status: 404 })
     }
-
-    // RiskGroup 형태로 응답
-    const updatedRiskGroup = {
-      id: updatedRisk.id,
-      name: updatedRisk.name,
-      description: updatedRisk.note || `${updatedRisk.name} 리스크 분석 프로젝트`,
-      createdAt: updatedRisk.updated,
-      updatedAt: updatedRisk.updated,
-      riskCount: updatedRisk.total || 0,
-      status: updatedRisk.status === 'Pending' ? 'active' : 'inactive',
-      createdBy: 'admin',
-      lastModifiedBy: 'admin'
-    };
 
     return HttpResponse.json({
       success: true,
@@ -271,18 +210,19 @@ export const updateRiskGroupHandler = http.put('/api/risk-groups/:id', async ({ 
   }
 })
 
-// RiskGroup 삭제 - 실제로는 Risk 삭제
+// RiskGroup 삭제 - deleteRiskGroup() 함수 사용
 export const deleteRiskGroupHandler = http.delete('/api/risk-groups/:id', async ({ params }) => {
   try {
     const { id } = params
-    const riskId = parseInt(id as string)
+    const riskGroupId = parseInt(id as string)
 
-    const success = riskAPI.deleteRisk(riskId);
+    // 🎯 수정: deleteRiskGroup() 함수 사용하여 RiskGroup 테이블에서 직접 삭제
+    const success = deleteRiskGroup(riskGroupId);
 
     if (!success) {
       return HttpResponse.json({
         success: false,
-        message: 'Risk를 찾을 수 없습니다.'
+        message: 'Risk Group을 찾을 수 없습니다.'
       }, { status: 404 })
     }
 
@@ -298,14 +238,4 @@ export const deleteRiskGroupHandler = http.delete('/api/risk-groups/:id', async 
   }
 })
 
-// 기본 핸들러들
-export const handlers = [
-  loginHandler,
-  userProfileHandler,
-  notificationsHandler,
-  notificationCountHandler,
-  riskGroupsHandler,
-  createRiskGroupHandler,
-  updateRiskGroupHandler,
-  deleteRiskGroupHandler,
-] 
+// 🎯 기본 핸들러들 (중복 export 방지) 

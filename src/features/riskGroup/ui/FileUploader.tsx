@@ -1,7 +1,7 @@
 import React, { useState, useRef, ChangeEvent } from 'react';
-import type { FlatItem } from '../../../entities/risk/model';
+import type { FlatItem } from '../../../entities/flatItem';
 import { parseFile } from '../../../shared/utils/parseCSV';
-import { saveFlatItemsToStorage, getFlatItemsFromStorage } from '../../../entities/risk/api';
+import { saveFlatItemsToStorage, getFlatItemsFromStorage } from '../../../entities/flatItem';
 
 interface FileUploaderProps {
   onDataParsed: (data: { flatItems: FlatItem[]; fileName?: string }) => void;

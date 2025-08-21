@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { TreeNodeData } from '../../../entities/risk/model';
+import type { TreeNodeData } from '../../../shared/types/tree';
 
 export interface TreeNodeProps {
   node: TreeNodeData;
@@ -502,9 +502,72 @@ const TreeNode: React.FC<TreeNodeProps> = ({
               </span>
             </div>
 
-            {/* 액션 버튼들 */}
+                        {/* 액션 버튼들 */}
             {!isSearchMode && (
               <div className="flex items-center space-x-1 ml-2 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                {/* 🎯 정보 버튼 (i) - 모든 노드에 표시 */}
+                <button
+                  className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-blue-400 hover:bg-blue-900 rounded"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    console.log(`
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                           노드 상세 정보 (i 버튼)                               ║
+╚═══════════════════════════════════════════════════════════════════════════════╝`);
+                    
+                    console.log(`📋 "${node.name}" 노드의 상세 정보:`, {
+                      id: node.id,
+                      name: node.name,
+                      isFolder: node.isFolder,
+                      level: node.level,
+                      parentId: node.parentId,
+                      order: node.order,
+                      riskGroupId: node.riskGroupId,
+                      createdAt: node.createdAt,
+                      updatedAt: node.updatedAt
+                    });
+                    
+                    console.log(`🌳 "${node.name}" 노드의 전체 객체:`, node);
+                    
+                    if (node.children && node.children.length > 0) {
+                      console.log('👥 자식 노드들:', node.children.map(child => ({
+                        id: child.id,
+                        name: child.name,
+                        isFolder: child.isFolder,
+                        level: child.level,
+                        order: child.order
+                      })));
+                    }
+                    
+                    if (node.fmeaData) {
+                      console.log('🔬 FMEA 데이터:', {
+                        potentialFailureModes: node.fmeaData.potentialFailureModes,
+                        potentialCausesOfFailure: node.fmeaData.potentialCausesOfFailure,
+                        potentialEffectsOfFailure: node.fmeaData.potentialEffectsOfFailure,
+                        avgO: node.fmeaData.avgO,
+                        avgS: node.fmeaData.avgS,
+                        avgD: node.fmeaData.avgD,
+                        avgRPN: node.fmeaData.avgRPN,
+                        rankNumber: node.fmeaData.rankNumber,
+                        notes: node.fmeaData.notes
+                      });
+                    }
+                    
+                    // 🎯 부모 노드 정보도 출력
+                    if (node.parentId) {
+                      console.log('👆 부모 노드 ID:', node.parentId);
+                    }
+                    
+                    console.log(`
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                              정보 출력 완료                                      ║
+╚═══════════════════════════════════════════════════════════════════════════════╝`);
+                  }}
+                  title="노드 정보 보기"
+                >
+                  i
+                </button>
+
                 {/* 🎯 일반 모드: 기존 추가/삭제 버튼들 */}
                 {node.isFolder && (
                   <div className="relative">
@@ -547,7 +610,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
                 )}
 
                 <button
-                                        className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-red-400 hover:bg-red-900 rounded"
+                  className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-red-400 hover:bg-red-900 rounded"
                   onClick={(e) => {
                     e.stopPropagation();
                     if (onNodeDelete) onNodeDelete(node.id);

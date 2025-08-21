@@ -1,4 +1,4 @@
-import type { FlatItem } from '../../../../entities/risk/model';
+import type { FlatItem } from '../../../../entities/flatItem';
 import type { 
   TreeNodeData 
 } from '../../_types/types';

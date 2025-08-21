@@ -12,7 +12,7 @@ export default function FMEATablePage() {
   const navigate = useNavigate();
   const parsedRiskId = typeof riskId === 'string' ? parseInt(riskId, 10) : null;
   
-  const { risk, steps, isLoading, error, updateRiskInfo } = useRiskDetail(parsedRiskId);
+  const { riskGroup, flatItems, isLoading, error, updateRiskGroupInfo } = useRiskDetail(parsedRiskId);
   const propertyModal = useModal(false);
   const [activeTab, setActiveTab] = useState('fmea-table');
 
@@ -22,6 +22,8 @@ export default function FMEATablePage() {
       navigate(`/riskGroup/${riskId}/process_map`);
     } else if (tab === 'fault-tree-analysis') {
       navigate(`/riskGroup/${riskId}/fault_tree`);
+    } else if (tab === 'report') {
+      navigate(`/riskGroup/${riskId}/report`);
     }
   };
 
@@ -31,7 +33,7 @@ export default function FMEATablePage() {
         title="FMEA Risk Analysis"
         activeTab={activeTab}
         onTabChange={handleTabChange}
-        disabledTabs={['ai-failure-modes', 'report']}
+        disabledTabs={['ai-failure-modes']}
       >
         <div className="flex justify-center items-center h-64">
           <p className="text-gray-500">Loading...</p>
@@ -40,16 +42,16 @@ export default function FMEATablePage() {
     );
   }
 
-  if (error || !risk) {
+  if (error || !riskGroup) {
     return (
       <Layout 
         title="FMEA Risk Analysis"
         activeTab={activeTab}
         onTabChange={handleTabChange}
-        disabledTabs={['ai-failure-modes', 'report']}
+        disabledTabs={['ai-failure-modes']}
       >
         <div className="flex justify-center items-center h-64">
-          <p className="text-red-500">{error?.message || 'Risk not found'}</p>
+          <p className="text-red-500">{error?.message || 'Risk Group not found'}</p>
         </div>
       </Layout>
     );
@@ -64,7 +66,7 @@ export default function FMEATablePage() {
   };
 
   const handlePropertySave = (formData: any) => {
-    updateRiskInfo(formData);
+    updateRiskGroupInfo(formData);
     propertyModal.close();
   };
 
@@ -73,18 +75,18 @@ export default function FMEATablePage() {
       title="FMEA Risk Analysis"
       activeTab={activeTab}
       onTabChange={handleTabChange}
-      disabledTabs={['ai-failure-modes', 'report']}
+      disabledTabs={['ai-failure-modes']}
       toolbar={
         <Toolbar
-          riskName={risk.name}
+          riskName={riskGroup.name}
           onBackToList={handleBackToList}
           onEditSettings={handleEditSettings}
-          patientsPerYear={risk.patientsPerYear}
-          period={risk.period}
-          currency={risk.currency}
-          nextDueDate={risk.nextDueDate}
-          note={risk.note}
-          updated={risk.updated}
+          patientsPerYear={1000}
+          period={1}
+          currency={'$'}
+          nextDueDate={''}
+          note={riskGroup.description}
+          updated={riskGroup.updatedAt}
         />
       }
       modals={
@@ -92,7 +94,15 @@ export default function FMEATablePage() {
           isOpen={propertyModal.isOpen}
           onClose={propertyModal.close}
           onSave={handlePropertySave}
-          initialData={risk}
+          initialData={{
+            name: riskGroup.name,
+            description: riskGroup.description,
+            patientsPerYear: 1000,
+            period: 1,
+            currency: '$',
+            nextDueDate: '',
+            note: riskGroup.description
+          }}
           isImported={false}
           isNew={false}
         />
@@ -100,10 +110,10 @@ export default function FMEATablePage() {
     >
       <div className="h-full">
         <FMEATableView 
-          riskId={risk.id}
-          riskName={risk.name}
-          steps={steps}
-          onStepsUpdate={(updatedSteps) => updateRiskInfo({ steps: updatedSteps })}
+          riskId={riskGroup.id}
+          failureModes={[]}
+          onUpdate={() => {}}
+          flatItems={flatItems}
         />
       </div>
     </Layout>

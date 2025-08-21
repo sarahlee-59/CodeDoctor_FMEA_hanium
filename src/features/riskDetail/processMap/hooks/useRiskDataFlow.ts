@@ -4,13 +4,13 @@ import {
   getFlatItemsForRiskGroup,
   getFlatItemsFromStorage,
   saveFlatItemsToStorage
-} from '../../../../entities/risk/api';
-import type { FlatItem, StepGroup } from '../../../../entities/risk/model';
+} from '../../../../entities/flatItem';
+import type { FlatItem } from '../../../../entities/flatItem';
 import type { TreeNodeData } from '../../_types/types';
 
 interface UseRiskDataFlowProps {
   riskId: number;
-  steps: StepGroup[];
+  flatItems: FlatItem[];
 }
 
 interface UseRiskDataFlowReturn {
@@ -102,81 +102,71 @@ const convertFlatItemsToTreeData = (flatItems: FlatItem[]): TreeNodeData[] => {
       children: [],
       isOpen: false,
       isSelected: false,
-      isEditing: false
+      isEditing: false,
+      newContent: false
     });
   });
   
-  const rootItems: TreeNodeData[] = [];
+  // 부모-자식 관계 설정
+  const rootNodes: TreeNodeData[] = [];
+  
   flatItems.forEach(item => {
-    const treeNode = itemMap.get(item.id)!;
-    
-    if (item.parentId === null) {
-      rootItems.push(treeNode);
-    } else {
-      const parent = itemMap.get(item.parentId);
-      if (parent) {
-        if (!parent.children) parent.children = [];
-        parent.children.push(treeNode);
+    const node = itemMap.get(item.id);
+    if (node) {
+      if (item.parentId) {
+        const parent = itemMap.get(item.parentId);
+        if (parent) {
+          if (!parent.children) parent.children = [];
+          parent.children.push(node);
+        }
+      } else {
+        rootNodes.push(node);
       }
     }
   });
   
-  const sortByOrder = (items: TreeNodeData[]) => {
-    items.sort((a, b) => a.order - b.order);
-    items.forEach(item => {
-      if (item.children && item.children.length > 0) {
-        sortByOrder(item.children);
-      }
-    });
-  };
-  
-  sortByOrder(rootItems);
-  
-  return rootItems;
+  return rootNodes;
 };
 
-// ? TreeNodeData를 다시 FlatItem으로 변환하는 함수
-const convertTreeDataToFlatItems = (treeData: TreeNodeData[]): FlatItem[] => {
+// ? TreeNodeData를 FlatItem으로 변환하는 함수
+const convertTreeDataToFlatItems = (treeData: TreeNodeData[], riskGroupId: number): FlatItem[] => {
   const flatItems: FlatItem[] = [];
   
-  const traverse = (nodes: TreeNodeData[]) => {
-    nodes.forEach((node) => {
-      const flatItem: FlatItem = {
-        id: node.id,
-        riskId: node.riskId,
-        name: node.name,
-        level: node.level,
-
-        parentId: node.parentId,
-        isFolder: node.isFolder,
-        order: node.order,
-        fmeaData: node.fmeaData,
-        createdAt: node.createdAt,
-        updatedAt: node.updatedAt || new Date().toISOString()
-      };
-      
-      flatItems.push(flatItem);
-      
-      if (node.children && node.children.length > 0) {
-        traverse(node.children);
-      }
-    });
+  const processNode = (node: TreeNodeData, level: number, parentId: string | null = null): void => {
+    const flatItem: FlatItem = {
+      id: node.id,
+      riskGroupId,
+      name: node.name,
+      level,
+      isFolder: node.isFolder || false,
+      parentId,
+      order: 0,
+      stepOrder: 0,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    
+    flatItems.push(flatItem);
+    
+    if (node.children && node.children.length > 0) {
+      node.children.forEach((child, index) => {
+        processNode(child, level + 1, node.id);
+      });
+    }
   };
   
-  traverse(treeData);
+  treeData.forEach((node, index) => {
+    processNode(node, 0);
+  });
+  
   return flatItems;
 };
 
-export const useRiskDataFlow = ({ riskId, steps }: UseRiskDataFlowProps): UseRiskDataFlowReturn => {
+export const useRiskDataFlow = ({ riskId, flatItems: propFlatItems }: UseRiskDataFlowProps): UseRiskDataFlowReturn => {
   const [flatItems, setFlatItems] = useState<FlatItem[]>([]);
   const [dataRefreshTrigger, setDataRefreshTrigger] = useState(0);
   const [rtUpdateEnabled, setRtUpdateEnabled] = useState(true);
 
-  const [treeDataManager] = useRiskStepTreeDataManager(riskId || null, () => {
-    console.log('Tree data changed');
-  });
-
-  // ? 데이터 새로고침을 트리거하는 함수
   const refreshData = () => {
     setDataRefreshTrigger(prev => prev + 1);
   };
@@ -186,135 +176,22 @@ export const useRiskDataFlow = ({ riskId, steps }: UseRiskDataFlowProps): UseRis
     const loadFlatItems = () => {
       let storedFlatItems = getFlatItemsForRiskGroup(riskId);
       
-      if (storedFlatItems.length === 0 && steps.length > 0) {
-        const convertStepsToFlatItems = (stepGroups: StepGroup[]): FlatItem[] => {
-          if (!riskId) return [];
-          
-          const flatItems: FlatItem[] = [];
-          
-          const numberedGroups: Array<{ index: number; group: StepGroup }> = [];
-          const unnumberedGroups: Array<{ index: number; group: StepGroup }> = [];
-          
-          stepGroups.forEach((group, index) => {
-            if (/^(\d+)\s*-?\s*/.test(group.majorProcesses)) {
-              numberedGroups.push({ index, group });
-            } else {
-              unnumberedGroups.push({ index, group });
-            }
-          });
-
-          stepGroups.forEach((group, groupIndex) => {
-            const extractNumberFromName = (name: string): { originalNumber: number; cleanName: string } => {
-              const numberMatch = name.match(/^(\d+)\s*-?\s*/);
-              if (numberMatch) {
-                const numberedIndex = numberedGroups.findIndex(item => item.index === groupIndex);
-                const originalNumber = numberedIndex;
-                const cleanName = name.replace(/^(\d+)\s*-?\s*/, '').trim();
-                return { originalNumber, cleanName };
-              }
-              const unnumberedIndex = unnumberedGroups.findIndex(item => item.index === groupIndex);
-              const originalNumber = numberedGroups.length + unnumberedIndex;
-              return { originalNumber, cleanName: name };
-            };
-            
-            const { originalNumber, cleanName } = extractNumberFromName(group.majorProcesses);
-            
-            const majorProcessItem: FlatItem = {
-              id: `folder-${Date.now()}-${Math.random()}`,
-              riskId,
-              name: cleanName,
-              level: 0,
-              levelTagId: 1, // ? Major Process는 level 0, 태그 ID 1
-              parentId: null,
-              isFolder: true,
-              order: originalNumber,
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString()
-            };
-            flatItems.push(majorProcessItem);
-            
-            const stepMap = new Map<string, import('../../../../entities/risk/model').FMEAItem[]>();
-            group.items.forEach(item => {
-              const stepKey = item.step || 'Unnamed Step';
-              if (!stepMap.has(stepKey)) {
-                stepMap.set(stepKey, []);
-              }
-              stepMap.get(stepKey)!.push(item);
-            });
-            
-            let stepOrderInMajorProcess = 0;
-            stepMap.forEach((stepItems, stepName) => {
-              const stepItem: FlatItem = {
-                id: `folder-${Date.now()}-${Math.random()}`,
-                riskId,
-                name: stepName,
-                level: 1, // ? Major Process의 자식 (level 0 + 1)
-                parentId: majorProcessItem.id,
-                isFolder: true,
-                order: stepOrderInMajorProcess,
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString()
-              };
-              flatItems.push(stepItem);
-              
-              stepItems.forEach((item, failureModeIndexInStep) => {
-                const failureItem: FlatItem = {
-                  id: item.itemId || `failure-${Date.now()}-${Math.random()}`,
-                  riskId,
-                  name: item.potentialFailureModes || `Failure Mode ${failureModeIndexInStep + 1}`,
-                  level: 2, // ? Step의 자식 (level 1 + 1)
-                  parentId: stepItem.id,
-                  isFolder: false,
-                  order: failureModeIndexInStep,
-                  fmeaData: {
-                    potentialFailureModes: item.potentialFailureModes || '',
-                    potentialCausesOfFailure: item.potentialCausesOfFailure || '',
-                    potentialEffectsOfFailure: item.potentialEffectsOfFailure || '',
-                    avgO: item.avgO || 0,
-                    avgS: item.avgS || 0,
-                    avgD: item.avgD || 0,
-                    avgRPN: item.avgRPN || 0,
-                    rankNumber: item.rankNumber || 0,
-                    notes: item.notes || ''
-                  },
-                  createdAt: new Date().toISOString(),
-                  updatedAt: new Date().toISOString()
-                };
-                flatItems.push(failureItem);
-              });
-              
-              stepOrderInMajorProcess++;
-            });
-          });
-          
-          return flatItems;
-        };
-        
-        storedFlatItems = convertStepsToFlatItems(steps);
-        
-        if (storedFlatItems.length > 0) {
-          const allFlatItems = getFlatItemsFromStorage();
-          const otherRiskItems = allFlatItems.filter((item: FlatItem) => item.riskId !== riskId);
-          const updatedAllItems = [...otherRiskItems, ...storedFlatItems];
-          saveFlatItemsToStorage(updatedAllItems);
-          
-          storedFlatItems = getFlatItemsForRiskGroup(riskId);
-        }
-      }
-      
-      if (storedFlatItems.length > 0) {
+      // propFlatItems가 있으면 사용, 없으면 저장된 데이터 사용
+      if (propFlatItems && propFlatItems.length > 0) {
+        setFlatItems(propFlatItems);
+      } else if (storedFlatItems.length > 0) {
         const treeData = convertFlatItemsToTreeData(storedFlatItems);
         const numberedTreeData = assignAutoNumbers(treeData);
-        const numberedFlatItems = convertTreeDataToFlatItems(numberedTreeData);
+        const numberedFlatItems = convertTreeDataToFlatItems(numberedTreeData, riskId);
         
         setFlatItems(numberedFlatItems);
       } else {
-        setFlatItems(storedFlatItems);
+        setFlatItems([]);
       }
     };
-
+    
     loadFlatItems();
-  }, [riskId, steps, dataRefreshTrigger]);
+  }, [riskId, propFlatItems, dataRefreshTrigger]);
 
   // ? 데이터 업데이트 콜백 함수 - RT-Update 상태에 따라 제어
   const handleDataUpdate = () => {

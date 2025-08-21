@@ -1,12 +1,13 @@
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
-import type { FMEAItem, FlatItem, TreeNodeData } from '../../entities/risk/model';
+import type { FlatItem } from '../../entities/flatItem';
+import type { TreeNodeData } from '../types/tree';
 import { 
   generateFolderId,
   generateFailureModeId,
   generateUCID,
   setMaxIndexNo
-} from './idGenerator';
+} from './flatItemIdGenerator';
 
 // CSV 파일 파싱 함수
 const parseCSV = (file: File, riskGroupId?: number): Promise<FMEAItem[]> => {
@@ -30,22 +31,46 @@ const parseCSV = (file: File, riskGroupId?: number): Promise<FMEAItem[]> => {
 
 // Excel 파일 파싱 함수
 const parseExcel = async (file: File, riskGroupId?: number): Promise<FMEAItem[]> => {
+  console.log('🔍 [PARSE EXCEL] Excel 파일 파싱 시작');
+  console.log('📁 파일 정보:', { name: file.name, size: file.size, type: file.type });
+  console.log('🆔 Risk Group ID:', riskGroupId);
+  
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
+        console.log('📖 [PARSE EXCEL] FileReader 로드 완료');
         const data = e.target?.result;
         const workbook = XLSX.read(data, { type: 'binary' });
         const sheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[sheetName];
         const rawData = XLSX.utils.sheet_to_json(worksheet);
+        
+        console.log('✅ [PARSE EXCEL] Excel 파일 파싱 완료');
+        console.log('📊 시트 정보:', { 
+          sheetName, 
+          totalSheets: workbook.SheetNames.length,
+          rawDataLength: rawData.length 
+        });
+        
+        if (rawData.length > 0) {
+          console.log('📋 첫 번째 행 데이터 샘플:', rawData[0]);
+        }
+        
+        console.log('🔄 [PARSE EXCEL] FMEAItem 변환 시작');
         const fmeaData = mapRawDataToFMEAItems(rawData as CSVRawData[], riskGroupId);
+        console.log('✅ [PARSE EXCEL] FMEAItem 변환 완료, 개수:', fmeaData.length);
+        
         resolve(fmeaData);
       } catch (error) {
+        console.error('❌ [PARSE EXCEL] Excel 파일 파싱 오류:', error);
         reject(error);
       }
     };
-    reader.onerror = (error) => reject(error);
+    reader.onerror = (error) => {
+      console.error('❌ [PARSE EXCEL] FileReader 오류:', error);
+      reject(error);
+    };
     reader.readAsBinaryString(file);
   });
 };
@@ -73,10 +98,15 @@ interface CSVRawData {
 
 // 🎯 1단계: 원시 데이터를 FMEA 항목으로 매핑
 const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): FMEAItem[] => {
+  console.log('🔄 [MAP DATA] FMEAItem 매핑 시작');
+  console.log('📊 원시 데이터 개수:', rawData.length);
+  
   // 유효한 데이터만 필터링 (step이 있는 항목만)
   const validData = rawData.filter((item: CSVRawData) => 
     item['Step'] && typeof item['Step'] === 'string' && item['Step'].trim()
   );
+  
+  console.log('✅ 유효한 데이터 필터링 완료:', validData.length);
   
   // Step # 컬럼 자동 감지
   let stepNumberColumn: string | null = null;
@@ -103,7 +133,7 @@ const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): FME
       const rawValue = item[stepNumberColumn];
       const stepNumberValue = typeof rawValue === 'string' ? parseInt(rawValue, 10) : rawValue;
       
-      if (!isNaN(stepNumberValue) && stepNumberValue > 0) {
+      if (typeof stepNumberValue === 'number' && !isNaN(stepNumberValue) && stepNumberValue > 0) {
         stepNumber = stepNumberValue;
         explicitStepNumbers.add(stepNumber);
       }
@@ -183,16 +213,17 @@ const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): FME
     );
     const notes = notesKey ? item[notesKey] : '';
     
-    // 고유 ID 생성
-    const itemId = generateUCID();
+    // 고유 ID 생성 - generateUCID() 대신 generateFailureModeId 사용
+    // itemId는 여기서 생성하지 않고 convertFMEAItemsToFlatItems에서 생성
+    const itemId = ''; // ID는 나중에 생성
     generatedIds.push(itemId);
     
     return {
       itemId,
-      majorProcess: typeof majorProcess === 'string' ? majorProcess : String(majorProcess),
+      majorProcesses: typeof majorProcess === 'string' ? majorProcess : String(majorProcess),
       step: typeof step === 'string' ? step : String(step),
-      subStep: typeof subStep === 'string' ? subStep : String(subStep),
-      stepNumber: finalStepNumber,
+      substep: typeof subStep === 'string' ? subStep : String(subStep),
+      stepNumber: String(finalStepNumber),
       stepOrder: finalStepNumber, // 🎯 stepOrder 필드에 Excel의 'Step #' 값 설정
       potentialFailureModes: typeof potentialFailureModes === 'string' ? potentialFailureModes : String(potentialFailureModes),
       potentialCausesOfFailure: typeof potentialCausesOfFailure === 'string' ? potentialCausesOfFailure : String(potentialCausesOfFailure),
@@ -202,15 +233,14 @@ const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): FME
       avgD: typeof avgD === 'number' ? avgD : Number(avgD) || 0,
       avgRPN: typeof avgRPN === 'number' ? avgRPN : Number(avgRPN) || 0,
       rankNumber: typeof rankNumber === 'number' ? rankNumber : Number(rankNumber) || 0,
-      notes: typeof notes === 'string' ? notes : String(notes),
-      originalIndex: itemsWithStepNumbers.findIndex(({ item: i }) => i === item)
+      notes: typeof notes === 'string' ? notes : String(notes)
     };
   });
   
   // Major Process별로 그룹화
   const majorProcessGroups = new Map<string, FMEAItem[]>();
   mappedItems.forEach(item => {
-    const majorProcessKey = item.majorProcess;
+    const majorProcessKey = item.majorProcesses;
     if (!majorProcessGroups.has(majorProcessKey)) {
       majorProcessGroups.set(majorProcessKey, []);
     }
@@ -224,8 +254,8 @@ const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): FME
   const sortedItems: FMEAItem[] = [];
   sortedMajorProcesses.forEach(majorProcess => {
     const items = majorProcessGroups.get(majorProcess)!;
-    // Step Number로 정렬
-    items.sort((a, b) => a.stepNumber - b.stepNumber);
+    // Step Number로 정렬 (문자열을 숫자로 변환)
+    items.sort((a, b) => parseInt(a.stepNumber) - parseInt(b.stepNumber));
     sortedItems.push(...items);
   });
   
@@ -234,12 +264,16 @@ const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): FME
 
 // 🎯 2단계: FMEA 항목을 FlatItem으로 변환
 const convertFMEAItemsToFlatItems = (items: FMEAItem[], riskGroupId: number): FlatItem[] => {
+  console.log('🔄 [CONVERT] FMEAItem → FlatItem 변환 시작');
+  console.log('📊 입력 FMEAItem 개수:', items.length);
+  console.log('🆔 Risk Group ID:', riskGroupId);
+  
   const flatItems: FlatItem[] = [];
   
   // Major Process별로 그룹화
   const majorProcessGroups = new Map<string, FMEAItem[]>();
   items.forEach(item => {
-    const majorProcessKey = item.majorProcess;
+    const majorProcessKey = item.majorProcesses;
     if (!majorProcessGroups.has(majorProcessKey)) {
       majorProcessGroups.set(majorProcessKey, []);
     }
@@ -292,14 +326,14 @@ const convertFMEAItemsToFlatItems = (items: FMEAItem[], riskGroupId: number): Fl
       // Failure Mode FlatItem들 생성
       stepItems.forEach((item, failureModeIndex) => {
         const failureItem: FlatItem = {
-          id: item.itemId || generateFailureModeId(riskGroupId),
+          id: generateFailureModeId(riskGroupId), // 🎯 항상 generateFailureModeId 사용
           riskGroupId,
           name: item.potentialFailureModes || `Failure Mode ${failureModeIndex + 1}`,
           level: 2,
           parentId: stepItem.id,
           isFolder: false,
           order: failureModeIndex,
-          stepOrder: item.stepNumber || 0, // 🎯 Excel의 'Step #' 값을 stepOrder에 설정
+          stepOrder: parseInt(item.stepNumber) || 0, // 🎯 문자열을 숫자로 변환
           fmeaData: {
             potentialFailureModes: item.potentialFailureModes || '',
             potentialCausesOfFailure: item.potentialCausesOfFailure || '',
@@ -319,30 +353,51 @@ const convertFMEAItemsToFlatItems = (items: FMEAItem[], riskGroupId: number): Fl
     });
   });
   
+  console.log('✅ [CONVERT] FMEAItem → FlatItem 변환 완료');
+  console.log('📊 생성된 FlatItem 개수:', flatItems.length);
+  console.log('📊 FlatItem 구조:');
+  console.log('  - Major Process (level 0):', flatItems.filter(item => item.level === 0).length);
+  console.log('  - Step (level 1):', flatItems.filter(item => item.level === 1).length);
+  console.log('  - Failure Mode (level 2):', flatItems.filter(item => item.level === 2).length);
+  
   return flatItems;
 };
 
 // 🎯 간소화된 파일 파싱 함수
 export const parseFile = async (file: File, riskGroupId?: number): Promise<FlatItem[]> => {
+  console.log('🚀 [PARSE FILE] 파일 파싱 시작');
+  console.log('📁 파일 정보:', { name: file.name, size: file.size, type: file.type });
+  console.log('🆔 Risk Group ID:', riskGroupId);
+  
   try {
     const fileExtension = file.name.split('.').pop()?.toLowerCase();
+    console.log('📋 파일 확장자:', fileExtension);
+    
     let fmeaItems: FMEAItem[] = [];
     
     if (fileExtension === 'csv') {
+      console.log('📄 CSV 파일 파싱 시작');
       fmeaItems = await parseCSV(file, riskGroupId);
     } else if (fileExtension === 'xlsx' || fileExtension === 'xls') {
+      console.log('📊 Excel 파일 파싱 시작');
       fmeaItems = await parseExcel(file, riskGroupId);
     } else {
       throw new Error('지원되지 않는 파일 형식입니다. .csv 또는 .xlsx 파일만 업로드해주세요.');
     }
     
+    console.log('✅ 파일 파싱 완료, FMEAItem 개수:', fmeaItems.length);
+    
     if (!riskGroupId) {
       throw new Error('Risk Group ID가 필요합니다.');
     }
     
-    return convertFMEAItemsToFlatItems(fmeaItems, riskGroupId);
+    console.log('🔄 FlatItem 변환 시작');
+    const result = convertFMEAItemsToFlatItems(fmeaItems, riskGroupId);
+    console.log('✅ [PARSE FILE] 전체 파싱 완료, FlatItem 개수:', result.length);
+    
+    return result;
   } catch (error) {
-    console.error('파일 파싱 오류:', error);
+    console.error('❌ [PARSE FILE] 파일 파싱 오류:', error);
     throw error;
   }
 };

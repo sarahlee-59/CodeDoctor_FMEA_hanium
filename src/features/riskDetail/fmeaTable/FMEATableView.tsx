@@ -5,8 +5,8 @@ import {
   deleteFlatItem,
   getFlatItemsForRiskGroup,
   updateFlatItem
-} from '../../../entities/risk/api';
-import type { FlatItem, FMEAItem, StepGroup } from '../../../entities/risk/model';
+} from '../../../entities/flatItem';
+import type { FlatItem, FMEAItem } from '../../../entities/flatItem';
 import Button from '../../../shared/ui/Button';
 import Dropdown from '../../../shared/ui/Dropdown';
 import Popup from '../../../shared/ui/Popup';
@@ -30,7 +30,7 @@ interface FMEATableViewProps {
   failureModes: FMEAItem[];
   onUpdate: (updatedModes: FMEAItem[]) => void;
   riskId?: number;
-  steps?: StepGroup[];
+  flatItems?: FlatItem[];
 }
 
 // 내부적으로 사용할 ID가 추가된 FMEAItem 타입
@@ -38,7 +38,7 @@ interface FMEAItemWithId extends FMEAItem {
   _id: string;
 }
 
-const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, riskId, steps }) => {
+const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, riskId, flatItems }) => {
   
   // 고유 ID를 생성하는 함수 (기존 방식 - 내부 UI용)
   const generateUniqueId = () => `fm-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
@@ -54,28 +54,26 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
     const failureModeItems = flatItems.filter(item => !item.isFolder);
     console.log('? FMEATableView - Failure mode items:', failureModeItems);
     
-    // 만약 FlatItem에 데이터가 없다면, steps 데이터를 사용하여 기본 FMEA 항목 생성
-    if (failureModeItems.length === 0 && steps && steps.length > 0) {
-      console.log('? FMEATableView - No FlatItem data, using steps data:', steps);
-      return steps.flatMap((stepGroup, groupIndex) => 
-        stepGroup.steps?.map((step, stepIndex) => ({
-          itemId: step.id,
-          stepNumber: step.stepNumber?.toString() || '0',
-          majorProcesses: stepGroup.name || '',
-          step: step.name || '',
-          substep: '',
-          potentialFailureModes: '',
-          potentialCausesOfFailure: '',
-          potentialEffectsOfFailure: '',
-          avgO: 1,
-          avgS: 1,
-          avgD: 1,
-          avgRPN: 1,
-          rankNumber: 0,
-          notes: '',
-          stepOrder: step.stepNumber || (groupIndex * 100 + stepIndex + 1)
-        })) || []
-      );
+    // 만약 FlatItem에 데이터가 없다면, flatItems 데이터를 사용하여 기본 FMEA 항목 생성
+    if (failureModeItems.length === 0 && flatItems && flatItems.length > 0) {
+      console.log('? FMEATableView - No FlatItem data, using flatItems data:', flatItems);
+      return flatItems.filter(item => !item.isFolder).map((item, index) => ({
+        itemId: item.id,
+        stepNumber: item.stepOrder?.toString() || '0',
+        majorProcesses: findMajorProcessName(item, flatItems),
+        step: findStepName(item, flatItems),
+        substep: '',
+        potentialFailureModes: item.fmeaData?.potentialFailureModes || '',
+        potentialCausesOfFailure: item.fmeaData?.potentialCausesOfFailure || '',
+        potentialEffectsOfFailure: item.fmeaData?.potentialEffectsOfFailure || '',
+        avgO: item.fmeaData?.avgO || 1,
+        avgS: item.fmeaData?.avgS || 1,
+        avgD: item.fmeaData?.avgD || 1,
+        avgRPN: item.fmeaData?.avgRPN || 1,
+        rankNumber: item.fmeaData?.rankNumber || 0,
+        notes: item.fmeaData?.notes || '',
+        stepOrder: item.stepOrder || (index + 1)
+      }));
     }
     
     return failureModeItems.map(item => ({

@@ -7,8 +7,8 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { getFlatItemsForRiskGroup } from '../../../entities/risk/api';
-import { type FlatItem } from '../../../entities/risk/model';
+import { getFlatItemsForRiskGroup } from '../../../entities/flatItem';
+import { type FlatItem } from '../../../entities/flatItem';
 import { TreeViewToastManager } from '../fmeaTable/managers/TreeViewToastManager';
 import TreeToasts from '../processMap/TreeToasts';
 import { FaultTreeManager, type FaultTreeNode } from './managers/FaultTreeManager';

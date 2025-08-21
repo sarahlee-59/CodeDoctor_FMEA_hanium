@@ -3,7 +3,7 @@ import Modal from '../../../shared/ui/Modal';
 import Button from '../../../shared/ui/Button';
 import useRiskGroupImport from '../model/useRiskGroupImport';
 import PropertySettingModal from './PropertySettingModal';
-import type { RiskData } from '../../../entities/risk/model';
+import type { RiskGroup } from '../../../entities/riskGroup';
 
 interface RiskGroupImportModalProps {
   isOpen: boolean;
@@ -19,7 +19,7 @@ const RiskGroupImportModal: React.FC<RiskGroupImportModalProps> = ({
   const [dragActive, setDragActive] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [showPropertyModal, setShowPropertyModal] = useState(false);
-  const [importedRiskData, setImportedRiskData] = useState<Partial<RiskData> | null>(null);
+  const [importedRiskData, setImportedRiskData] = useState<Partial<RiskGroup> | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const { isImporting, importFile, clearImportState } = useRiskGroupImport();
@@ -57,15 +57,21 @@ const RiskGroupImportModal: React.FC<RiskGroupImportModalProps> = ({
       // 파일명에서 Risk 이름 추출
       const fileName = selectedFile.name.split('.').slice(0, -1).join('.');
       
-      // 임시 Risk 데이터 생성 (설정 모달용)
-      const tempRiskData: Partial<RiskData> = {
+      // 임시 Risk Group 데이터 생성 (설정 모달용)
+      const tempRiskData: Partial<RiskGroup> = {
         name: fileName,
+        description: `Imported from ${selectedFile.name}`,
+        riskCount: 0,
+        status: 'active',
         patientsPerYear: 1000,
-        period: 1,
-        currency: '$',
+        period: 12,
+        currency: 'USD',
+        nextDueDate: new Date().toISOString().split('T')[0],
         finalGoal: 'Successful Treatment',
         note: `Imported from ${selectedFile.name}`,
-        status: 'Draft'
+        version: 1,
+        createdBy: 'System',
+        lastModifiedBy: 'System'
       };
       
       // 설정 모달 표시

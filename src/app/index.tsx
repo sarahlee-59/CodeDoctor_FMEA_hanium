@@ -6,6 +6,7 @@ import RiskGroupDetailPage from '../pages/riskGroup/RiskGroupDetailPage';
 import ProcessMapPage from '../pages/riskDetail/processMap/ProcessMapPage';
 import FMEATablePage from '../pages/riskDetail/fmeaTable/FMEATablePage';
 import FaultTreeAnalysisPage from '../pages/riskDetail/faultTreeAnalysis/FaultTreeAnalysisPage';
+import ReportPage from '../pages/riskDetail/report/ReportPage';
 
 // 기존 steps 경로를 process_map으로 리다이렉트
 function StepsRedirect() {
@@ -29,6 +30,7 @@ export default function App() {
         <Route path="/riskGroup/:riskId/process_map" element={<ProcessMapPage />} />
         <Route path="/riskGroup/:riskId/fmea_table" element={<FMEATablePage />} />
         <Route path="/riskGroup/:riskId/fault_tree" element={<FaultTreeAnalysisPage />} />
+        <Route path="/riskGroup/:riskId/report" element={<ReportPage />} />
         {/* 기존 steps 경로는 process_map으로 리다이렉트 */}
         <Route path="/riskGroup/:riskId/steps" element={<StepsRedirect />} />
         {/* 기존 failure_modes 경로는 fmea_table로 리다이렉트 */}

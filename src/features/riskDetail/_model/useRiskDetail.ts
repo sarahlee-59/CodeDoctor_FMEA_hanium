@@ -1,156 +1,100 @@
 import { useState, useEffect } from 'react';
-import type { RiskData, StepGroup, FMEAItem, FlatItem } from '../../../entities/risk/model';
-import { riskAPI, getFlatItemsForRiskGroup } from '../../../entities/risk/api';
+import type { RiskGroup } from '../../../entities/riskGroup';
+import type { FlatItem } from '../../../entities/flatItem';
+import { riskGroupAPI } from '../../../entities/riskGroup';
+import { getFlatItemsForRiskGroup } from '../../../entities/flatItem';
 
 interface UseRiskDetailReturn {
-  risk: RiskData | null;
-  steps: StepGroup[];
-  failureModes: FMEAItem[];
+  riskGroup: RiskGroup | null;
+  flatItems: FlatItem[];
   isLoading: boolean;
   error: Error | null;
-  updateRiskInfo: (updatedData: Partial<RiskData>) => void;
-  updateFailureModes: (updatedModes: FMEAItem[]) => void;
+  updateRiskGroupInfo: (updatedData: Partial<RiskGroup>) => void;
+  updateFlatItems: (updatedItems: FlatItem[]) => void;
 }
 
-// 🎯 FlatItem을 StepGroup으로 변환하는 함수
-const convertFlatItemsToStepGroups = (flatItems: FlatItem[]): StepGroup[] => {
-  const stepGroups: StepGroup[] = [];
-  
-  // Major Process들 찾기 (level 0) 및 order 순으로 정렬
-  const majorProcesses = flatItems
-    .filter(item => item.level === 0 && item.isFolder)
-    .sort((a, b) => a.order - b.order);
-  
-  majorProcesses.forEach(majorProcess => {
-    // 해당 Major Process의 Step들 찾기 (level 1)
-    const steps = flatItems.filter(item => 
-      item.level === 1 && item.isFolder && item.parentId === majorProcess.id
-    );
-    
-    const allItems: FMEAItem[] = [];
-    
-    steps.forEach(step => {
-      // 해당 Step의 Failure Mode들 찾기 (level 2)
-      const failureModes = flatItems.filter(item => 
-        item.level === 2 && !item.isFolder && item.parentId === step.id
-      );
-      
-      failureModes.forEach((failureMode) => {
-        if (failureMode.fmeaData) {
-          const fmeaItem: FMEAItem = {
-            stepNumber: `${majorProcess.order + 1}`, // Major Process order + 1
-            majorProcesses: majorProcess.name,
-            step: step.name,
-            potentialFailureModes: failureMode.fmeaData.potentialFailureModes || failureMode.name,
-            potentialCausesOfFailure: failureMode.fmeaData.potentialCausesOfFailure || '',
-            potentialEffectsOfFailure: failureMode.fmeaData.potentialEffectsOfFailure || '',
-            avgO: failureMode.fmeaData.avgO || 0,
-            avgS: failureMode.fmeaData.avgS || 0,
-            avgD: failureMode.fmeaData.avgD || 0,
-            avgRPN: failureMode.fmeaData.avgRPN || 0,
-            rankNumber: failureMode.fmeaData.rankNumber || 0,
-            notes: failureMode.fmeaData.notes || '',
-            itemId: failureMode.id
-          };
-          allItems.push(fmeaItem);
-        }
-      });
-    });
-    
-    if (allItems.length > 0) {
-      const stepGroup: StepGroup = {
-        stepNumber: `${majorProcess.order + 1}`,
-        majorProcesses: majorProcess.name,
-        items: allItems
-      };
-      stepGroups.push(stepGroup);
-    }
-  });
-  
-  // stepGroups는 이미 order 순으로 정렬된 majorProcesses를 기반으로 생성되므로 추가 정렬 불필요
-  return stepGroups;
-};
+// 🎯 FlatItem을 직접 사용하므로 변환 함수 불필요
+
 
 export function useRiskDetail(riskId: number | null): UseRiskDetailReturn {
-  const [risk, setRisk] = useState<RiskData | null>(null);
-  const [steps, setSteps] = useState<StepGroup[]>([]);
-  const [failureModes, setFailureModes] = useState<FMEAItem[]>([]);
+  const [riskGroup, setRiskGroup] = useState<RiskGroup | null>(null);
+  const [flatItems, setFlatItems] = useState<FlatItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
+    console.log('🔍 useRiskDetail useEffect triggered with riskId:', riskId);
+    
     if (!riskId) {
+      console.log('❌ No risk ID provided');
       setIsLoading(false);
       setError(new Error('No risk ID provided'));
       return;
     }
 
     try {
-      const foundRisk = riskAPI.getRiskById(riskId);
+      console.log('🔍 Calling riskGroupAPI.getRiskGroupById with:', riskId);
+      const foundRiskGroup = riskGroupAPI.getRiskGroupById(riskId);
+      console.log('🔍 Found risk group:', foundRiskGroup);
       
-      if (foundRisk) {
-        setRisk(foundRisk);
+      if (foundRiskGroup) {
+        // RiskGroup 직접 설정
+        setRiskGroup(foundRiskGroup);
         
-        // 🎯 간소화된 플로우: FlatItem에서 StepGroup 생성
-        const flatItems = getFlatItemsForRiskGroup(foundRisk.id);
-        const convertedSteps = convertFlatItemsToStepGroups(flatItems);
-        setSteps(convertedSteps);
-        
-        // steps에서 모든 failure modes 추출
-        const allFailureModes: FMEAItem[] = [];
-        convertedSteps.forEach(stepGroup => {
-          allFailureModes.push(...stepGroup.items);
-        });
-        setFailureModes(allFailureModes);
+        // 🎯 FlatItem 직접 사용
+        const items = getFlatItemsForRiskGroup(foundRiskGroup.id);
+        console.log('🔍 FlatItems from getFlatItemsForRiskGroup:', items);
+        setFlatItems(items);
         
         console.log('🎯 useRiskDetail 데이터 로드 완료:');
-        console.log('- FlatItems 개수:', flatItems.length);
-        console.log('- 변환된 StepGroups 개수:', convertedSteps.length);
-        console.log('- 총 FailureModes 개수:', allFailureModes.length);
+        console.log('- RiskGroup:', foundRiskGroup.name);
+        console.log('- FlatItems 개수:', items.length);
       } else {
-        setError(new Error(`Risk with ID "${riskId}" not found`));
+        console.log('❌ Risk Group not found with ID:', riskId);
+        setError(new Error(`Risk Group with ID "${riskId}" not found`));
       }
     } catch (err) {
+      console.error('❌ Error in useRiskDetail:', err);
       setError(err instanceof Error ? err : new Error('An error occurred while fetching risk details'));
     } finally {
       setIsLoading(false);
     }
   }, [riskId]);
 
-  const updateRiskInfo = (updatedData: Partial<RiskData>) => {
-    if (!risk || !risk.id) return;
+  const updateRiskGroupInfo = (updatedData: Partial<RiskGroup>) => {
+    if (!riskGroup || !riskGroup.id) return;
     
     try {
-      const updatedRisk = riskAPI.updateRisk(risk.id, updatedData);
-      if (updatedRisk) {
-        setRisk(updatedRisk);
+      // RiskGroup 업데이트
+      const updatedRiskGroup = riskGroupAPI.updateRiskGroup(riskGroup.id, updatedData);
+      
+      if (updatedRiskGroup) {
+        // 로컬 상태 업데이트
+        setRiskGroup(updatedRiskGroup);
         
-        // 🎯 FlatItem 기반으로 steps 재생성
-        const flatItems = getFlatItemsForRiskGroup(updatedRisk.id);
-        const convertedSteps = convertFlatItemsToStepGroups(flatItems);
-        setSteps(convertedSteps);
+        // 🎯 FlatItem 새로고침
+        const items = getFlatItemsForRiskGroup(updatedRiskGroup.id);
+        setFlatItems(items);
+        
+        console.log('✅ RiskGroup 정보 업데이트 완료:', updatedData);
       }
     } catch (err) {
-      setError(err instanceof Error ? err : new Error('Failed to update risk information'));
+      setError(err instanceof Error ? err : new Error('Failed to update risk group information'));
     }
   };
 
-  const updateFailureModes = (updatedModes: FMEAItem[]) => {
-    if (!risk || !risk.id) return;
+  const updateFlatItems = (updatedItems: FlatItem[]) => {
+    if (!riskGroup || !riskGroup.id) return;
     
     try {
-      // 🎯 간소화된 플로우에서는 FlatItem이 진실의 원천이므로
-      // 여기서는 단순히 상태만 업데이트
-      setFailureModes(updatedModes);
+      // FlatItem 상태 업데이트
+      setFlatItems(updatedItems);
       
-      // FlatItem에서 StepGroup 재생성
-      const flatItems = getFlatItemsForRiskGroup(risk.id);
-      const convertedSteps = convertFlatItemsToStepGroups(flatItems);
-      setSteps(convertedSteps);
+      console.log('✅ FlatItems 업데이트 완료:', updatedItems.length, '개');
     } catch (err) {
-      setError(err instanceof Error ? err : new Error('Failed to update failure modes'));
+      setError(err instanceof Error ? err : new Error('Failed to update flat items'));
     }
   };
 
-  return { risk, steps, failureModes, isLoading, error, updateRiskInfo, updateFailureModes };
+  return { riskGroup, flatItems, isLoading, error, updateRiskGroupInfo, updateFlatItems };
 } 

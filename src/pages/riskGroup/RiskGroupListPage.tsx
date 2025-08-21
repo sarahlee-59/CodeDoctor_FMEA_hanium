@@ -6,8 +6,8 @@ import { useUserStore } from '../../shared/stores/userStore';
 import Layout from '../../app/layout';
 import PropertySettingModal from '../../features/riskGroup/ui/PropertySettingModal';
 import useModal from '../../shared/hooks/useModal';
-import { getCurrentTimestamp } from '../../entities/risk/api';
-import type { RiskData } from '../../entities/risk/model';
+import { getCurrentTimestamp } from '../../shared/utils/formatDate';
+import type { RiskGroup } from '../../entities/riskGroup';
 import { FiEdit, FiTrash2, FiEye, FiPlus } from 'react-icons/fi';
 import useRiskGroupImport from '../../features/riskGroup/model/useRiskGroupImport';
 
@@ -22,7 +22,7 @@ export default function RiskGroupListPage() {
   
   // 모달 상태
   const propertyModal = useModal(false);
-  const [editTarget, setEditTarget] = useState<Partial<RiskData> | null>(null);
+  const [editTarget, setEditTarget] = useState<Partial<RiskGroup> | null>(null);
   const [isImported, setIsImported] = useState(false);
   const [isNewRisk, setIsNewRisk] = useState(false);
   
@@ -55,25 +55,22 @@ export default function RiskGroupListPage() {
   }, [user, showToast]); // refetch 제거하여 무한 루프 방지
 
   const handleAddRisk = () => {
-    const emptyRisk: Partial<RiskData> = {
+    const emptyRiskGroup: Partial<RiskGroup> = {
       name: '',
-      total: 0,
-      green: 0,
-      yellow: 0,
-      red: 0,
-      neff: 0,
-      version: 1,
-      updated: getCurrentTimestamp(),
-      status: 'Draft',
-      note: '',
-      patientsPerYear: 0,
-      period: 1,
-      currency: '$',
-      nextDueDate: '',
+      description: '',
+      riskCount: 0,
+      status: 'active',
+      patientsPerYear: 1000,
+      period: 12,
+      currency: 'USD',
+      nextDueDate: new Date().toISOString().split('T')[0],
       finalGoal: 'Successful Treatment',
-      steps: [],
+      note: '',
+      version: 1,
+      createdBy: user?.username || 'system',
+      lastModifiedBy: user?.username || 'system'
     };
-    setEditTarget(emptyRisk);
+    setEditTarget(emptyRiskGroup);
     setIsImported(false);
     setIsNewRisk(true);
     propertyModal.open();
@@ -93,14 +90,20 @@ export default function RiskGroupListPage() {
       const fileName = file.name.split('.').slice(0, -1).join('.');
       
       // 임시 Risk Group 데이터 생성 (설정 모달용)
-      const tempRiskData: Partial<RiskData> = {
+      const tempRiskData: Partial<RiskGroup> = {
         name: fileName,
+        description: `Imported from ${file.name}`,
+        riskCount: 0,
+        status: 'active',
         patientsPerYear: 1000,
-        period: 1,
-        currency: '$',
+        period: 12,
+        currency: 'USD',
+        nextDueDate: new Date().toISOString().split('T')[0],
         finalGoal: 'Successful Treatment',
         note: `Imported from ${file.name}`,
-        status: 'Draft'
+        version: 1,
+        createdBy: user?.username || 'system',
+        lastModifiedBy: user?.username || 'system'
       };
       
       // 파일을 임시 저장
@@ -118,7 +121,7 @@ export default function RiskGroupListPage() {
     }
   };
 
-  const handleSavePropertySettings = async (formData: Partial<RiskData>) => {
+  const handleSavePropertySettings = async (formData: Partial<RiskGroup>) => {
     try {
       if (isImported && tempImportFile) {
         // Import된 파일 처리
@@ -170,8 +173,18 @@ export default function RiskGroupListPage() {
     setEditingGroup(group);
     setEditTarget({
       name: group.name,
-      note: group.description || '',
-      status: group.status === 'active' ? 'Pending' : 'Draft'
+      description: group.description || '',
+      riskCount: group.riskCount || 0,
+      status: group.status || 'active',
+      patientsPerYear: group.patientsPerYear || 1000,
+      period: group.period || 12,
+      currency: group.currency || 'USD',
+      nextDueDate: group.nextDueDate || new Date().toISOString().split('T')[0],
+      finalGoal: group.finalGoal || 'Successful Treatment',
+      note: group.note || '',
+      version: group.version || 1,
+      createdBy: group.createdBy || 'system',
+      lastModifiedBy: group.lastModifiedBy || 'system'
     });
     setIsImported(false);
     setIsNewRisk(false);

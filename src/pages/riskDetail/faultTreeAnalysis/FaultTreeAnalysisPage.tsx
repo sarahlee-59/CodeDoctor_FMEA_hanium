@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import Layout from '../../../app/layout';
-import type { RiskData } from '../../../entities/risk/model';
+import type { RiskGroup } from '../../../entities/riskGroup';
 import { useRiskDetail } from '../../../features/riskDetail/_model/useRiskDetail';
 import FaultTreeAnalysisTable from '../../../features/riskDetail/faultTreeAnalysis/FaultTreeAnalysisTable';
 import FaultTreeDiagram from '../../../features/riskDetail/faultTreeAnalysis/FaultTreeDiagram';
@@ -14,10 +14,10 @@ export default function FaultTreeAnalysisPage() {
   const propertyModal = useModal();
   
   const { 
-    risk, 
+    riskGroup, 
     isLoading, 
     error, 
-    updateRiskInfo
+    updateRiskGroupInfo
   } = useRiskDetail(Number(riskId));
 
   const handleTabChange = (tab: string) => {
@@ -25,6 +25,8 @@ export default function FaultTreeAnalysisPage() {
       navigate(`/riskGroup/${riskId}/process_map`);
     } else if (tab === 'fmea-table') {
       navigate(`/riskGroup/${riskId}/fmea_table`);
+    } else if (tab === 'report') {
+      navigate(`/riskGroup/${riskId}/report`);
     }
   };
 
@@ -34,7 +36,7 @@ export default function FaultTreeAnalysisPage() {
         title="FMEA Risk Analysis"
         activeTab="fault-tree-analysis"
         onTabChange={handleTabChange}
-        disabledTabs={['ai-failure-modes', 'report']}
+        disabledTabs={['ai-failure-modes']}
       >
         <div className="flex justify-center items-center h-64">
           <p className="text-gray-500">Loading...</p>
@@ -43,16 +45,16 @@ export default function FaultTreeAnalysisPage() {
     );
   }
 
-  if (error || !risk) {
+  if (error || !riskGroup) {
     return (
       <Layout 
         title="FMEA Risk Analysis"
         activeTab="fault-tree-analysis"
         onTabChange={handleTabChange}
-        disabledTabs={['ai-failure-modes', 'report']}
+        disabledTabs={['ai-failure-modes']}
       >
         <div className="flex justify-center items-center h-64">
-          <p className="text-red-500">{error?.message || 'Risk not found'}</p>
+          <p className="text-red-500">{error?.message || 'Risk Group not found'}</p>
         </div>
       </Layout>
     );
@@ -66,8 +68,8 @@ export default function FaultTreeAnalysisPage() {
     propertyModal.open();
   };
 
-  const handlePropertySave = (formData: Partial<RiskData>) => {
-    updateRiskInfo(formData);
+  const handlePropertySave = (formData: Partial<RiskGroup>) => {
+    updateRiskGroupInfo(formData);
     propertyModal.close();
   };
 
@@ -76,18 +78,18 @@ export default function FaultTreeAnalysisPage() {
       title="FMEA Risk Analysis"
       activeTab="fault-tree-analysis"
       onTabChange={handleTabChange}
-      disabledTabs={['ai-failure-modes', 'report']}
+      disabledTabs={['ai-failure-modes']}
       toolbar={
         <Toolbar
-          riskName={risk.name}
+          riskName={riskGroup.name}
           onBackToList={handleBackToList}
           onEditSettings={handleEditSettings}
-          patientsPerYear={risk.patientsPerYear}
-          period={risk.period}
-          currency={risk.currency}
-          nextDueDate={risk.nextDueDate}
-          note={risk.note}
-          updated={risk.updated}
+          patientsPerYear={1000}
+          period={1}
+          currency={'$'}
+          nextDueDate={''}
+          note={riskGroup.description}
+          updated={riskGroup.updatedAt}
         />
       }
       modals={
@@ -95,7 +97,15 @@ export default function FaultTreeAnalysisPage() {
           isOpen={propertyModal.isOpen}
           onClose={propertyModal.close}
           onSave={handlePropertySave}
-          initialData={risk}
+          initialData={{
+            name: riskGroup.name,
+            description: riskGroup.description,
+            patientsPerYear: 1000,
+            period: 1,
+            currency: '$',
+            nextDueDate: '',
+            note: riskGroup.description
+          }}
           isImported={false}
           isNew={false}
         />

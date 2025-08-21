@@ -16,12 +16,12 @@ export default function RiskGroupDetailPage() {
     description: ''
   });
   
-  // API í›…ë“¤
-  const { data: riskGroupsData, isLoading, error } = useRiskGroups(1, 100); // ëª¨ë“  ê·¸ë£¹ ê°€ì ¸ì˜¤ê¸°
+  // API ÈÅµé
+  const { data: riskGroupsData, isLoading, error } = useRiskGroups(1, 100); // ¸ğµç ±×·ì °¡Á®¿À±â
   const updateRiskGroupMutation = useUpdateRiskGroup();
   const deleteRiskGroupMutation = useDeleteRiskGroup();
 
-  // í˜„ì¬ RiskGroup ì°¾ê¸°
+  // ÇöÀç RiskGroup Ã£±â
   const currentGroup = riskGroupsData?.data.find(group => group.id === parseInt(groupId || '0'));
 
   useEffect(() => {
@@ -44,24 +44,24 @@ export default function RiskGroupDetailPage() {
         name: formData.name,
         description: formData.description
       });
-      showToast('ë¦¬ìŠ¤í¬ ê·¸ë£¹ì´ ì„±ê³µì ìœ¼ë¡œ ìˆ˜ì •ë˜ì—ˆìŠµë‹ˆë‹¤.', 'success');
+      showToast('¸®½ºÅ© ±×·ìÀÌ ¼º°øÀûÀ¸·Î ¼öÁ¤µÇ¾ú½À´Ï´Ù.', 'success');
       setIsEditModalOpen(false);
     } catch (error) {
-      showToast('ë¦¬ìŠ¤í¬ ê·¸ë£¹ ìˆ˜ì •ì— ì‹¤íŒ¨í–ˆìŠµë‹ˆë‹¤.', 'error');
+      showToast('¸®½ºÅ© ±×·ì ¼öÁ¤¿¡ ½ÇÆĞÇß½À´Ï´Ù.', 'error');
     }
   };
 
   const handleDeleteRiskGroup = async () => {
     if (!currentGroup) return;
     
-    if (!confirm(`"${currentGroup.name}" ê·¸ë£¹ì„ ì‚­ì œí•˜ì‹œê² ìŠµë‹ˆê¹Œ?`)) return;
+    if (!confirm(`"${currentGroup.name}" ±×·ìÀ» »èÁ¦ÇÏ½Ã°Ú½À´Ï±î?`)) return;
     
     try {
       await deleteRiskGroupMutation.mutateAsync(currentGroup.id);
-      showToast('ë¦¬ìŠ¤í¬ ê·¸ë£¹ì´ ì„±ê³µì ìœ¼ë¡œ ì‚­ì œë˜ì—ˆìŠµë‹ˆë‹¤.', 'success');
+      showToast('¸®½ºÅ© ±×·ìÀÌ ¼º°øÀûÀ¸·Î »èÁ¦µÇ¾ú½À´Ï´Ù.', 'success');
       navigate('/riskGroup');
     } catch (error) {
-      showToast('ë¦¬ìŠ¤í¬ ê·¸ë£¹ ì‚­ì œì— ì‹¤íŒ¨í–ˆìŠµë‹ˆë‹¤.', 'error');
+      showToast('¸®½ºÅ© ±×·ì »èÁ¦¿¡ ½ÇÆĞÇß½À´Ï´Ù.', 'error');
     }
   };
 
@@ -71,9 +71,9 @@ export default function RiskGroupDetailPage() {
 
   const getStatusBadge = (status: string) => {
     const statusConfig = {
-      active: { color: 'bg-green-100 text-green-800', text: 'í™œì„±' },
-      inactive: { color: 'bg-gray-100 text-gray-800', text: 'ë¹„í™œì„±' },
-      archived: { color: 'bg-yellow-100 text-yellow-800', text: 'ë³´ê´€' }
+      active: { color: 'bg-green-100 text-green-800', text: 'È°¼º' },
+      inactive: { color: 'bg-gray-100 text-gray-800', text: 'ºñÈ°¼º' },
+      archived: { color: 'bg-yellow-100 text-yellow-800', text: 'º¸°ü' }
     };
     
     const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.inactive;
@@ -109,7 +109,7 @@ export default function RiskGroupDetailPage() {
     return (
       <Layout title="Risk Group Detail" activeTab="process-map">
         <div className="flex justify-center items-center h-64">
-          <p className="text-red-500">Risk Groupì„ ì°¾ì„ ìˆ˜ ì—†ìŠµë‹ˆë‹¤.</p>
+          <p className="text-red-500">Risk GroupÀ» Ã£À» ¼ö ¾ø½À´Ï´Ù.</p>
         </div>
       </Layout>
     );
@@ -118,7 +118,7 @@ export default function RiskGroupDetailPage() {
   return (
     <Layout title={`${currentGroup.name} - Risk Group Detail`} activeTab="process-map">
       <div className="p-6">
-        {/* í—¤ë” */}
+        {/* Çì´õ */}
         <div className="flex justify-between items-center mb-6">
           <div className="flex items-center space-x-4">
             <button
@@ -126,7 +126,7 @@ export default function RiskGroupDetailPage() {
               className="flex items-center text-gray-600 hover:text-gray-800"
             >
               <FiArrowLeft className="mr-2" />
-              Risk Groupsë¡œ ëŒì•„ê°€ê¸°
+              Risk Groups·Î µ¹¾Æ°¡±â
             </button>
           </div>
           <div className="flex space-x-3">
@@ -135,47 +135,47 @@ export default function RiskGroupDetailPage() {
               className="flex items-center px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors"
             >
               <FiEdit className="mr-2" />
-              ìˆ˜ì •
+              ¼öÁ¤
             </button>
             <button
               onClick={handleDeleteRiskGroup}
               className="flex items-center px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors"
             >
               <FiTrash2 className="mr-2" />
-              ì‚­ì œ
+              »èÁ¦
             </button>
           </div>
         </div>
 
-        {/* RiskGroup ì •ë³´ ì¹´ë“œ */}
+        {/* RiskGroup Á¤º¸ Ä«µå */}
         <div className="bg-white shadow-md rounded-lg p-6 mb-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <h2 className="text-2xl font-bold text-gray-900 mb-2">{currentGroup.name}</h2>
-              <p className="text-gray-600 mb-4">{currentGroup.description || 'ì„¤ëª…ì´ ì—†ìŠµë‹ˆë‹¤.'}</p>
+              <p className="text-gray-600 mb-4">{currentGroup.description || '¼³¸íÀÌ ¾ø½À´Ï´Ù.'}</p>
               <div className="flex items-center space-x-4">
                 {getStatusBadge(currentGroup.status)}
                 <span className="text-sm text-gray-500">
-                  ë¦¬ìŠ¤í¬ ìˆ˜: {currentGroup.riskCount}
+                  ¸®½ºÅ© ¼ö: {currentGroup.riskCount}
                 </span>
               </div>
             </div>
             <div className="space-y-2">
               <div className="flex justify-between">
-                <span className="text-sm text-gray-500">ìƒì„±ì¼:</span>
+                <span className="text-sm text-gray-500">»ı¼ºÀÏ:</span>
                 <span className="text-sm text-gray-900">{formatDate(currentGroup.createdAt)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm text-gray-500">ìˆ˜ì •ì¼:</span>
+                <span className="text-sm text-gray-500">¼öÁ¤ÀÏ:</span>
                 <span className="text-sm text-gray-900">{formatDate(currentGroup.updatedAt)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm text-gray-500">ìƒì„±ì:</span>
+                <span className="text-sm text-gray-500">»ı¼ºÀÚ:</span>
                 <span className="text-sm text-gray-900">{currentGroup.createdBy}</span>
               </div>
               {currentGroup.lastModifiedBy && (
                 <div className="flex justify-between">
-                  <span className="text-sm text-gray-500">ìµœì¢… ìˆ˜ì •ì:</span>
+                  <span className="text-sm text-gray-500">ÃÖÁ¾ ¼öÁ¤ÀÚ:</span>
                   <span className="text-sm text-gray-900">{currentGroup.lastModifiedBy}</span>
                 </div>
               )}
@@ -183,34 +183,34 @@ export default function RiskGroupDetailPage() {
           </div>
         </div>
 
-        {/* Risk ê´€ë¦¬ ì„¹ì…˜ */}
+        {/* Risk °ü¸® ¼½¼Ç */}
         <div className="bg-white shadow-md rounded-lg p-6">
           <div className="flex justify-between items-center mb-4">
-            <h3 className="text-lg font-semibold text-gray-900">Risk ê´€ë¦¬</h3>
+            <h3 className="text-lg font-semibold text-gray-900">Risk °ü¸®</h3>
             <button
               onClick={() => navigate(`/riskGroup/${currentGroup.id}/risks`)}
               className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
             >
               <FiPlus className="mr-2" />
-              Risk ì¶”ê°€
+              Risk Ãß°¡
             </button>
           </div>
           
           <div className="text-center py-8 text-gray-500">
-            <p>ì´ Risk Groupì— ì†í•œ Riskë“¤ì„ ê´€ë¦¬í•˜ë ¤ë©´ "Risk ì¶”ê°€" ë²„íŠ¼ì„ í´ë¦­í•˜ì„¸ìš”.</p>
-            <p className="text-sm mt-2">í˜„ì¬ {currentGroup.riskCount}ê°œì˜ Riskê°€ ìˆìŠµë‹ˆë‹¤.</p>
+            <p>ÀÌ Risk Group¿¡ ¼ÓÇÑ RiskµéÀ» °ü¸®ÇÏ·Á¸é "Risk Ãß°¡" ¹öÆ°À» Å¬¸¯ÇÏ¼¼¿ä.</p>
+            <p className="text-sm mt-2">ÇöÀç {currentGroup.riskCount}°³ÀÇ Risk°¡ ÀÖ½À´Ï´Ù.</p>
           </div>
         </div>
 
-        {/* ìˆ˜ì • ëª¨ë‹¬ */}
+        {/* ¼öÁ¤ ¸ğ´Ş */}
         {isEditModalOpen && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
             <div className="bg-white rounded-lg p-6 w-full max-w-md">
-              <h2 className="text-lg font-semibold mb-4">Risk Group ìˆ˜ì •</h2>
+              <h2 className="text-lg font-semibold mb-4">Risk Group ¼öÁ¤</h2>
               <form onSubmit={handleUpdateRiskGroup}>
                 <div className="mb-4">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    ê·¸ë£¹ëª… *
+                    ±×·ì¸í *
                   </label>
                   <input
                     type="text"
@@ -222,7 +222,7 @@ export default function RiskGroupDetailPage() {
                 </div>
                 <div className="mb-6">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    ì„¤ëª…
+                    ¼³¸í
                   </label>
                   <textarea
                     value={formData.description}
@@ -237,14 +237,14 @@ export default function RiskGroupDetailPage() {
                     onClick={() => setIsEditModalOpen(false)}
                     className="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
                   >
-                    ì·¨ì†Œ
+                    Ãë¼Ò
                   </button>
                   <button
                     type="submit"
                     disabled={updateRiskGroupMutation.isPending}
                     className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
                   >
-                    {updateRiskGroupMutation.isPending ? 'ìˆ˜ì • ì¤‘...' : 'ìˆ˜ì •'}
+                    {updateRiskGroupMutation.isPending ? '¼öÁ¤ Áß...' : '¼öÁ¤'}
                   </button>
                 </div>
               </form>

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { FiBarChart2, FiCheckCircle, FiFilter, FiXCircle } from 'react-icons/fi';
 import Button from '../../../shared/ui/Button';
-import type { FMEAItem, FlatItem, StepGroup } from '../../../entities/risk/model';
+import type { FMEAItem, FlatItem } from '../../../entities/flatItem';
 import type { TreeNodeData } from '../_types/types';
 
 // 내부적으로 사용할 ID가 추가된 FMEAItem 타입
@@ -28,7 +28,7 @@ interface FMEAInfoModalProps {
   onClose: () => void;
   data?: FMEAItemWithId;
   riskId?: number;
-  steps?: StepGroup[];
+  flatItems?: FlatItem[];
   onSubmit?: (data: FormData) => void;
   onUpdate?: (data: FormData) => void;
   getFlatItemsForRiskGroup?: (riskId: number) => FlatItem[];
@@ -42,7 +42,7 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
   onClose,
   data,
   riskId,
-  steps,
+  flatItems,
   onSubmit,
   onUpdate,
   getFlatItemsForRiskGroup,

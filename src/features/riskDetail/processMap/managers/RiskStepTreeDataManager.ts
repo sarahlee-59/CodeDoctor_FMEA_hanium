@@ -3,12 +3,16 @@ import {
   getFlatItemsFromStorage,
   saveFlatItemsToStorage,
   updateFlatItem
-} from '../../../../entities/risk/api';
-import type { FMEAItem, FlatItem, StepGroup } from '../../../../entities/risk/model';
+} from '../../../../entities/flatItem';
+import {
+  addLevelTag,
+  getLevelTagsByRiskGroup
+} from '../../../../entities/levelTag';
+import type { FMEAItem, FlatItem } from '../../../../entities/flatItem';
 import {
   generateStepId, 
   generateStepGroupId 
-} from '../../../../shared/utils/idGenerator';
+} from '../../../../shared/utils/flatItemIdGenerator';
 import type { 
   TreeNodeData, 
   ConversionResult, 
@@ -121,129 +125,7 @@ export class RiskStepTreeDataManager implements BaseManager {
     return result;
   }
 
-  /**
-   * StepGroup을 FlatItem으로 변환 (하위 호환성)
-   */
-  convertStepsToFlatItems(stepGroups: StepGroup[]): FlatItem[] {
-    console.log('🔄 convertStepsToFlatItems 시작:', { 
-      riskId: this.riskId, 
-      stepGroupsLength: stepGroups.length,
-      stepGroups: stepGroups 
-    });
-    
-    if (!this.riskId) {
-      console.log('❌ RiskId가 없어서 빈 배열 반환');
-      return [];
-    }
-    
-    const flatItems: FlatItem[] = [];
-    
-    // 번호가 있는 항목과 없는 항목 구분
-    const numberedGroups: Array<{ index: number; group: StepGroup }> = [];
-    const unnumberedGroups: Array<{ index: number; group: StepGroup }> = [];
-    
-    stepGroups.forEach((group, index) => {
-      console.log(`📋 StepGroup ${index}:`, group);
-      if (/^(\d+)\s*-?\s*/.test(group.majorProcesses)) {
-        numberedGroups.push({ index, group });
-        console.log(`✅ 번호가 있는 그룹: ${group.majorProcesses}`);
-      } else {
-        unnumberedGroups.push({ index, group });
-        console.log(`❌ 번호가 없는 그룹: ${group.majorProcesses}`);
-      }
-    });
-
-    stepGroups.forEach((group, groupIndex) => {
-      console.log(`🔄 StepGroup ${groupIndex} 처리 중:`, group);
-      
-      const { originalNumber, cleanName } = this.extractNumberFromName(
-        group.majorProcesses, 
-        groupIndex, 
-        numberedGroups, 
-        unnumberedGroups
-      );
-      
-      console.log(`📝 Major Process 정보:`, { originalNumber, cleanName });
-      
-      // Major Process 추가
-      const majorProcessItem: FlatItem = {
-        id: generateStepGroupId(),
-        riskId: this.riskId!,
-        name: cleanName,
-        level: 0, // 🎯 루트 레벨 (부모가 없음)
-        parentId: null,
-        isFolder: true,
-        order: originalNumber,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      };
-      console.log(`✅ Major Process FlatItem 생성:`, majorProcessItem);
-      flatItems.push(majorProcessItem);
-      
-      // Step별로 그룹화
-      const stepMap = new Map<string, FMEAItem[]>();
-      group.items.forEach(item => {
-        const stepKey = item.step || 'Unnamed Step';
-        if (!stepMap.has(stepKey)) {
-          stepMap.set(stepKey, []);
-        }
-        stepMap.get(stepKey)!.push(item);
-      });
-      
-      let stepOrderInMajorProcess = 0;
-      stepMap.forEach((stepItems, stepName) => {
-        // Step 추가
-        const stepItem: FlatItem = {
-          id: generateStepId(),
-          riskId: this.riskId!,
-          name: stepName,
-          level: 1, // 🎯 Major Process의 자식 (level 0 + 1)
-          parentId: majorProcessItem.id,
-          isFolder: true,
-          order: stepOrderInMajorProcess,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        };
-        flatItems.push(stepItem);
-        
-        // Failure Mode들 추가
-        stepItems.forEach((item, failureModeIndexInStep) => {
-          const failureItem: FlatItem = {
-            id: item.itemId || generateStepId(),
-            riskId: this.riskId!,
-            name: item.potentialFailureModes || `Failure Mode ${failureModeIndexInStep + 1}`,
-            level: 2, // 🎯 Step의 자식 (level 1 + 1)
-            parentId: stepItem.id,
-            isFolder: false,
-            order: failureModeIndexInStep,
-            fmeaData: {
-              potentialFailureModes: item.potentialFailureModes || '',
-              potentialCausesOfFailure: item.potentialCausesOfFailure || '',
-              potentialEffectsOfFailure: item.potentialEffectsOfFailure || '',
-              avgO: item.avgO || 0,
-              avgS: item.avgS || 0,
-              avgD: item.avgD || 0,
-              avgRPN: item.avgRPN || 0,
-              rankNumber: item.rankNumber || 0,
-              notes: item.notes || ''
-            },
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-          };
-          flatItems.push(failureItem);
-        });
-        
-        stepOrderInMajorProcess++;
-      });
-    });
-    
-    console.log('✅ convertStepsToFlatItems 완료:', {
-      totalFlatItems: flatItems.length,
-      flatItems: flatItems
-    });
-    
-    return flatItems;
-  }
+  // 🗑️ convertStepsToFlatItems 메서드 제거됨 - StepGroup은 더 이상 사용되지 않음
 
   /**
    * 데이터 로드
@@ -297,11 +179,17 @@ export class RiskStepTreeDataManager implements BaseManager {
     // 적절한 order 값 계산
     const newOrder = this.calculateNextOrder(parentId);
     
+    // 새 노드의 level 계산
+    const newLevel = parentId ? this.getNodeLevel(parentId) + 1 : 0;
+    
+    // 🎯 새로운 level이 감지되면 자동으로 LevelTag 생성
+    this.ensureLevelTagExists(newLevel);
+    
     const newNode: TreeNodeData = {
       id: tempId,
-      riskId: this.riskId!,
+      riskGroupId: this.riskId!, // 🎯 riskId를 riskGroupId로 사용
       name: name,
-      level: parentId ? this.getNodeLevel(parentId) + 1 : 0,
+      level: newLevel,
       
       parentId: parentId,
       isFolder,
@@ -345,10 +233,9 @@ export class RiskStepTreeDataManager implements BaseManager {
         console.log('💾 새 FlatItem 생성:', nodeId);
         const newFlatItem: FlatItem = {
           id: nodeId,
-          riskId: this.riskId || 0,
+          riskGroupId: this.riskId || 0, // 🎯 riskId를 riskGroupId로 사용
           name: updates.name || '',
           level: updates.level || 0,
-          levelTagId: updates.levelTagId || ((updates.level || 0) + 1), // 🎯 기본값으로 level + 1 사용
           parentId: updates.parentId || null,
           isFolder: updates.isFolder || false,
           order: updates.order || 0,
@@ -611,24 +498,7 @@ export class RiskStepTreeDataManager implements BaseManager {
     });
   }
 
-  private extractNumberFromName(
-    name: string, 
-    groupIndex: number, 
-    numberedGroups: Array<{ index: number; group: StepGroup }>, 
-    unnumberedGroups: Array<{ index: number; group: StepGroup }>
-  ): { originalNumber: number; cleanName: string } {
-    const numberMatch = name.match(/^(\d+)\s*-?\s*/);
-    if (numberMatch) {
-      const numberedIndex = numberedGroups.findIndex(item => item.index === groupIndex);
-      const originalNumber = numberedIndex;
-      const cleanName = name.replace(/^(\d+)\s*-?\s*/, '').trim();
-      return { originalNumber, cleanName };
-    }
-    
-    const unnumberedIndex = unnumberedGroups.findIndex(item => item.index === groupIndex);
-    const originalNumber = numberedGroups.length + unnumberedIndex;
-    return { originalNumber, cleanName: name };
-  }
+  // 🗑️ extractNumberFromName 메서드 제거됨 - StepGroup 변환에만 사용되었음
 
   private removeAutoGeneratedNumber(name: string): string {
     const autoNumberPattern = /^(\d+(?:\.\d+)*)\s*-\s*/;
@@ -637,11 +507,94 @@ export class RiskStepTreeDataManager implements BaseManager {
       : name;
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  private getNodeLevel(_nodeId: string): number {
-    // 실제 구현에서는 현재 트리 데이터에서 노드를 찾아 레벨 반환
-    // 여기서는 기본값 반환
-    return 0;
+  /**
+   * 노드의 실제 level을 반환
+   */
+  private getNodeLevel(nodeId: string): number {
+    try {
+      // FlatItem에서 해당 노드 찾기
+      const allItems = getFlatItemsFromStorage();
+      const node = allItems.find(item => item.id === nodeId);
+      
+      if (node) {
+        console.log(`🔍 getNodeLevel: ${nodeId} -> level ${node.level}`);
+        return node.level;
+      }
+      
+      // FlatItem에서 찾을 수 없는 경우, 현재 메모리에 있는 트리 데이터에서 찾기
+      // 이는 임시 노드가 아직 저장되지 않은 경우를 위한 fallback
+      console.log(`⚠️ getNodeLevel: ${nodeId}를 FlatItem에서 찾을 수 없음`);
+      return 0; // fallback
+    } catch (error) {
+      console.error('❌ getNodeLevel 오류:', error);
+      return 0; // fallback
+    }
+  }
+
+  /**
+   * 🎯 새로운 level이 감지되면 자동으로 LevelTag 생성
+   */
+  private ensureLevelTagExists(level: number): void {
+    try {
+      if (!this.riskId) {
+        console.log('⚠️ ensureLevelTagExists: riskId가 없음');
+        return;
+      }
+
+      // 현재 RiskGroup의 LevelTag들 가져오기
+      const existingLevelTags = getLevelTagsByRiskGroup(this.riskId);
+      
+      // 해당 level의 LevelTag가 이미 존재하는지 확인
+      const levelTagExists = existingLevelTags.some(tag => tag.level === level);
+      
+      if (!levelTagExists) {
+        console.log(`🎯 새로운 Level ${level} 감지! 자동으로 LevelTag 생성`);
+        
+        // 기본 LevelTag 생성
+        const newLevelTag = addLevelTag({
+          level: level,
+          name: `Level ${level}`, // 기본 이름
+          description: `자동 생성된 Level ${level} 태그`, // 기본 설명
+          color: this.getDefaultColorForLevel(level), // 기본 색상
+          riskGroupId: this.riskId,
+          isActive: true,
+          order: level
+        });
+        
+        console.log(`✅ LevelTag 자동 생성 완료:`, newLevelTag);
+        
+        // 데이터 변경 이벤트 발생
+        this.onDataChange?.({
+          operation: 'levelTagCreated',
+          nodeId: `level-${level}`,
+          newData: { levelTag: newLevelTag }
+        });
+      } else {
+        console.log(`ℹ️ Level ${level}의 LevelTag가 이미 존재함`);
+      }
+    } catch (error) {
+      console.error('❌ ensureLevelTagExists 오류:', error);
+    }
+  }
+
+  /**
+   * 🎯 Level에 따른 기본 색상 반환
+   */
+  private getDefaultColorForLevel(level: number): string {
+    const defaultColors = [
+      '#3B82F6', // Level 0: 파란색
+      '#10B981', // Level 1: 초록색
+      '#F59E0B', // Level 2: 주황색
+      '#8B5CF6', // Level 3: 보라색
+      '#EC4899', // Level 4: 분홍색
+      '#06B6D4', // Level 5: 청록색
+      '#84CC16', // Level 6: 연두색
+      '#F97316', // Level 7: 주황색
+      '#6366F1', // Level 8: 인디고색
+      '#14B8A6'  // Level 9: 청록색
+    ];
+    
+    return defaultColors[level % defaultColors.length];
   }
 
   /**
@@ -680,7 +633,7 @@ export class RiskStepTreeDataManager implements BaseManager {
     if (!this.riskId) return 0;
     
     // FlatItem에서 현재 데이터 로드
-          const flatItems = getFlatItemsForRiskGroup(this.riskId);
+    const flatItems = getFlatItemsForRiskGroup(this.riskId);
     
     if (parentId === null || parentId === 'root') {
       // Major Process (level 0) 추가 시

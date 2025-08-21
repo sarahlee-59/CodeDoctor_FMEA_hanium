@@ -1,3 +1,8 @@
+/**
+ * 🎯 FlatItem ID 생성기
+ * FlatItem의 Failure Mode ID (1_Ax7B, 2_Bn8C...)를 생성합니다.
+ */
+
 // Risk별 maxIndexNo를 localStorage에서 관리
 const STORAGE_KEY_PREFIX = 'fmea_maxIndexNo_risk_';
 
@@ -37,6 +42,9 @@ export function generateUCID(): string {
   for (let i = 0; i < 4; i++) {
     result += chars[Math.floor(Math.random() * 62)];
   }
+  
+  console.log('🔤 [ID GENERATOR] UCID 생성:', result);
+  
   return result;
 }
 
@@ -52,7 +60,17 @@ export function generateFailureModeId(riskId?: number): string {
   setCurrentMaxIndexNoToStorage(newIndexNo, riskId);
   
   const ucid = generateUCID();
-  return `${newIndexNo}_${ucid}`;
+  const result = `${newIndexNo}_${ucid}`;
+  
+  console.log('🆔 [ID GENERATOR] Failure Mode ID 생성:', {
+    riskId,
+    currentMaxIndexNo,
+    newIndexNo,
+    ucid,
+    result
+  });
+  
+  return result;
 }
 
 /**

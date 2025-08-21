@@ -1,4 +1,4 @@
-import type { TreeNodeData } from '../../../../entities/risk/model';
+import type { TreeNodeData } from '../../../../shared/types/tree';
 // BaseManager 인터페이스 정의
 interface BaseManager {
   // 기본 매니저 인터페이스
