@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useRiskDetail } from '../../../features/riskDetail/_model/useRiskDetail';
 import useModal from '../../../shared/hooks/useModal';
-import RiskStepsView from '../../../features/riskDetail/processMap/RiskStepsView';
-import RiskFlowChartView from '../../../features/riskDetail/processMap/RiskFlowChartView';
+import RiskStepsContainer from '../../../features/riskDetail/processMap/RiskStepsView/RiskStepsContainer';
+import RiskFlowChartView from '../../../features/riskDetail/processMap/RiskFlowChartView/RiskFlowChartView';
 import { useRiskDataFlow } from '../../../features/riskDetail/processMap/hooks/useRiskDataFlow';
 import PropertySettingModal from '../../../features/riskGroup/ui/PropertySettingModal';
 import LevelTagManagementModal from '../../../shared/ui/LevelTagManagementModal';
@@ -74,7 +74,7 @@ export default function ProcessMapPage() {
 
     const majorProcesses = flatItems.filter(item => item.level === 0 && item.isFolder);
     const allSteps = flatItems.filter(item => item.level > 0 && item.isFolder);
-    const failureModes = flatItems.filter(item => !item.isFolder && item.fmeaData).length;
+    const failureModes = flatItems.filter(item => item.level === 2 && !item.isFolder).length;
 
     const completionRate = majorProcesses.length > 0 
       ? Math.round((majorProcesses.length / Math.max(majorProcesses.length, 1)) * 100)
@@ -187,7 +187,7 @@ export default function ProcessMapPage() {
              <div className="flex gap-6 h-full">
                {/* Process Steps View - 40% */}
                <div className="w-2/5">
-                 <RiskStepsView 
+                 <RiskStepsContainer 
                    flatItems={flatItems || []} 
                    riskId={riskGroup.id}
                    onFlatItemUpdate={(updatedFlatItems) => updateRiskGroupInfo({ flatItems: updatedFlatItems })}

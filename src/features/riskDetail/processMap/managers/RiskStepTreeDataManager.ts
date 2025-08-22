@@ -22,7 +22,7 @@ import type {
   BaseManager,
   DropPosition,
   AutoNumberOptions
-} from '../../_types/types';
+} from '../_types/types';
 import { useRef } from 'react';
 
 export class RiskStepTreeDataManager implements BaseManager {

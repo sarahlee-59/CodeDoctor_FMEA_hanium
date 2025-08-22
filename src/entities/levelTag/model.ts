@@ -1,4 +1,4 @@
-// ? LevelTag °ü·Ã ÀÎÅÍÆäÀÌ½º ¹× Å¸ÀÔ Á¤ÀÇ
+// ? LevelTag ê´€ë ¨ ì¸í„°í˜ì´ìŠ¤ ë° íƒ€ì… ì •ì˜
 
 export interface LevelTag {
   id: number;
@@ -9,18 +9,18 @@ export interface LevelTag {
   icon: string;
   isActive: boolean;
   order: number;
-  riskGroupId: number; // ? Risk Group°ú ¿¬°á
+  riskGroupId: number; // ? Risk Groupê³¼ ì—°ê²°
   createdAt: string;
   updatedAt: string;
 }
 
-// ? ±âº» LevelTag µ¥ÀÌÅÍ (ÃÊ±â°ª)
+// ? ê¸°ë³¸ LevelTag ë°ì´í„° (ì´ˆê¸°ê°’)
 export const defaultLevelTags: Omit<LevelTag, 'riskGroupId'>[] = [
   {
     id: 1,
     level: 0,
     name: 'Major Process',
-    description: 'ÁÖ¿ä ÇÁ·Î¼¼½º ´Ü°è',
+    description: 'ì£¼ìš” í”„ë¡œì„¸ìŠ¤ ë‹¨ê³„',
     color: '#3B82F6',
     icon: '?',
     isActive: true,
@@ -32,7 +32,7 @@ export const defaultLevelTags: Omit<LevelTag, 'riskGroupId'>[] = [
     id: 2,
     level: 1,
     name: 'Step',
-    description: '¼¼ºÎ ´Ü°è',
+    description: 'ì„¸ë¶€ ë‹¨ê³„',
     color: '#10B981',
     icon: '??',
     isActive: true,
@@ -44,7 +44,7 @@ export const defaultLevelTags: Omit<LevelTag, 'riskGroupId'>[] = [
     id: 3,
     level: 2,
     name: 'Failure Mode',
-    description: '½ÇÆĞ ¸ğµå',
+    description: 'ì‹¤íŒ¨ ëª¨ë“œ',
     color: '#EF4444',
     icon: '??',
     isActive: true,

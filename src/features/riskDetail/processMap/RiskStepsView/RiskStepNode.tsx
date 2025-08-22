@@ -1,15 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { TreeNodeData } from '../../../shared/types/tree';
+import type { RiskStepNode } from '../../_types/types';
+import { getFMEAItemById } from '../../../../entities/fmeaData';
 
-export interface TreeNodeProps {
-  node: TreeNodeData;
+export interface RiskStepNodeProps {
+  node: RiskStepNode;
   level: number;
-  onNodeClick?: (node: TreeNodeData) => void;
+  onNodeClick?: (node: RiskStepNode) => void;
   onNodeEdit?: (nodeId: string, newName: string) => void;
   onNodeDelete?: (nodeId: string) => void;
   onNodeAdd?: (parentId: string, isFolder: boolean) => void;
   onNodeMove?: (draggedId: string, targetId: string, position: 'before' | 'after' | 'inside') => void;
-  onFmeaEdit?: (nodeId: string, fmeaData: NonNullable<TreeNodeData['fmeaData']>) => void;
+  onFmeaEdit?: (nodeId: string, fmeaData: any) => void;
   onFmeaEditStart?: (nodeId: string) => void;
   onFmeaEditCancel?: (nodeId: string) => void;
   selectedNodeId?: string | null;
@@ -25,7 +26,7 @@ export interface TreeNodeProps {
   onNavigateToNode?: (nodeId: string) => void; // 🎯 노드 이동 함수
 }
 
-const TreeNode: React.FC<TreeNodeProps> = ({
+const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
   node,
   level,
   onNodeClick,
@@ -48,7 +49,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
   isSearchMode = false,
   onNavigateToNode
 }) => {
-  const [editValue, setEditValue] = useState(editingValue || node.name);
+  const [editValue, setEditValue] = useState(editingValue || (node as any).name);
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [dragPosition, setDragPosition] = useState<'before' | 'after' | 'inside' | null>(null);
@@ -87,7 +88,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
     if (textRef.current) {
       setTextHeight(textRef.current.offsetHeight);
     }
-  }, [node.name]);
+  }, [(node as any).name]);
 
   // 🎯 컴포넌트 언마운트 시 타이머 정리
   useEffect(() => {
@@ -151,21 +152,21 @@ const TreeNode: React.FC<TreeNodeProps> = ({
 
   // 🎯 마우스 다운 이벤트 핸들러 (드래그 지연 시작)
   const handleMouseDown = () => {
-    console.log(`⬇️ 마우스 다운: ${node.name}`);
+    console.log(`⬇️ 마우스 다운: ${(node as any).name}`);
     const currentTime = Date.now();
     setMouseDownTime(currentTime);
     setIsDragEnabled(false);  
 
     // 0.4초 후 드래그 활성화
     dragTimeoutRef.current = setTimeout(() => {
-      console.log(`✅ 드래그 활성화: ${node.name}`);
+      console.log(`✅ 드래그 활성화: ${(node as any).name}`);
       setIsDragEnabled(true);
     }, 400);
   };
 
   // 🎯 마우스 업 이벤트 핸들러 (드래그 지연 취소)
   const handleMouseUp = () => {
-    console.log(`⬆️ 마우스 업: ${node.name}, isDragEnabled: ${isDragEnabled}`);
+    console.log(`⬆️ 마우스 업: ${(node as any).name}, isDragEnabled: ${isDragEnabled}`);
     setMouseDownTime(null);
     
     // 타이머가 아직 실행 중이면 취소
@@ -203,7 +204,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
     const y = e.clientY - rect.top;
     const height = rect.height;
     
-    if (node.isFolder) {
+    if ((node as any).isFolder) {
       // 폴더인 경우: before(상단 1/4), inside(중간 1/2), after(하단 1/4)
       if (y < height * 0.25) return 'before';
       if (y > height * 0.75) return 'after';
@@ -215,7 +216,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
   };
 
   const getIcon = () => {
-    if (node.isFolder) {
+    if ((node as any).isFolder) {
       return isExpanded ? (
         <svg width="16" height="16" viewBox="0 0 16 16" fill="#FDC400">
           <path d="M1 5.5A.5.5 0 0 1 1.5 5h13a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5v-7z"/>
@@ -264,19 +265,19 @@ const TreeNode: React.FC<TreeNodeProps> = ({
 ║                             노드 클릭 정보                                       ║
 ╚═══════════════════════════════════════════════════════════════════════════════╝`);
             
-            console.log(`📋 DB 상에 저장된 "${node.name}" 의 정보 :`, {
+            console.log(`📋 DB 상에 저장된 "${(node as any).name}" 의 정보 :`, {
               id: node.id,
-              name: node.name,
-              isFolder: node.isFolder,
-              level: node.level,
-              parentId: node.parentId,
-              order: node.order,
-              riskId: node.riskId,
-              createdAt: node.createdAt,
-              updatedAt: node.updatedAt
+              name: (node as any).name,
+              isFolder: (node as any).isFolder,
+              level: (node as any).level,
+              parentId: (node as any).parentId,
+              order: (node as any).order,
+              riskGroupId: (node as any).riskGroupId,
+              createdAt: (node as any).createdAt,
+              updatedAt: (node as any).updatedAt
             });
             
-            console.log(`🌳 "${node.name}" 객체의 UI상 정보 :`, node);
+            console.log(`🌳 "${(node as any).name}" 객체의 UI상 정보 :`, node);
             
             if (node.children && node.children.length > 0) {
               console.log('👥 자식 노드들:', node.children.map(child => ({
@@ -286,17 +287,19 @@ const TreeNode: React.FC<TreeNodeProps> = ({
               })));
             }
             
-            if (node.fmeaData) {
+            // FMEA 데이터가 있는지 확인하고 로그 출력
+            const fmeaData = getFMEAItemById(node.id);
+            if (fmeaData) {
               console.log('🔬 FMEA 데이터:', {
-                potentialFailureModes: node.fmeaData.potentialFailureModes,
-                potentialCausesOfFailure: node.fmeaData.potentialCausesOfFailure,
-                potentialEffectsOfFailure: node.fmeaData.potentialEffectsOfFailure,
-                avgO: node.fmeaData.avgO,
-                avgS: node.fmeaData.avgS,
-                avgD: node.fmeaData.avgD,
-                avgRPN: node.fmeaData.avgRPN,
-                rankNumber: node.fmeaData.rankNumber,
-                notes: node.fmeaData.notes
+                potentialFailureModes: fmeaData.potentialFailureModes,
+                potentialCausesOfFailure: fmeaData.potentialCausesOfFailure,
+                potentialEffectsOfFailure: fmeaData.potentialEffectsOfFailure,
+                avgO: fmeaData.avgO,
+                avgS: fmeaData.avgS,
+                avgD: fmeaData.avgD,
+                avgRPN: fmeaData.avgRPN,
+                rankNumber: fmeaData.rankNumber,
+                notes: fmeaData.notes
               });
             }
             
@@ -307,13 +310,13 @@ const TreeNode: React.FC<TreeNodeProps> = ({
             
             onNodeClick(node);
           }
-          if (node.isFolder && onToggleExpand) {
+          if ((node as any).isFolder && onToggleExpand) {
             onToggleExpand(node.id);
           }
 
         }}
         onDragStart={!isEditing ? (e) => {
-          console.log(`🖱️ 드래그 시작 시도: ${node.name}, isDragEnabled: ${isDragEnabled}`);
+          console.log(`🖱️ 드래그 시작 시도: ${(node as any).name}, isDragEnabled: ${isDragEnabled}`);
           
           // 🎯 드래그가 활성화되지 않은 경우 드래그 시작 방지
           if (!isDragEnabled) {
@@ -364,7 +367,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
         } : undefined} // 🎯 편집 모드일 때는 드롭 비활성화
       >
         {/* 확장/축소 버튼 */}
-        {node.isFolder && (
+        {(node as any).isFolder && (
           <button
                                   className="w-4 h-4 flex items-center justify-center text-slate-400 hover:text-slate-200 mr-1 flex-shrink-0"
             onClick={(e) => {
@@ -385,7 +388,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
             )}
           </button>
         )}
-        {!node.isFolder && <div className="w-5 flex-shrink-0" />}
+        {!(node as any).isFolder && <div className="w-5 flex-shrink-0" />}
 
         {/* 아이콘 */}
         <div className="mr-2 flex items-center flex-shrink-0">{getIcon()}</div>
@@ -456,7 +459,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
               onClick={(e) => e.stopPropagation()} // 🎯 input 클릭 시 부모 이벤트 차단
               onMouseDown={(e) => e.stopPropagation()} // 🎯 input 마우스 다운 시 부모 이벤트 차단
               onMouseUp={(e) => e.stopPropagation()} // 🎯 input 마우스 업 시 부모 이벤트 차단
-              placeholder={node.isFolder ? "Enter Process name..." : "Enter Failure Mode name..."}
+              placeholder={(node as any).isFolder ? "Enter Process name..." : "Enter Failure Mode name..."}
               className={`flex-1 px-2 py-1 text-sm border rounded focus:outline-none focus:ring-2 ${
                 isPopupOpen 
                   ? 'border-gray-300 bg-gray-100 cursor-not-allowed opacity-50' 
@@ -480,12 +483,12 @@ const TreeNode: React.FC<TreeNodeProps> = ({
               >
                 {(() => {
                   // 하이픈을 기준으로 문자열 분리 (더 확실한 방법)
-                  const hyphenIndex = node.name.indexOf(' - ');
+                  const hyphenIndex = (node as any).name.indexOf(' - ');
                   
                   if (hyphenIndex > 0) {
                     // 하이픈 앞의 모든 텍스트를 인덱스로 처리 (공백 문자 제거)
-                    const indexPart = node.name.substring(0, hyphenIndex).trim();
-                    const titlePart = node.name.substring(hyphenIndex + 3).trim(); // ' - ' 이후 부분
+                    const indexPart = (node as any).name.substring(0, hyphenIndex).trim();
+                    const titlePart = (node as any).name.substring(hyphenIndex + 3).trim(); // ' - ' 이후 부분
                     
                     return (
                       <>
@@ -497,7 +500,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
                   }
                   
                                      // 하이픈이 없는 경우 원래 텍스트 그대로 표시 (하이라이트 적용)
-                   return <span className="text-slate-100">{highlightSearchTerm(node.name, searchTerm)}</span>;
+                   return <span className="text-slate-100">{highlightSearchTerm((node as any).name, searchTerm)}</span>;
                 })()}
               </span>
             </div>
@@ -515,19 +518,19 @@ const TreeNode: React.FC<TreeNodeProps> = ({
 ║                           노드 상세 정보 (i 버튼)                               ║
 ╚═══════════════════════════════════════════════════════════════════════════════╝`);
                     
-                    console.log(`📋 "${node.name}" 노드의 상세 정보:`, {
+                    console.log(`📋 "${(node as any).name}" 노드의 상세 정보:`, {
                       id: node.id,
-                      name: node.name,
-                      isFolder: node.isFolder,
-                      level: node.level,
-                      parentId: node.parentId,
-                      order: node.order,
-                      riskGroupId: node.riskGroupId,
-                      createdAt: node.createdAt,
-                      updatedAt: node.updatedAt
+                      name: (node as any).name,
+                      isFolder: (node as any).isFolder,
+                      level: (node as any).level,
+                      parentId: (node as any).parentId,
+                      order: (node as any).order,
+                      riskGroupId: (node as any).riskGroupId,
+                      createdAt: (node as any).createdAt,
+                      updatedAt: (node as any).updatedAt
                     });
                     
-                    console.log(`🌳 "${node.name}" 노드의 전체 객체:`, node);
+                    console.log(`🌳 "${(node as any).name}" 노드의 전체 객체:`, node);
                     
                     if (node.children && node.children.length > 0) {
                       console.log('👥 자식 노드들:', node.children.map(child => ({
@@ -539,19 +542,21 @@ const TreeNode: React.FC<TreeNodeProps> = ({
                       })));
                     }
                     
-                    if (node.fmeaData) {
-                      console.log('🔬 FMEA 데이터:', {
-                        potentialFailureModes: node.fmeaData.potentialFailureModes,
-                        potentialCausesOfFailure: node.fmeaData.potentialCausesOfFailure,
-                        potentialEffectsOfFailure: node.fmeaData.potentialEffectsOfFailure,
-                        avgO: node.fmeaData.avgO,
-                        avgS: node.fmeaData.avgS,
-                        avgD: node.fmeaData.avgD,
-                        avgRPN: node.fmeaData.avgRPN,
-                        rankNumber: node.fmeaData.rankNumber,
-                        notes: node.fmeaData.notes
-                      });
-                    }
+                                // FMEA 데이터가 있는지 확인하고 로그 출력
+            const fmeaData = getFMEAItemById(node.id);
+            if (fmeaData) {
+              console.log('🔬 FMEA 데이터:', {
+                potentialFailureModes: fmeaData.potentialFailureModes,
+                potentialCausesOfFailure: fmeaData.potentialFailureModes,
+                potentialEffectsOfFailure: fmeaData.potentialEffectsOfFailure,
+                avgO: fmeaData.avgO,
+                avgS: fmeaData.avgS,
+                avgD: fmeaData.avgD,
+                avgRPN: fmeaData.avgRPN,
+                rankNumber: fmeaData.rankNumber,
+                notes: fmeaData.notes
+              });
+            }
                     
                     // 🎯 부모 노드 정보도 출력
                     if (node.parentId) {
@@ -569,7 +574,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
                 </button>
 
                 {/* 🎯 일반 모드: 기존 추가/삭제 버튼들 */}
-                {node.isFolder && (
+                {(node as any).isFolder && (
                   <div className="relative">
                     <button
                       className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-slate-200 hover:bg-slate-600 rounded"
@@ -626,10 +631,10 @@ const TreeNode: React.FC<TreeNodeProps> = ({
       </div>
 
       {/* 자식 노드들 */}
-      {node.isFolder && isExpanded && node.children && (
+      {(node as any).isFolder && isExpanded && node.children && (
         <div>
           {node.children.map((child) => (
-            <TreeNode
+            <RiskStepNodeComponent
               key={child.id}
               node={child}
               level={level + 1}
@@ -660,4 +665,4 @@ const TreeNode: React.FC<TreeNodeProps> = ({
   );
 };
 
-export default TreeNode;
+export default RiskStepNodeComponent;

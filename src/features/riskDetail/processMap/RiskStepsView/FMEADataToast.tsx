@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import ToastContainer from '../../../shared/ui/ToastContainer';
-import type { TreeViewToastManager } from '../fmeaTable/managers/TreeViewToastManager';
+import ToastContainer from '../../../../shared/ui/ToastContainer';
+import type { TreeViewToastManager } from '../../fmeaTable/managers/TreeViewToastManager';
 
-interface TreeToastsProps {
+interface FMEADataToastProps {
   toastManager: TreeViewToastManager;
 }
 
-const TreeToasts: React.FC<TreeToastsProps> = ({ toastManager }) => {
+const FMEADataToast: React.FC<FMEADataToastProps> = ({ toastManager }) => {
   const [, forceUpdate] = useState({});
   const triggerRerender = () => forceUpdate({});
 
@@ -124,4 +124,4 @@ const TreeToasts: React.FC<TreeToastsProps> = ({ toastManager }) => {
   );
 };
 
-export default TreeToasts;
+export default FMEADataToast;

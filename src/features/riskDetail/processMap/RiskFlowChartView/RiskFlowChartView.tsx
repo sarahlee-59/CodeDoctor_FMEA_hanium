@@ -24,7 +24,7 @@ import ReactFlow, {
   type Node
 } from 'reactflow';
 import 'reactflow/dist/style.css';
-import type { FlatItem } from '../../../entities/flatItem';
+import type { FlatItem } from '../../../../entities/flatItem';
 
 // 🎯 타입 정의
 interface SelectedItem {

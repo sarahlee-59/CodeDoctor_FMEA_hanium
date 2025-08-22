@@ -1,4 +1,4 @@
-// ? RiskGroup °ü·Ã ÀÎÅÍÆäÀÌ½º ¹× Å¸ÀÔ Á¤ÀÇ
+// ? RiskGroup ê´€ë ¨ ì¸í„°í˜ì´ìŠ¤ ë° íƒ€ì… ì •ì˜
 
 export interface RiskGroup {
   id: number;
@@ -7,7 +7,7 @@ export interface RiskGroup {
   riskCount: number;
   status: 'active' | 'inactive' | 'archived';
   
-  // ? ºñÁî´Ï½º ÇÊµåµé (RiskData¿¡¼­ ÀÌÀü)
+  // ? ë¹„ì¦ˆë‹ˆìŠ¤ í•„ë“œë“¤ (RiskDataì—ì„œ ì´ì „)
   patientsPerYear: number;
   period: number;
   currency: string;
@@ -16,7 +16,7 @@ export interface RiskGroup {
   note: string;
   version: number;
   
-  // ? ¸ŞÅ¸µ¥ÀÌÅÍ
+  // ? ë©”íƒ€ë°ì´í„°
   createdAt: string;
   updatedAt: string;
   createdBy: string;

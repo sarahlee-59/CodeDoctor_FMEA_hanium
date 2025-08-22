@@ -2,10 +2,10 @@ import { getCurrentTimestamp } from '../../shared/utils/formatDate';
 import type { LevelTag } from './model';
 import { defaultLevelTags } from './model';
 
-// ? ·¹º§ ÅÂ±× ÀúÀå¼Ò Å°
+// ? ë ˆë²¨ íƒœê·¸ ì €ì¥ì†Œ í‚¤
 const LEVEL_TAGS_STORAGE_KEY = 'level_tags';
 
-// ? ·¹º§ ÅÂ±× °ü¸® ÇÔ¼öµé
+// ? ë ˆë²¨ íƒœê·¸ ê´€ë¦¬ í•¨ìˆ˜ë“¤
 export function getLevelTagsFromStorage(): LevelTag[] {
   try {
     const stored = localStorage.getItem(LEVEL_TAGS_STORAGE_KEY);
@@ -38,7 +38,7 @@ export function getLevelTagByLevel(level: number, riskGroupId?: number): LevelTa
   );
 }
 
-// ? Risk Groupº° LevelTag °¡Á®¿À±â
+// ? Risk Groupë³„ LevelTag ê°€ì ¸ì˜¤ê¸°
 export function getLevelTagsByRiskGroup(riskGroupId: number): LevelTag[] {
   const levelTags = getLevelTagsFromStorage();
   return levelTags.filter(tag => tag.riskGroupId === riskGroupId);
@@ -122,33 +122,33 @@ export function reorderLevelTags(newOrder: number[]): boolean {
   }
 }
 
-// ? Risk Group¿¡ ±âº» LevelTag ÀÚµ¿ ÇÒ´ç
+// ? Risk Groupì— ê¸°ë³¸ LevelTag ìë™ í• ë‹¹
 export function assignDefaultLevelTagsToRiskGroup(riskGroupId: number): void {
   try {
     const existingLevelTags = getLevelTagsFromStorage();
     
-    // ÇØ´ç Risk Group¿¡ ´ëÇÑ LevelTag°¡ ÀÌ¹Ì ÀÖ´ÂÁö È®ÀÎ
+    // í•´ë‹¹ Risk Groupì— ëŒ€í•œ LevelTagê°€ ì´ë¯¸ ìˆëŠ”ì§€ í™•ì¸
     const hasExistingTags = existingLevelTags.some(tag => 
       tag.riskGroupId === riskGroupId
     );
     
-    // ¾øÀ¸¸é ±âº» LevelTag ÇÒ´ç
+    // ì—†ìœ¼ë©´ ê¸°ë³¸ LevelTag í• ë‹¹
     if (!hasExistingTags) {
       const newLevelTags = defaultLevelTags.map(tag => ({
         ...tag,
-        id: Date.now() + Math.random(), // °íÀ¯ ID »ı¼º
-        riskGroupId: riskGroupId, // ? Risk Group°ú ¿¬°á
+        id: Date.now() + Math.random(), // ê³ ìœ  ID ìƒì„±
+        riskGroupId: riskGroupId, // ? Risk Groupê³¼ ì—°ê²°
         createdAt: getCurrentTimestamp(),
         updatedAt: getCurrentTimestamp()
       }));
       
-      // ±âÁ¸ LevelTag¿¡ »õ·Î »ı¼ºµÈ °Íµé Ãß°¡
+      // ê¸°ì¡´ LevelTagì— ìƒˆë¡œ ìƒì„±ëœ ê²ƒë“¤ ì¶”ê°€
       const updatedLevelTags = [...existingLevelTags, ...newLevelTags];
       saveLevelTagsToStorage(updatedLevelTags);
       
-      console.log(`? Risk Group ${riskGroupId}¿¡ ±âº» LevelTag ÀÚµ¿ ÇÒ´ç ¿Ï·á`);
+      console.log(`? Risk Group ${riskGroupId}ì— ê¸°ë³¸ LevelTag ìë™ í• ë‹¹ ì™„ë£Œ`);
     }
   } catch (levelTagError) {
-    console.warn('LevelTag ÀÚµ¿ ÇÒ´ç ½ÇÆĞ:', levelTagError);
+    console.warn('LevelTag ìë™ í• ë‹¹ ì‹¤íŒ¨:', levelTagError);
   }
 }

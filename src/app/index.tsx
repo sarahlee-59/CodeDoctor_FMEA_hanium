@@ -2,7 +2,7 @@
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import LoginPage from '../pages/auth/LoginPage';
 import RiskGroupListPage from '../pages/riskGroup/RiskGroupListPage';
-import RiskGroupDetailPage from '../pages/riskGroup/RiskGroupDetailPage';
+
 import ProcessMapPage from '../pages/riskDetail/processMap/ProcessMapPage';
 import FMEATablePage from '../pages/riskDetail/fmeaTable/FMEATablePage';
 import FaultTreeAnalysisPage from '../pages/riskDetail/faultTreeAnalysis/FaultTreeAnalysisPage';
@@ -26,7 +26,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<LoginPage />} />
         <Route path="/riskGroup" element={<RiskGroupListPage />} />
-        <Route path="/riskGroup/:groupId" element={<RiskGroupDetailPage />} />
+
         <Route path="/riskGroup/:riskId/process_map" element={<ProcessMapPage />} />
         <Route path="/riskGroup/:riskId/fmea_table" element={<FMEATablePage />} />
         <Route path="/riskGroup/:riskId/fault_tree" element={<FaultTreeAnalysisPage />} />

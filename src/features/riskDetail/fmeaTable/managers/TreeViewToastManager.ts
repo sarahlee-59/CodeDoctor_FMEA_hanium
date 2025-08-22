@@ -1,6 +1,7 @@
 import { ToastManager } from '../../../../shared/managers/ToastManager';
 import { TOAST_MESSAGES, type ToastType } from '../../../../shared/utils/toastMessages';
 import type { BaseManager } from '../../_types/types';
+import type { FMEAItem } from '../../../../entities/fmeaData';
 import { useRef } from 'react';
 
 // 기존 인터페이스 유지 (호환성)
@@ -11,20 +12,14 @@ export interface ToastState {
   isClosing: boolean;
 }
 
-export interface FMEAData {
-  potentialFailureModes: string;
-  potentialCausesOfFailure: string;
-  potentialEffectsOfFailure: string;
-  avgO: number;
-  avgS: number;
-  avgD: number;
-  avgRPN: number;
-  rankNumber: number;
-  notes: string;
-}
+// Toast용 FMEA 데이터 타입 (FMEAItem에서 필요한 부분만 추출)
+export type FMEAToastData = Pick<FMEAItem, 
+  'potentialFailureModes' | 'potentialCausesOfFailure' | 'potentialEffectsOfFailure' | 
+  'avgO' | 'avgS' | 'avgD' | 'avgRPN' | 'rankNumber' | 'notes'
+>;
 
 export interface FMEAToastState {
-  data: FMEAData | null;
+  data: FMEAToastData | null;
   nodeName: string;
   nodeId: string;
   show: boolean;
@@ -85,7 +80,7 @@ export class TreeViewToastManager implements BaseManager {
   /**
    * FMEA 토스트 표시
    */
-  showFMEAToast(fmeaData: FMEAData, nodeName: string, nodeId: string): void {
+  showFMEAToast(fmeaData: FMEAToastData, nodeName: string, nodeId: string): void {
     console.log('📋 FMEA 토스트 표시:', { nodeName, nodeId });
     
     this.fmeaToastState = {

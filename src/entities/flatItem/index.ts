@@ -1,6 +1,6 @@
-// ? FlatItem ¸ğµâ ¿ÜºÎ ³ëÃâ ÀÎÅÍÆäÀÌ½º
+// ? FlatItem ëª¨ë“ˆ ì™¸ë¶€ ë…¸ì¶œ ì¸í„°í˜ì´ìŠ¤
 
-export type { FlatItem, FMEAData } from './model';
+export type { FlatItem } from './model';
 
 export {
   getFlatItemsFromStorage,

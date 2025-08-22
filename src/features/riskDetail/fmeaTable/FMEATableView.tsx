@@ -1,155 +1,51 @@
 import React, { useMemo, useState } from 'react';
 import { FiAlertTriangle, FiBarChart2, FiCheckCircle, FiEdit2, FiEye, FiFilter, FiInfo, FiPlus, FiTrash2, FiUpload, FiXCircle } from 'react-icons/fi';
+import type { FlatItem } from '../../../entities/flatItem';
 import {
-  addFlatItem,
-  deleteFlatItem,
-  getFlatItemsForRiskGroup,
-  updateFlatItem
-} from '../../../entities/flatItem';
-import type { FlatItem, FMEAItem } from '../../../entities/flatItem';
+  addFMEAItem,
+  deleteFMEAItem,
+  getFMEATableItems,
+  updateFMEAItem,
+  recalculateAllRanks,
+  getMajorProcessName,
+  getStepName
+} from '../../../entities/fmeaData';
+import type { FMEATableItem, FMEAItem } from '../../../entities/fmeaData';
 import Button from '../../../shared/ui/Button';
 import Dropdown from '../../../shared/ui/Dropdown';
 import Popup from '../../../shared/ui/Popup';
 import FMEAInfoModal from './FMEAInfoModal';
 import type { TreeNodeData } from '../_types/types';
 
-interface FormData {
-  stepNumber: string;
-  selectedParentId: string | null;
-  selectedParentPath: string;
-  potentialFailureModes: string;
-  potentialCausesOfFailure: string;
-  potentialEffectsOfFailure: string;
-  avgO: number;
-  avgS: number;
-  avgD: number;
-  notes: string;
-}
-
 interface FMEATableViewProps {
-  failureModes: FMEAItem[];
-  onUpdate: (updatedModes: FMEAItem[]) => void;
-  riskId?: number;
+  riskGroupId?: number;
   flatItems?: FlatItem[];
 }
 
-// ³»ºÎÀûÀ¸·Î »ç¿ëÇÒ ID°¡ Ãß°¡µÈ FMEAItem Å¸ÀÔ
-interface FMEAItemWithId extends FMEAItem {
-  _id: string;
-}
-
-const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, riskId, flatItems }) => {
+const FMEATableView: React.FC<FMEATableViewProps> = ({ riskGroupId, flatItems = [] }) => {
   
-  // °íÀ¯ ID¸¦ »ı¼ºÇÏ´Â ÇÔ¼ö (±âÁ¸ ¹æ½Ä - ³»ºÎ UI¿ë)
-  const generateUniqueId = () => `fm-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
-  
-  // FlatItem¿¡¼­ Failure Modeµé¸¸ ÇÊÅÍ¸µÇÏ¿© FMEAItemÀ¸·Î º¯È¯
-  const convertFlatItemsToFMEAItems = (): FMEAItem[] => {
-    if (!riskId) return [];
-    
-    const flatItems = getFlatItemsForRiskGroup(riskId);
-    console.log('? FMEATableView - FlatItems for riskId:', riskId, flatItems);
-    
-    // FlatItem¿¡¼­ Æú´õ°¡ ¾Æ´Ñ ¸ğµç Ç×¸ñµéÀ» °¡Á®¿À±â (fmeaData°¡ ¾ø¾îµµ Æ÷ÇÔ)
-    const failureModeItems = flatItems.filter(item => !item.isFolder);
-    console.log('? FMEATableView - Failure mode items:', failureModeItems);
-    
-    // ¸¸¾à FlatItem¿¡ µ¥ÀÌÅÍ°¡ ¾ø´Ù¸é, flatItems µ¥ÀÌÅÍ¸¦ »ç¿ëÇÏ¿© ±âº» FMEA Ç×¸ñ »ı¼º
-    if (failureModeItems.length === 0 && flatItems && flatItems.length > 0) {
-      console.log('? FMEATableView - No FlatItem data, using flatItems data:', flatItems);
-      return flatItems.filter(item => !item.isFolder).map((item, index) => ({
-        itemId: item.id,
-        stepNumber: item.stepOrder?.toString() || '0',
-        majorProcesses: findMajorProcessName(item, flatItems),
-        step: findStepName(item, flatItems),
-        substep: '',
-        potentialFailureModes: item.fmeaData?.potentialFailureModes || '',
-        potentialCausesOfFailure: item.fmeaData?.potentialCausesOfFailure || '',
-        potentialEffectsOfFailure: item.fmeaData?.potentialEffectsOfFailure || '',
-        avgO: item.fmeaData?.avgO || 1,
-        avgS: item.fmeaData?.avgS || 1,
-        avgD: item.fmeaData?.avgD || 1,
-        avgRPN: item.fmeaData?.avgRPN || 1,
-        rankNumber: item.fmeaData?.rankNumber || 0,
-        notes: item.fmeaData?.notes || '',
-        stepOrder: item.stepOrder || (index + 1)
-      }));
-    }
-    
-    return failureModeItems.map(item => ({
-      itemId: item.id,
-      stepNumber: item.stepOrder?.toString() || '0',
-      majorProcesses: findMajorProcessName(item, flatItems),
-      step: findStepName(item, flatItems),
-      substep: '',
-      potentialFailureModes: item.fmeaData?.potentialFailureModes || '',
-      potentialCausesOfFailure: item.fmeaData?.potentialCausesOfFailure || '',
-      potentialEffectsOfFailure: item.fmeaData?.potentialEffectsOfFailure || '',
-      avgO: item.fmeaData?.avgO || 1,
-      avgS: item.fmeaData?.avgS || 1,
-      avgD: item.fmeaData?.avgD || 1,
-      avgRPN: item.fmeaData?.avgRPN || 1,
-      rankNumber: item.fmeaData?.rankNumber || 0,
-      notes: item.fmeaData?.notes || '',
-      stepOrder: item.stepOrder || 0 // Ensure stepOrder is passed to FMEAItem
-    }));
-  };
-
-  // Major Process ÀÌ¸§ Ã£±â (level 0)
-  const findMajorProcessName = (item: FlatItem, allItems: FlatItem[]): string => {
-    if (item.level === 0) return item.name;
-    
-    let current = item;
-    while (current.parentId && current.level > 0) {
-      const parent = allItems.find(p => p.id === current.parentId);
-      if (!parent) break;
-      current = parent;
-    }
-    return current.name;
-  };
-
-  // Step ÀÌ¸§ Ã£±â (level 1)
-  const findStepName = (item: FlatItem, allItems: FlatItem[]): string => {
-    if (item.level === 1) return item.name;
-    
-    let current = item;
-    while (current.parentId && current.level > 1) {
-      const parent = allItems.find(p => p.id === current.parentId);
-      if (!parent) break;
-      current = parent;
-    }
-    return current.name;
-  };
-
-  // ¸ğµç Failure Mode¿¡ °íÀ¯ ID ºÎ¿©
-  const allFailureModes = useMemo(() => {
-    const result = convertFlatItemsToFMEAItems().map(item => ({
-      ...item,
-      _id: (item as FMEAItemWithId)._id || item.itemId || generateUniqueId()
-    })) as FMEAItemWithId[];
-    
-    console.log('? FMEATableView - failureModesWithIds:', result.length, result);
-    return result;
-  }, [failureModes]);
+  // FMEA í…Œì´ë¸” ë°ì´í„° ê°€ì ¸ì˜¤ê¸°
+  const fmeaTableItems = useMemo(() => {
+    if (!riskGroupId || !flatItems.length) return [];
+    return getFMEATableItems(riskGroupId, flatItems);
+  }, [riskGroupId, flatItems]);
 
   const [modalConfig, setModalConfig] = useState<{
     isOpen: boolean;
     mode: 'add' | 'edit' | 'view';
-    data?: FMEAItemWithId;
+    data?: FMEATableItem;
   }>({
     isOpen: false,
     mode: 'add'
   });
   
-  const [sortOrder, setSortOrder] = useState<'step-number' | 'rank-number' | 'major-process' | 'created-newest' | 'created-oldest'>('step-number');
+  const [sortOrder, setSortOrder] = useState<'major-process' | 'created-newest' | 'created-oldest'>('major-process');
 
-  // Á¤·Ä ¿É¼Ç Á¤ÀÇ
+  // ì •ë ¬ ì˜µì…˜ ì •ì˜
   const sortOptions = [
-    { value: 'step-number', label: 'Step Number' },
-    { value: 'rank-number', label: 'Rank Number' },
     { value: 'major-process', label: 'Major Process Groups' },
-    { value: 'created-newest', label: 'ÃÖ±Ù »ı¼º¼ø' },
-    { value: 'created-oldest', label: '¿À·¡µÈ »ı¼º¼ø' }
+    { value: 'created-newest', label: 'ìµœê·¼ ìƒì„±ìˆœ' },
+    { value: 'created-oldest', label: 'ì˜¤ë˜ëœ ìƒì„±ìˆœ' }
   ];
 
   const [showTreeSelector, setShowTreeSelector] = useState(false);
@@ -157,28 +53,26 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<{ id: string; name: string } | null>(null);
 
-  // Æ®¸® ±¸Á¶¸¦ TreeNodeData·Î º¯È¯
+  // íŠ¸ë¦¬ êµ¬ì¡°ë¥¼ TreeNodeDataë¡œ ë³€í™˜
   const getTreeStructure = (): TreeNodeData[] => {
-    if (!riskId) return [];
+    if (!flatItems.length) return [];
     
-    const flatItems = getFlatItemsForRiskGroup(riskId);
-    
-    // FlatItemÀ» TreeNodeData·Î º¯È¯ÇÏ´Â ÇÔ¼ö (RiskStepsView¿¡¼­ °¡Á®¿È)
+    // FlatItemì„ TreeNodeDataë¡œ ë³€í™˜í•˜ëŠ” í•¨ìˆ˜
     const convertFlatItemsToTreeData = (flatItems: FlatItem[]): TreeNodeData[] => {
       const itemMap = new Map<string, TreeNodeData>();
       
-      // ¸ğµç ¾ÆÀÌÅÛÀ» Map¿¡ Ãß°¡
+      // ëª¨ë“  ì•„ì´í…œì„ Mapì— ì¶”ê°€
       flatItems.forEach(item => {
         itemMap.set(item.id, {
           ...item,
           children: [],
-          isOpen: true, // Æ®¸® ¼±ÅÃ±â¿¡¼­´Â ¸ğµç ³ëµå ¿­±â
+          isOpen: true,
           isSelected: false,
           isEditing: false
         });
       });
       
-      // ºÎ¸ğ-ÀÚ½Ä °ü°è ±¸¼º
+      // ë¶€ëª¨-ìì‹ ê´€ê³„ êµ¬ì„±
       const rootItems: TreeNodeData[] = [];
       flatItems.forEach(item => {
         const treeNode = itemMap.get(item.id)!;
@@ -194,7 +88,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
         }
       });
       
-      // °¢ ·¹º§¿¡¼­ order ¼øÀ¸·Î Á¤·Ä
+      // ê° ë ˆë²¨ì—ì„œ order ìˆœìœ¼ë¡œ ì •ë ¬
       const sortByOrder = (items: TreeNodeData[]) => {
         items.sort((a, b) => a.order - b.order);
         items.forEach(item => {
@@ -211,16 +105,14 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
     return convertFlatItemsToTreeData(flatItems);
   };
 
-  // ¼±ÅÃµÈ ³ëµåÀÇ ÀüÃ¼ °æ·Î »ı¼º
+  // ì„ íƒëœ ë…¸ë“œì˜ ì „ì²´ ê²½ë¡œ ìƒì„±
   const getNodePath = (nodeId: string | null): string => {
-    if (!nodeId || !riskId) return '·çÆ®';
+    if (!nodeId || !flatItems.length) return 'ë£¨íŠ¸';
     
-    const flatItems = getFlatItemsForRiskGroup(riskId);
     const buildPath = (itemId: string): string[] => {
       const item = flatItems.find(i => i.id === itemId);
       if (!item) return [];
       
-      // ¹øÈ£¸¦ Æ÷ÇÔÇÑ ÀüÃ¼ ÀÌ¸§ »ç¿ë (¹øÈ£ Á¦°ÅÇÏÁö ¾ÊÀ½)
       const fullName = item.name;
       
       if (item.parentId) {
@@ -231,120 +123,41 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
     };
     
     const pathArray = buildPath(nodeId);
-    return pathArray.length > 0 ? pathArray.join(' > ') : '·çÆ®';
+    return pathArray.length > 0 ? pathArray.join(' > ') : 'ë£¨íŠ¸';
   };
 
-  // »õ Ç×¸ñ Ãß°¡ ½Ã ´ÙÀ½ step number¸¦ ¹Ì¸® Ç¥½Ã
+  // ìƒˆ í•­ëª© ì¶”ê°€ ì‹œ ë‹¤ìŒ step numberë¥¼ ë¯¸ë¦¬ í‘œì‹œ
   const handleShowAddForm = () => {
-    // ´ÙÀ½ stepOrder °è»ê
-    let nextStepOrder = 1;
-    if (riskId) {
-      const flatItems = getFlatItemsForRiskGroup(riskId);
-      const failureModeItems = flatItems.filter(item => !item.isFolder && item.fmeaData);
-      
-      if (failureModeItems.length > 0) {
-        // ±âÁ¸ Failure ModeµéÀÇ stepOrder Áß ÃÖ´ë°ª + 1
-        const maxStepOrder = Math.max(...failureModeItems.map(item => item.stepOrder || 0));
-        nextStepOrder = maxStepOrder + 1;
-      }
-    }
-    
     setModalConfig({
       isOpen: true,
       mode: 'add'
     });
   };
 
-  // RPN °è»ê ÇÔ¼ö
-  const calculateRPN = (o: number, s: number, d: number) => {
-    return o * s * d;
-  };
+  // ìƒˆ FMEA í•­ëª© ì¶”ê°€
+  const handleAdd = (fmeaData: Partial<FMEAItem>, uiState: { selectedParentId: string | null }) => {
+    if (!riskGroupId) return;
 
-  // ¸ğµç Ç×¸ñÀÇ rank Àç°è»ê
-  const recalculateAllRanks = () => {
-    if (!riskId) return;
-    
-    const flatItems = getFlatItemsForRiskGroup(riskId);
-    const failureModeItems = flatItems.filter(item => !item.isFolder && item.fmeaData);
-    
-    // RPN ¼øÀ¸·Î Á¤·Ä
-    const sortedByRPN = failureModeItems.sort((a, b) => {
-      const rpnA = (a.fmeaData?.avgO || 1) * (a.fmeaData?.avgS || 1) * (a.fmeaData?.avgD || 1);
-      const rpnB = (b.fmeaData?.avgO || 1) * (b.fmeaData?.avgS || 1) * (b.fmeaData?.avgD || 1);
-      return rpnB - rpnA; // ³ôÀº RPNÀÌ ¸ÕÀú
-    });
-    
-    // Rank ¹øÈ£ ºÎ¿©
-    sortedByRPN.forEach((item, index) => {
-      updateFlatItem(item.id, {
-        fmeaData: {
-          ...item.fmeaData,
-          rankNumber: index + 1
-        }
-      });
-    });
-  };
-
-  const handleAdd = (formData: FormData) => {
-    if (!riskId) return;
-
-    // ? °ø¹é¸¸ ÀÔ·ÂµÈ °æ¿ì È®ÀÎ ÆË¾÷ Ç¥½Ã
-    const trimmedName = formData.potentialFailureModes.trim();
-    const isOnlyWhitespace = formData.potentialFailureModes !== '' && trimmedName === '';
+    // ê³µë°±ë§Œ ì…ë ¥ëœ ê²½ìš° í™•ì¸ íŒì—… í‘œì‹œ
+    const trimmedName = fmeaData.potentialFailureModes?.trim() || '';
+    const isOnlyWhitespace = fmeaData.potentialFailureModes !== '' && trimmedName === '';
     
     if (isOnlyWhitespace) {
       setShowWhitespaceConfirm(true);
       return;
     }
     
-    const newRPN = calculateRPN(formData.avgO, formData.avgS, formData.avgD);
+    // FMEA í•­ëª© ì¶”ê°€ (flatItemId ì„¤ì •)
+    const newFMEAData = {
+      ...fmeaData,
+      flatItemId: uiState.selectedParentId || '',
+      riskGroupId: riskGroupId
+    };
     
-    // ¼±ÅÃµÈ ºÎ¸ğÀÇ levelÀ» È®ÀÎÇÏ¿© »õ Failure ModeÀÇ level °áÁ¤
-    let level = 0; // ±âº»°ª (·çÆ® ·¹º§)
+    addFMEAItem(riskGroupId, newFMEAData, flatItems);
     
-    if (formData.selectedParentId) {
-      const flatItems = getFlatItemsForRiskGroup(riskId);
-      const parent = flatItems.find(item => item.id === formData.selectedParentId);
-      if (parent) {
-        level = parent.level + 1; // ºÎ¸ğ level + 1
-      }
-    }
-    
-    // FlatItem Ãß°¡
-    const newFlatItem = addFlatItem(
-      riskId,
-      formData.potentialFailureModes || 'New Failure Mode',
-      formData.selectedParentId || '',
-      false // isFolder - Failure Mode´Â Æú´õ°¡ ¾Æ´Ô
-    );
-    
-    // stepOrder ¼³Á¤
-    const nextStepOrder = parseInt(formData.stepNumber, 10) || 1;
-    updateFlatItem(newFlatItem.id, {
-      stepOrder: nextStepOrder
-    });
-    
-    // FMEA µ¥ÀÌÅÍ ¾÷µ¥ÀÌÆ®
-    updateFlatItem(newFlatItem.id, {
-      fmeaData: {
-        potentialFailureModes: formData.potentialFailureModes,
-        potentialCausesOfFailure: formData.potentialCausesOfFailure,
-        potentialEffectsOfFailure: formData.potentialEffectsOfFailure,
-        avgO: formData.avgO,
-        avgS: formData.avgS,
-        avgD: formData.avgD,
-        avgRPN: newRPN,
-        rankNumber: 0, // ÀÓ½Ã°ª, ¾Æ·¡¿¡¼­ Àç°è»ê
-        notes: formData.notes
-      }
-    });
-    
-    // ¸ğµç Ç×¸ñÀÇ rank Àç°è»ê
-    recalculateAllRanks();
-    
-    // »óÀ§ ÄÄÆ÷³ÍÆ®¿¡ ¾÷µ¥ÀÌÆ®µÈ µ¥ÀÌÅÍ Àü´Ş
-    const updatedFailureModes = convertFlatItemsToFMEAItems();
-    onUpdate(updatedFailureModes);
+    // ëª¨ë“  í•­ëª©ì˜ rank ì¬ê³„ì‚°
+    recalculateAllRanks(riskGroupId);
     
     setModalConfig({
       isOpen: false,
@@ -352,61 +165,33 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
     });
   };
 
+  // FMEA í•­ëª© ìˆ˜ì •
   const handleEdit = (id: string) => {
-    const mode = allFailureModes.find(item => item._id === id);
-    if (!mode || !riskId) return;
+    const item = fmeaTableItems.find(item => item.id === id);
+    if (!item) return;
     
     setModalConfig({
       isOpen: true,
       mode: 'edit',
-      data: mode
+      data: item
     });
   };
 
-  const handleUpdate = (formData: FormData) => {
-    if (!riskId) return;
+  // FMEA í•­ëª© ì—…ë°ì´íŠ¸
+  const handleUpdate = (fmeaData: Partial<FMEAItem>, uiState: { selectedParentId: string | null }) => {
+    if (!riskGroupId) return;
 
-    const editingMode = modalConfig.data;
-    if (!editingMode || !editingMode.itemId) return;
+    const editingItem = modalConfig.data;
+    if (!editingItem) return;
 
-    const newRPN = calculateRPN(formData.avgO, formData.avgS, formData.avgD);
-    
-    // ¼±ÅÃµÈ ºÎ¸ğÀÇ levelÀ» È®ÀÎÇÏ¿© level °áÁ¤
-    let level = 0;
-    
-    if (formData.selectedParentId) {
-      const flatItems = getFlatItemsForRiskGroup(riskId);
-      const parent = flatItems.find(item => item.id === formData.selectedParentId);
-      if (parent) {
-        level = parent.level + 1;
-      }
-    }
-    
-    // FlatItem ¾÷µ¥ÀÌÆ®
-    updateFlatItem(editingMode.itemId, {
-      name: formData.potentialFailureModes || 'Updated Failure Mode',
-      parentId: formData.selectedParentId,
-      level,
-      fmeaData: {
-        potentialFailureModes: formData.potentialFailureModes,
-        potentialCausesOfFailure: formData.potentialCausesOfFailure,
-        potentialEffectsOfFailure: formData.potentialEffectsOfFailure,
-        avgO: formData.avgO,
-        avgS: formData.avgS,
-        avgD: formData.avgD,
-        avgRPN: newRPN,
-        rankNumber: 0, // ÀÓ½Ã°ª, ¾Æ·¡¿¡¼­ Àç°è»ê
-        notes: formData.notes
-      },
-      updatedAt: new Date().toISOString()
+    // FMEA í•­ëª© ì—…ë°ì´íŠ¸
+    updateFMEAItem(editingItem.id, {
+      ...fmeaData,
+      flatItemId: uiState.selectedParentId || editingItem.flatItemId
     });
     
-    // ¸ğµç Ç×¸ñÀÇ rank Àç°è»ê
-    recalculateAllRanks();
-    
-    // »óÀ§ ÄÄÆ÷³ÍÆ®¿¡ ¾÷µ¥ÀÌÆ®µÈ µ¥ÀÌÅÍ Àü´Ş
-    const updatedFailureModes = convertFlatItemsToFMEAItems();
-    onUpdate(updatedFailureModes);
+    // ëª¨ë“  í•­ëª©ì˜ rank ì¬ê³„ì‚°
+    recalculateAllRanks(riskGroupId);
     
     setModalConfig({
       isOpen: false,
@@ -414,56 +199,41 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
     });
   };
 
+  // FMEA í•­ëª© ì •ë³´ ë³´ê¸°
   const handleViewInfo = (id: string) => {
-    const mode = allFailureModes.find(item => item._id === id);
-    if (!mode || !riskId) return;
+    const item = fmeaTableItems.find(item => item.id === id);
+    if (!item) return;
     
-    // ÇØ´ç Failure ModeÀÇ ÀüÃ¼ DB Á¤º¸ Ã£±â
-    const flatItems = getFlatItemsForRiskGroup(riskId);
-    const failureModeItem = flatItems.find(item => item.id === mode.itemId);
-    
-    console.log('? FMEA Failure Mode DB Info:', {
-      fmeaItem: mode,
-      flatItem: failureModeItem,
-      stepOrder: mode.stepOrder, // Changed from indexOrder
-      fullFlatItems: flatItems,
-      riskId: riskId
+    console.log('? FMEA Item Info:', {
+      fmeaItem: item,
+      flatItems: flatItems,
+      riskGroupId: riskGroupId
     });
-    
-    // Ãß°¡·Î steps µ¥ÀÌÅÍµµ È®ÀÎ
-    if (steps) {
-      console.log('? Steps Data:', steps);
-    }
   };
 
+  // FMEA í•­ëª© ì‚­ì œ
   const handleDelete = (id: string) => {
-    if (!riskId) return;
+    if (!riskGroupId) return;
     
-    const mode = allFailureModes.find(item => item._id === id);
-    if (!mode) return;
+    const item = fmeaTableItems.find(item => item.id === id);
+    if (!item) return;
     
     setItemToDelete({
-      id: mode._id,
-      name: mode.potentialFailureModes || 'Unknown Failure Mode'
+      id: item.id,
+      name: item.potentialFailureModes || 'Unknown Failure Mode'
     });
     setShowDeleteConfirm(true);
   };
 
+  // ì‚­ì œ í™•ì¸
   const confirmDelete = () => {
-    if (!itemToDelete || !riskId) return;
+    if (!itemToDelete || !riskGroupId) return;
     
-    const mode = allFailureModes.find(item => item._id === itemToDelete.id);
-    if (!mode || !mode.itemId) return;
+    // FMEA í•­ëª© ì‚­ì œ
+    deleteFMEAItem(itemToDelete.id);
     
-    // FlatItem »èÁ¦
-    deleteFlatItem(mode.itemId);
-    
-    // ¸ğµç Ç×¸ñÀÇ rank Àç°è»ê
-    recalculateAllRanks();
-    
-    // »óÀ§ ÄÄÆ÷³ÍÆ®¿¡ ¾÷µ¥ÀÌÆ®µÈ µ¥ÀÌÅÍ Àü´Ş
-    const updatedFailureModes = convertFlatItemsToFMEAItems();
-    onUpdate(updatedFailureModes);
+    // ëª¨ë“  í•­ëª©ì˜ rank ì¬ê³„ì‚°
+    recalculateAllRanks(riskGroupId);
     
     setShowDeleteConfirm(false);
     setItemToDelete(null);
@@ -477,7 +247,8 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
     setShowTreeSelector(false);
   };
 
-  const handleShowItemDetailModal = (item: FMEAItemWithId) => {
+  // FMEA í•­ëª© ìƒì„¸ ëª¨ë‹¬ í‘œì‹œ
+  const handleShowItemDetailModal = (item: FMEATableItem) => {
     setModalConfig({
       isOpen: true,
       mode: 'view',
@@ -485,53 +256,41 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
     });
   };
 
-  // Á¤·ÄµÈ Failure Mode ¸ñ·Ï
-  const sortedFailureModes = useMemo(() => {
-    return [...allFailureModes].sort((a, b) => {
-      if (sortOrder === 'step-number') {
-        const aNum = a.stepOrder || 0;
-        const bNum = b.stepOrder || 0;
-        return aNum - bNum;
-      }
-      if (sortOrder === 'rank-number') {
-        return (a.rankNumber || 0) - (b.rankNumber || 0);
-      }
+  // ì •ë ¬ëœ FMEA í•­ëª© ëª©ë¡
+  const sortedFMEAItems = useMemo(() => {
+    return [...fmeaTableItems].sort((a, b) => {
       if (sortOrder === 'created-newest') {
-        return 0; // ±âº» Á¤·Ä (º¯°æ ¾øÀ½)
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       }
       if (sortOrder === 'created-oldest') {
-        return 0; // ±âº» Á¤·Ä (º¯°æ ¾øÀ½)
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
       }
-      // major-process Á¤·Ä
-      const aName = a.majorProcesses || '';
-      const bName = b.majorProcesses || '';
-      if (aName !== bName) {
-        return aName.localeCompare(bName);
+      // major-process ì •ë ¬
+      const aMajorProcess = getMajorProcessName(a.flatItemId, flatItems);
+      const bMajorProcess = getMajorProcessName(b.flatItemId, flatItems);
+      if (aMajorProcess !== bMajorProcess) {
+        return aMajorProcess.localeCompare(bMajorProcess);
       }
-      // °°Àº Major Process ³»¿¡¼­´Â Step Number·Î Á¤·Ä
-      const aNum = a.stepOrder || 0;
-      const bNum = b.stepOrder || 0;
-      return aNum - bNum;
+      // ê°™ì€ Major Process ë‚´ì—ì„œëŠ” ìƒì„± ìˆœì„œë¡œ ì •ë ¬
+      return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
     });
-  }, [allFailureModes, sortOrder]);
+  }, [fmeaTableItems, sortOrder, flatItems]);
 
-  // µ¥ÀÌÅÍ°¡ ÀÖ´ÂÁö È®ÀÎ
-  const hasData = sortedFailureModes.length > 0;
-  const currentFailureModes = sortedFailureModes;
+  // ë°ì´í„°ê°€ ìˆëŠ”ì§€ í™•ì¸
+  const hasData = sortedFMEAItems.length > 0;
 
-  // µğ¹ö±ë Á¤º¸
+  // ë””ë²„ê¹… ì •ë³´
   console.log('? FMEATableView - Render Info:', {
-    failureModes: failureModes?.length || 0,
-    allFailureModes: allFailureModes?.length || 0,
-    sortedFailureModes: sortedFailureModes?.length || 0,
-    steps: steps?.length || 0,
+    fmeaTableItems: fmeaTableItems?.length || 0,
+    sortedFMEAItems: sortedFMEAItems?.length || 0,
+    flatItems: flatItems?.length || 0,
     hasData,
-    riskId
+    riskGroupId
   });
 
   return (
     <div className="h-full flex flex-col overflow-hidden bg-slate-800">
-      {/* Çì´õ ¹× ÄÁÆ®·Ñ - Ç×»ó Ç¥½Ã */}
+      {/* í—¤ë” ë° ì»¨íŠ¸ë¡¤ - í•­ìƒ í‘œì‹œ */}
       <div className="bg-slate-800 border-b border-slate-600 shadow-lg">
         <div className="px-6 py-4">
           <div className="flex justify-between items-center">
@@ -569,22 +328,21 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
         </div>
       </div>
 
-      {/* FMEA ¸ğ´Ş */}
-      <FMEAInfoModal
-        mode={modalConfig.mode}
-        isOpen={modalConfig.isOpen}
-        onClose={handleCancel}
-        data={modalConfig.data}
-        riskId={riskId}
-        steps={steps}
-        onSubmit={handleAdd}
-        onUpdate={handleUpdate}
-        getFlatItemsForRiskGroup={getFlatItemsForRiskGroup}
-        getTreeStructure={getTreeStructure}
-        getNodePath={getNodePath}
-      />
+      {/* FMEA ëª¨ë‹¬ */}
+              <FMEAInfoModal
+          mode={modalConfig.mode}
+          isOpen={modalConfig.isOpen}
+          onClose={handleCancel}
+          data={modalConfig.data}
+          riskGroupId={riskGroupId}
+          flatItems={flatItems}
+          onSubmit={handleAdd}
+          onUpdate={handleUpdate}
+          getTreeStructure={getTreeStructure}
+          getNodePath={getNodePath}
+        />
 
-      {/* Å×ÀÌºí ¶Ç´Â ºó »óÅÂ */}
+      {/* í…Œì´ë¸” ë˜ëŠ” ë¹ˆ ìƒíƒœ */}
       {hasData ? (
         <div className="flex-1 overflow-hidden">
           <div className="h-full overflow-auto">
@@ -623,37 +381,35 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
                       <th className="px-6 py-4 text-center text-xs font-semibold text-slate-300 uppercase tracking-wider border-r border-slate-600">
                         RPN
                       </th>
-                      <th className="px-6 py-4 text-center text-xs font-semibold text-slate-300 uppercase tracking-wider border-r border-slate-600">
-                        Rank
-                      </th>
+
                       <th className="px-6 py-4 text-center text-xs font-semibold text-slate-300 uppercase tracking-wider">
                         Actions
                       </th>
                     </tr>
                   </thead>
                   <tbody className="bg-slate-800 divide-y divide-slate-700">
-                    {sortedFailureModes.map((item, index) => (
+                    {sortedFMEAItems.map((item, index) => (
                       <tr 
-                        key={item._id} 
+                        key={item.id} 
                         className={`hover:bg-slate-700 transition-colors cursor-pointer ${index % 2 === 0 ? 'bg-slate-800' : 'bg-slate-750'}`}
                         onClick={() => handleShowItemDetailModal(item)}
                       >
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-slate-100 border-r border-slate-600">
-                          {item.stepOrder || '-'}
+                          {index + 1}
                         </td>
                         <td className="px-6 py-4 text-sm text-slate-100 border-r border-slate-600">
-                          {item.majorProcesses}
+                          {getMajorProcessName(item.flatItemId, flatItems)}
                         </td>
                         <td className="px-6 py-4 text-sm text-slate-100 border-r border-slate-600">
-                          {item.step}
+                          {getStepName(item.flatItemId, flatItems)}
                         </td>
                         <td className="px-6 py-4 text-sm text-slate-100 border-r border-slate-600">
                           <div className="max-w-xs">
                             <div className="max-h-[115px] overflow-hidden">
                               <span className="font-medium">
-                                {item.potentialFailureModes.length > 100 
+                                {item.potentialFailureModes?.length > 100 
                                   ? `${item.potentialFailureModes.substring(0, 100)}...` 
-                                  : item.potentialFailureModes}
+                                  : item.potentialFailureModes || 'N/A'}
                               </span>
                             </div>
                           </div>
@@ -662,9 +418,9 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
                           <div className="max-w-xs">
                             <div className="max-h-[115px] overflow-hidden">
                               <span className="break-words">
-                                {item.potentialCausesOfFailure.length > 100 
+                                {item.potentialCausesOfFailure?.length > 100 
                                   ? `${item.potentialCausesOfFailure.substring(0, 100)}...` 
-                                  : item.potentialCausesOfFailure}
+                                  : item.potentialCausesOfFailure || 'N/A'}
                               </span>
                             </div>
                           </div>
@@ -673,46 +429,44 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
                           <div className="max-w-xs">
                             <div className="max-h-[115px] overflow-hidden">
                               <span className="break-words">
-                                {item.potentialEffectsOfFailure.length > 100 
+                                {item.potentialEffectsOfFailure?.length > 100 
                                   ? `${item.potentialEffectsOfFailure.substring(0, 100)}...` 
-                                  : item.potentialEffectsOfFailure}
+                                  : item.potentialEffectsOfFailure || 'N/A'}
                               </span>
                             </div>
                           </div>
                         </td>
                         <td className="px-6 py-4 text-center text-sm font-semibold text-blue-300 border-r border-slate-600">
-                          {item.avgO}
+                          {item.avgO || '-'}
                         </td>
                         <td className="px-6 py-4 text-center text-sm font-semibold text-red-300 border-r border-slate-600">
-                          {item.avgS}
+                          {item.avgS || '-'}
                         </td>
                         <td className="px-6 py-4 text-center text-sm font-semibold text-yellow-300 border-r border-slate-600">
-                          {item.avgD}
+                          {item.avgD || '-'}
                         </td>
                         <td className="px-6 py-4 text-center text-sm font-semibold text-purple-300 border-r border-slate-600">
-                          {item.avgRPN}
+                          {item.avgRPN || '-'}
                         </td>
-                        <td className="px-6 py-4 text-center text-sm font-semibold text-green-300 border-r border-slate-600">
-                          {item.rankNumber}
-                        </td>
+
                         <td className="px-6 py-4 whitespace-nowrap text-center" onClick={(e) => e.stopPropagation()}>
                           <div className="flex justify-center space-x-2">
                             <button
-                              onClick={() => handleViewInfo(item._id)}
+                              onClick={() => handleViewInfo(item.id)}
                               className="p-2 text-green-400 hover:text-green-300 hover:bg-slate-700 rounded-lg transition-colors"
                               title="View DB Info"
                             >
                               <FiEye className="w-4 h-4" />
                             </button>
                             <button
-                              onClick={() => handleEdit(item._id)}
+                              onClick={() => handleEdit(item.id)}
                               className="p-2 text-blue-400 hover:text-blue-300 hover:bg-slate-700 rounded-lg transition-colors"
                               title="Edit"
                             >
                               <FiEdit2 className="w-4 h-4" />
                             </button>
                             <button
-                              onClick={() => handleDelete(item._id)}
+                              onClick={() => handleDelete(item.id)}
                               className="p-2 text-red-400 hover:text-red-300 hover:bg-slate-700 rounded-lg transition-colors"
                               title="Delete"
                             >
@@ -736,9 +490,9 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
             </div>
             <h3 className="text-lg font-semibold text-slate-200 mb-2">No FMEA Data Available</h3>
             <p className="text-slate-400 mb-4">
-              {riskId ? 'No failure modes have been added yet.' : 'Please select a Risk Group to view FMEA data.'}
-            </p>
-            {riskId && (
+                          {riskGroupId ? 'No failure modes have been added yet.' : 'Please select a Risk Group to view FMEA data.'}
+          </p>
+          {riskGroupId && (
               <Button
                 variant="primary"
                 onClick={handleShowAddForm}
@@ -752,7 +506,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
         </div>
       )}
 
-      {/* »èÁ¦ È®ÀÎ ÆË¾÷ */}
+      {/* ì‚­ì œ í™•ì¸ íŒì—… */}
       <Popup
         isOpen={showDeleteConfirm}
         onClose={() => setShowDeleteConfirm(false)}
@@ -763,7 +517,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ failureModes, onUpdate, r
         confirmVariant="danger"
       />
 
-      {/* °ø¹é È®ÀÎ ÆË¾÷ */}
+      {/* ê³µë°± í™•ì¸ íŒì—… */}
       <Popup
         isOpen={showWhitespaceConfirm}
         onClose={() => setShowWhitespaceConfirm(false)}

@@ -6,7 +6,7 @@ import {
   saveFlatItemsToStorage
 } from '../../../../entities/flatItem';
 import type { FlatItem } from '../../../../entities/flatItem';
-import type { TreeNodeData } from '../../_types/types';
+import type { TreeNodeData } from '../_types/types';
 
 interface UseRiskDataFlowProps {
   riskId: number;

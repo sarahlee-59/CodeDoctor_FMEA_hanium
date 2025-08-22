@@ -2,10 +2,10 @@ import { getCurrentTimestamp } from '../../shared/utils/formatDate';
 import { generateFailureModeId, generateFolderId } from '../../shared/utils/flatItemIdGenerator';
 import type { FlatItem } from './model';
 
-// ? FlatItem ÀúÀå¼Ò Å°
+// ? FlatItem ì €ì¥ì†Œ í‚¤
 const FLAT_ITEMS_STORAGE_KEY = 'flat_items';
 
-// ? FlatItem °ü¸® ÇÔ¼öµé
+// ? FlatItem ê´€ë¦¬ í•¨ìˆ˜ë“¤
 export function getFlatItemsFromStorage(): FlatItem[] {
   try {
     const storedItems = localStorage.getItem(FLAT_ITEMS_STORAGE_KEY);
@@ -29,13 +29,13 @@ export function getFlatItemsForRiskGroup(riskGroupId: number): FlatItem[] {
   return allItems.filter(item => item.riskGroupId === riskGroupId);
 }
 
-// ? Æ¯Á¤ ·¹º§À» »ç¿ëÇÏ´Â FlatItemµéÀ» °¡Á®¿À´Â ÇÔ¼ö
+// ? íŠ¹ì • ë ˆë²¨ì„ ì‚¬ìš©í•˜ëŠ” FlatItemë“¤ì„ ê°€ì ¸ì˜¤ëŠ” í•¨ìˆ˜
 export function getFlatItemsByLevel(level: number): FlatItem[] {
   const allItems = getFlatItemsFromStorage();
   return allItems.filter(item => item.level === level);
 }
 
-// ? Æ¯Á¤ ·¹º§À» »ç¿ëÇÏ´Â FlatItemµéÀÇ °³¼ö¸¦ °¡Á®¿À´Â ÇÔ¼ö
+// ? íŠ¹ì • ë ˆë²¨ì„ ì‚¬ìš©í•˜ëŠ” FlatItemë“¤ì˜ ê°œìˆ˜ë¥¼ ê°€ì ¸ì˜¤ëŠ” í•¨ìˆ˜
 export function getFlatItemCountByLevel(level: number): number {
   const items = getFlatItemsByLevel(level);
   return items.length;
@@ -45,7 +45,7 @@ export function addFlatItem(riskGroupId: number, parentId: string | null, name: 
   const id = isFolder ? generateFolderId() : generateFailureModeId(riskGroupId);
   const timestamp = getCurrentTimestamp();
   
-  // ? level ÀÚµ¿ °è»ê: ºÎ¸ğ°¡ ¾øÀ¸¸é 0, ÀÖÀ¸¸é ºÎ¸ğ level + 1
+  // ? level ìë™ ê³„ì‚°: ë¶€ëª¨ê°€ ì—†ìœ¼ë©´ 0, ìˆìœ¼ë©´ ë¶€ëª¨ level + 1
   const allItems = getFlatItemsFromStorage();
   let level = 0;
   if (parentId) {
@@ -53,14 +53,14 @@ export function addFlatItem(riskGroupId: number, parentId: string | null, name: 
     level = parent ? parent.level + 1 : 0;
   }
   
-  // °°Àº ºÎ¸ğÀÇ ÀÚ½Äµé Áß ÃÖ´ë order Ã£±â
+  // ê°™ì€ ë¶€ëª¨ì˜ ìì‹ë“¤ ì¤‘ ìµœëŒ€ order ì°¾ê¸°
   const siblings = allItems.filter(item => item.riskGroupId === riskGroupId && item.parentId === parentId);
   const maxOrder = siblings.length > 0 ? Math.max(...siblings.map(item => item.order)) : -1;
   
-  // ? stepOrder ÀÚµ¿ °è»ê: Failure ModeÀÎ °æ¿ì¿¡¸¸
+  // ? stepOrder ìë™ ê³„ì‚°: Failure Modeì¸ ê²½ìš°ì—ë§Œ
   let stepOrder: number | undefined;
-  if (!isFolder && level > 0) { // Failure ModeÀÌ°í Step ÇÏÀ§¿¡ ÀÖ´Â °æ¿ì
-    // °°Àº Step ÇÏÀ§ÀÇ Failure Modeµé Áß ÃÖ´ë stepOrder Ã£±â
+  if (!isFolder && level > 0) { // Failure Modeì´ê³  Step í•˜ìœ„ì— ìˆëŠ” ê²½ìš°
+    // ê°™ì€ Step í•˜ìœ„ì˜ Failure Modeë“¤ ì¤‘ ìµœëŒ€ stepOrder ì°¾ê¸°
     const failureModeItems = allItems.filter(item => 
       item.riskGroupId === riskGroupId && 
       item.level === level && 
@@ -78,11 +78,11 @@ export function addFlatItem(riskGroupId: number, parentId: string | null, name: 
     id,
     riskGroupId,
     name,
-    level, // ? ÀÚµ¿ °è»êµÈ level
+    level, // ? ìë™ ê³„ì‚°ëœ level
     parentId,
     isFolder,
     order: maxOrder + 1,
-    stepOrder, // ? ÀÚµ¿ °è»êµÈ stepOrder
+    stepOrder, // ? ìë™ ê³„ì‚°ëœ stepOrder
     createdAt: timestamp,
     updatedAt: timestamp
   };
@@ -118,7 +118,7 @@ export function updateFlatItem(itemId: string, updates: Partial<FlatItem>): Flat
 export function deleteFlatItem(itemId: string): boolean {
   const allItems = getFlatItemsFromStorage();
   
-  // Àç±ÍÀûÀ¸·Î ÀÚ½Äµé Ã£±â
+  // ì¬ê·€ì ìœ¼ë¡œ ìì‹ë“¤ ì°¾ê¸°
   const findAllChildren = (parentId: string): string[] => {
     const children = allItems.filter(item => item.parentId === parentId);
     let allChildIds: string[] = [];

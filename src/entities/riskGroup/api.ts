@@ -3,10 +3,10 @@ import { generateRiskGroupId } from '../../shared/utils/riskGroupIdManager';
 import { assignDefaultLevelTagsToRiskGroup } from '../levelTag';
 import type { RiskGroup } from './model';
 
-// ? Risk Group ÀúÀå¼Ò Å°
+// ? Risk Group ì €ì¥ì†Œ í‚¤
 const RISK_GROUPS_STORAGE_KEY = 'risk_groups';
 
-// ? Risk Group °ü¸® ÇÔ¼öµé
+// ? Risk Group ê´€ë¦¬ í•¨ìˆ˜ë“¤
 export function getRiskGroupsFromStorage(): RiskGroup[] {
   try {
     const storedGroups = localStorage.getItem(RISK_GROUPS_STORAGE_KEY);
@@ -41,7 +41,7 @@ export function addRiskGroup(riskGroupData: Partial<RiskGroup>): RiskGroup {
     riskCount: riskGroupData.riskCount || 0,
     status: riskGroupData.status || 'active',
     
-    // ? ºñÁî´Ï½º ÇÊµåµé
+    // ? ë¹„ì¦ˆë‹ˆìŠ¤ í•„ë“œë“¤
     patientsPerYear: riskGroupData.patientsPerYear || 1000,
     period: riskGroupData.period || 12,
     currency: riskGroupData.currency || 'USD',
@@ -50,7 +50,7 @@ export function addRiskGroup(riskGroupData: Partial<RiskGroup>): RiskGroup {
     note: riskGroupData.note || '',
     version: riskGroupData.version || 1,
     
-    // ? ¸ŞÅ¸µ¥ÀÌÅÍ
+    // ? ë©”íƒ€ë°ì´í„°
     createdAt: riskGroupData.createdAt || getCurrentTimestamp(),
     updatedAt: getCurrentTimestamp(),
     createdBy: riskGroupData.createdBy || 'system',
@@ -60,7 +60,7 @@ export function addRiskGroup(riskGroupData: Partial<RiskGroup>): RiskGroup {
   const updatedRiskGroups = [...riskGroups, newRiskGroup];
   saveRiskGroupsToStorage(updatedRiskGroups);
   
-  // ? Risk Group »ı¼º ½Ã ±âº» LevelTag ÀÚµ¿ ÇÒ´ç (1È¸¸¸)
+  // ? Risk Group ìƒì„± ì‹œ ê¸°ë³¸ LevelTag ìë™ í• ë‹¹ (1íšŒë§Œ)
   assignDefaultLevelTagsToRiskGroup(newId);
   
   return newRiskGroup;
@@ -94,17 +94,17 @@ export function deleteRiskGroup(id: number): boolean {
   const filteredGroups = riskGroups.filter(group => group.id !== id);
   
   if (filteredGroups.length === riskGroups.length) {
-    return false; // »èÁ¦ÇÒ ±×·ìÀÌ ¾øÀ½
+    return false; // ì‚­ì œí•  ê·¸ë£¹ì´ ì—†ìŒ
   }
   
   saveRiskGroupsToStorage(filteredGroups);
   
-  // ? Risk °ü·Ã ÄÚµå Á¦°Å - RiskGroup¸¸ »èÁ¦
+  // ? Risk ê´€ë ¨ ì½”ë“œ ì œê±° - RiskGroupë§Œ ì‚­ì œ
   
   return true;
 }
 
-// ? Risk Group API °´Ã¼
+// ? Risk Group API ê°ì²´
 export const riskGroupAPI = {
   getRiskGroupById: (id: number): RiskGroup | undefined => {
     return getRiskGroupById(id);

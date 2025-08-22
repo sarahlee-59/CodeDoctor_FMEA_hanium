@@ -1,37 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import { FiBarChart2, FiCheckCircle, FiFilter, FiXCircle } from 'react-icons/fi';
 import Button from '../../../shared/ui/Button';
-import type { FMEAItem, FlatItem } from '../../../entities/flatItem';
+import type { FlatItem } from '../../../entities/flatItem';
+import type { FMEATableItem, FMEAItem } from '../../../entities/fmeaData';
 import type { TreeNodeData } from '../_types/types';
 
-// 내부적으로 사용할 ID가 추가된 FMEAItem 타입
-interface FMEAItemWithId extends FMEAItem {
-  _id: string;
-}
-
-interface FormData {
-  stepNumber: string;
+interface UIFormState {
   selectedParentId: string | null;
   selectedParentPath: string;
-  potentialFailureModes: string;
-  potentialCausesOfFailure: string;
-  potentialEffectsOfFailure: string;
-  avgO: number;
-  avgS: number;
-  avgD: number;
-  notes: string;
 }
 
 interface FMEAInfoModalProps {
   mode: 'add' | 'edit' | 'view';
   isOpen: boolean;
   onClose: () => void;
-  data?: FMEAItemWithId;
-  riskId?: number;
+  data?: FMEATableItem;
+  riskGroupId?: number;
   flatItems?: FlatItem[];
-  onSubmit?: (data: FormData) => void;
-  onUpdate?: (data: FormData) => void;
-  getFlatItemsForRiskGroup?: (riskId: number) => FlatItem[];
+  onSubmit?: (data: Partial<FMEAItem>, uiState: UIFormState) => void;
+  onUpdate?: (data: Partial<FMEAItem>, uiState: UIFormState) => void;
   getTreeStructure?: () => TreeNodeData[];
   getNodePath?: (nodeId: string | null) => string;
 }
@@ -41,18 +28,14 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
   isOpen,
   onClose,
   data,
-  riskId,
-  flatItems,
+  riskGroupId,
+  flatItems = [],
   onSubmit,
   onUpdate,
-  getFlatItemsForRiskGroup,
   getTreeStructure,
   getNodePath
 }) => {
-  const [formData, setFormData] = useState<FormData>({
-    stepNumber: '',
-    selectedParentId: null,
-    selectedParentPath: '루트',
+  const [fmeaData, setFmeaData] = useState<Partial<FMEAItem>>({
     potentialFailureModes: '',
     potentialCausesOfFailure: '',
     potentialEffectsOfFailure: '',
@@ -60,6 +43,11 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
     avgS: 1,
     avgD: 1,
     notes: ''
+  });
+  
+  const [uiState, setUIState] = useState<UIFormState>({
+    selectedParentId: null,
+    selectedParentPath: '루트'
   });
 
   const [showTreeSelector, setShowTreeSelector] = useState(false);
@@ -95,31 +83,29 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
       let selectedParentId: string | null = null;
       let selectedParentPath = '루트';
 
-      if (riskId && getFlatItemsForRiskGroup && getNodePath) {
-        const flatItems = getFlatItemsForRiskGroup(riskId);
-        const failureModeItem = flatItems.find(flatItem => flatItem.id === data.itemId);
-        selectedParentId = failureModeItem?.parentId || null;
+      if (getNodePath) {
+        // FMEA 항목의 flatItemId를 부모로 사용
+        selectedParentId = data.flatItemId || null;
         selectedParentPath = getNodePath(selectedParentId);
       }
 
-      setFormData({
-        stepNumber: data.stepNumber,
+      setFmeaData({
+        potentialFailureModes: data.potentialFailureModes || '',
+        potentialCausesOfFailure: data.potentialCausesOfFailure || '',
+        potentialEffectsOfFailure: data.potentialEffectsOfFailure || '',
+        avgO: data.avgO || 1,
+        avgS: data.avgS || 1,
+        avgD: data.avgD || 1,
+        notes: data.notes || ''
+      });
+      
+      setUIState({
         selectedParentId,
-        selectedParentPath,
-        potentialFailureModes: data.potentialFailureModes,
-        potentialCausesOfFailure: data.potentialCausesOfFailure,
-        potentialEffectsOfFailure: data.potentialEffectsOfFailure,
-        avgO: data.avgO,
-        avgS: data.avgS,
-        avgD: data.avgD,
-        notes: data.notes
+        selectedParentPath
       });
     } else if (mode === 'add') {
       // Add 모드일 때 기본값으로 초기화
-      setFormData({
-        stepNumber: '',
-        selectedParentId: null,
-        selectedParentPath: '루트',
+      setFmeaData({
         potentialFailureModes: '',
         potentialCausesOfFailure: '',
         potentialEffectsOfFailure: '',
@@ -128,8 +114,13 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
         avgD: 1,
         notes: ''
       });
+      
+      setUIState({
+        selectedParentId: null,
+        selectedParentPath: '루트'
+      });
     }
-  }, [data, mode, riskId, getFlatItemsForRiskGroup, getNodePath]);
+  }, [data, mode, getNodePath]);
 
   // 트리 데이터 로드
   useEffect(() => {
@@ -146,16 +137,16 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
   // 폼 제출 처리
   const handleSubmit = () => {
     if (mode === 'add' && onSubmit) {
-      onSubmit(formData);
+      onSubmit(fmeaData, uiState);
     } else if (mode === 'edit' && onUpdate) {
-      onUpdate(formData);
+      onUpdate(fmeaData, uiState);
     }
     onClose();
   };
 
   // 트리 노드 선택
   const handleNodeSelect = (nodeId: string | null, path: string) => {
-    setFormData(prev => ({
+    setUIState(prev => ({
       ...prev,
       selectedParentId: nodeId,
       selectedParentPath: path
@@ -263,9 +254,9 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
                 key={child.id}
                 node={child}
                 level={level + 1}
-                onSelect={onSelect}
-                selectedId={formData.selectedParentId}
-                expandedNodes={expandedNodes}
+                                    onSelect={onSelect}
+                    selectedId={uiState.selectedParentId}
+                    expandedNodes={expandedNodes}
               />
             ))}
           </div>
@@ -308,27 +299,7 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
         <div className="p-6 overflow-y-auto max-h-[calc(90vh-120px)]">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-semibold text-slate-200 mb-2">
-                  Step Number {mode === 'add' ? '(Auto Generated)' : ''}
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={formData.stepNumber}
-                    readOnly
-                    className={`w-full px-4 py-3 border border-slate-600 rounded-lg font-mono ${
-                      isReadOnly ? 'bg-slate-600 text-slate-200' : 'bg-slate-700 cursor-not-allowed text-slate-300'
-                    }`}
-                    title={isReadOnly ? 'Step Number' : 'Step Number is auto-generated via UCID system and cannot be edited'}
-                  />
-                  {mode === 'add' && (
-                    <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-                      <FiCheckCircle className="w-5 h-5 text-green-400" />
-                    </div>
-                  )}
-                </div>
-              </div>
+              {/* Step Number는 자동 생성되므로 표시하지 않음 */}
 
               <div>
                 <label className="block text-sm font-semibold text-slate-200 mb-2">
@@ -345,17 +316,17 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
                     }`}
                   >
                     <span className="text-sm text-slate-200">
-                      {formData.selectedParentPath || '위치를 선택하세요'}
+                      {uiState.selectedParentPath || '위치를 선택하세요'}
                     </span>
                   </button>
                   
                   {/* 초기화 버튼 */}
-                  {!isReadOnly && formData.selectedParentId && (
+                  {!isReadOnly && uiState.selectedParentId && (
                     <button
                       type="button"
                       onClick={() => {
-                        setFormData({
-                          ...formData,
+                        setUIState({
+                          ...uiState,
                           selectedParentId: null,
                           selectedParentPath: '루트'
                         });
@@ -371,7 +342,7 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
             </div>
 
             {/* 선택된 위치 표시 */}
-            {formData.selectedParentId !== null && (
+            {uiState.selectedParentId !== null && (
               <div className="md:col-span-2">
                 <div className="p-4 bg-gradient-to-r from-slate-700 to-slate-800 border border-slate-600 rounded-lg">
                   <div className="flex items-center space-x-2 mb-2">
@@ -381,7 +352,7 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
                     </div>
                   </div>
                   <div className="text-sm text-green-200 font-medium">
-                    {formData.selectedParentPath} {'>'} [{mode === 'add' ? '새 FMEA Record' : mode === 'edit' ? 'FMEA Record 수정' : 'FMEA Record'}]
+                    {uiState.selectedParentPath} {'>'} [{mode === 'add' ? '새 FMEA Record' : mode === 'edit' ? 'FMEA Record 수정' : 'FMEA Record'}]
                   </div>
                 </div>
               </div>
@@ -411,11 +382,11 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
               <div
                 className={`
                   flex items-center py-3 px-4 cursor-pointer hover:bg-slate-700 border-b border-slate-600 transition-colors
-                  ${formData.selectedParentId === null ? 'bg-slate-700 border-l-4 border-blue-500' : ''}
+                  ${uiState.selectedParentId === null ? 'bg-slate-700 border-l-4 border-blue-500' : ''}
                 `}
                 onClick={() => {
-                  setFormData({
-                    ...formData,
+                  setUIState({
+                    ...uiState,
                     selectedParentId: null,
                     selectedParentPath: '루트'
                   });
@@ -452,8 +423,8 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
                 Potential Failure Modes *
               </label>
               <textarea
-                value={formData.potentialFailureModes}
-                onChange={(e) => !isReadOnly && setFormData({ ...formData, potentialFailureModes: e.target.value })}
+                value={fmeaData.potentialFailureModes || ''}
+                onChange={(e) => !isReadOnly && setFmeaData({ ...fmeaData, potentialFailureModes: e.target.value })}
                 rows={3}
                 className={`w-full px-4 py-3 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors resize-none placeholder-slate-400 ${
                   isReadOnly ? 'bg-slate-600 text-slate-200 cursor-default' : 'bg-slate-700 text-slate-200'
@@ -469,8 +440,8 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
                 Potential Causes of Failure
               </label>
               <textarea
-                value={formData.potentialCausesOfFailure}
-                onChange={(e) => !isReadOnly && setFormData({ ...formData, potentialCausesOfFailure: e.target.value })}
+                value={fmeaData.potentialCausesOfFailure || ''}
+                onChange={(e) => !isReadOnly && setFmeaData({ ...fmeaData, potentialCausesOfFailure: e.target.value })}
                 rows={3}
                 className={`w-full px-4 py-3 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-blue-500 transition-colors resize-none placeholder-slate-400 ${
                   isReadOnly ? 'bg-slate-600 text-slate-200 cursor-default' : 'bg-slate-700 text-slate-200'
@@ -485,8 +456,8 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
                 Potential Effects of Failure
               </label>
               <textarea
-                value={formData.potentialEffectsOfFailure}
-                onChange={(e) => !isReadOnly && setFormData({ ...formData, potentialEffectsOfFailure: e.target.value })}
+                value={fmeaData.potentialEffectsOfFailure || ''}
+                onChange={(e) => !isReadOnly && setFmeaData({ ...fmeaData, potentialEffectsOfFailure: e.target.value })}
                 rows={3}
                 className={`w-full px-4 py-3 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors resize-none placeholder-slate-400 ${
                   isReadOnly ? 'bg-slate-600 text-slate-200 cursor-default' : 'bg-slate-700 text-slate-200'
@@ -508,8 +479,8 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
                 min="0"
                 max="10"
                 step="0.01"
-                value={formData.avgO}
-                onChange={(e) => !isReadOnly && setFormData({ ...formData, avgO: parseFloat(e.target.value) || 0 })}
+                value={fmeaData.avgO || 1}
+                onChange={(e) => !isReadOnly && setFmeaData({ ...fmeaData, avgO: parseFloat(e.target.value) || 0 })}
                 className={`w-full px-3 py-2 border border-blue-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-200 ${
                   isReadOnly ? 'bg-slate-600 cursor-default' : 'bg-slate-700'
                 }`}
@@ -526,8 +497,8 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
                 min="0"
                 max="10"
                 step="0.01"
-                value={formData.avgS}
-                onChange={(e) => !isReadOnly && setFormData({ ...formData, avgS: parseFloat(e.target.value) || 0 })}
+                value={fmeaData.avgS || 1}
+                onChange={(e) => !isReadOnly && setFmeaData({ ...fmeaData, avgS: parseFloat(e.target.value) || 0 })}
                 className={`w-full px-3 py-2 border border-red-600 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 text-slate-200 ${
                   isReadOnly ? 'bg-slate-600 cursor-default' : 'bg-slate-700'
                 }`}
@@ -544,8 +515,8 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
                 min="0"
                 max="10"
                 step="0.01"
-                value={formData.avgD}
-                onChange={(e) => !isReadOnly && setFormData({ ...formData, avgD: parseFloat(e.target.value) || 0 })}
+                value={fmeaData.avgD || 1}
+                onChange={(e) => !isReadOnly && setFmeaData({ ...fmeaData, avgD: parseFloat(e.target.value) || 0 })}
                 className={`w-full px-3 py-2 border border-yellow-600 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500 text-slate-200 ${
                   isReadOnly ? 'bg-slate-600 cursor-default' : 'bg-slate-700'
                 }`}
@@ -559,7 +530,7 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
               </label>
               <input
                 type="number"
-                value={calculateRPN(formData.avgO, formData.avgS, formData.avgD)}
+                value={calculateRPN(fmeaData.avgO || 1, fmeaData.avgS || 1, fmeaData.avgD || 1)}
                 readOnly
                 className="w-full px-3 py-2 border border-purple-600 rounded-md bg-purple-900 font-semibold text-purple-200"
               />
@@ -572,8 +543,8 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
               Notes
             </label>
             <textarea
-              value={formData.notes}
-              onChange={(e) => !isReadOnly && setFormData({ ...formData, notes: e.target.value })}
+              value={fmeaData.notes || ''}
+              onChange={(e) => !isReadOnly && setFmeaData({ ...fmeaData, notes: e.target.value })}
               rows={4}
               className={`w-full px-4 py-3 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors resize-none placeholder-slate-400 ${
                 isReadOnly ? 'bg-slate-600 text-slate-200 cursor-default' : 'bg-slate-700 text-slate-200'

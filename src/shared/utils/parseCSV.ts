@@ -1,6 +1,7 @@
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 import type { FlatItem } from '../../entities/flatItem';
+import type { FMEAItem } from '../../entities/fmeaData';
 import type { TreeNodeData } from '../types/tree';
 import { 
   generateFolderId,
@@ -8,6 +9,10 @@ import {
   generateUCID,
   setMaxIndexNo
 } from './flatItemIdGenerator';
+import { 
+  getFMEAItemsFromStorage, 
+  saveFMEAItemsToStorage 
+} from '../../entities/fmeaData';
 
 // CSV 파일 파싱 함수
 const parseCSV = (file: File, riskGroupId?: number): Promise<FMEAItem[]> => {
@@ -262,7 +267,7 @@ const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): FME
   return sortedItems;
 };
 
-// 🎯 2단계: FMEA 항목을 FlatItem으로 변환
+// 🎯 2단계: FMEA 항목을 FlatItem으로 변환 (FMEAItem은 별도 저장)
 const convertFMEAItemsToFlatItems = (items: FMEAItem[], riskGroupId: number): FlatItem[] => {
   console.log('🔄 [CONVERT] FMEAItem → FlatItem 변환 시작');
   console.log('📊 입력 FMEAItem 개수:', items.length);
@@ -323,7 +328,7 @@ const convertFMEAItemsToFlatItems = (items: FMEAItem[], riskGroupId: number): Fl
       };
       flatItems.push(stepItem);
       
-      // Failure Mode FlatItem들 생성
+      // Failure Mode FlatItem들 생성 (fmeaData 제거)
       stepItems.forEach((item, failureModeIndex) => {
         const failureItem: FlatItem = {
           id: generateFailureModeId(riskGroupId), // 🎯 항상 generateFailureModeId 사용
@@ -334,21 +339,34 @@ const convertFMEAItemsToFlatItems = (items: FMEAItem[], riskGroupId: number): Fl
           isFolder: false,
           order: failureModeIndex,
           stepOrder: parseInt(item.stepNumber) || 0, // 🎯 문자열을 숫자로 변환
-          fmeaData: {
-            potentialFailureModes: item.potentialFailureModes || '',
-            potentialCausesOfFailure: item.potentialCausesOfFailure || '',
-            potentialEffectsOfFailure: item.potentialEffectsOfFailure || '',
-            avgO: item.avgO || 0,
-            avgS: item.avgS || 0,
-            avgD: item.avgD || 0,
-            avgRPN: item.avgRPN || 0,
-            rankNumber: item.rankNumber || 0,
-            notes: item.notes || ''
-          },
+          // fmeaData 제거 - FMEAItem으로 분리
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()
         };
         flatItems.push(failureItem);
+        
+        // FMEAItem 별도 생성 및 저장
+        const fmeaItem: FMEAItem = {
+          id: failureItem.id, // FlatItem과 같은 ID 사용
+          riskGroupId,
+          flatItemId: failureItem.id, // 자기 자신을 참조
+          potentialFailureModes: item.potentialFailureModes || '',
+          potentialCausesOfFailure: item.potentialCausesOfFailure || '',
+          potentialEffectsOfFailure: item.potentialEffectsOfFailure || '',
+          avgO: item.avgO || 1,
+          avgS: item.avgS || 1,
+          avgD: item.avgD || 1,
+          avgRPN: item.avgRPN || 1,
+          rankNumber: item.rankNumber || 0,
+          notes: item.notes || '',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        
+        // FMEAItem을 저장소에 저장
+        const existingFMEAs = getFMEAItemsFromStorage();
+        const updatedFMEAs = [...existingFMEAs, fmeaItem];
+        saveFMEAItemsToStorage(updatedFMEAs);
       });
     });
   });
@@ -359,6 +377,7 @@ const convertFMEAItemsToFlatItems = (items: FMEAItem[], riskGroupId: number): Fl
   console.log('  - Major Process (level 0):', flatItems.filter(item => item.level === 0).length);
   console.log('  - Step (level 1):', flatItems.filter(item => item.level === 1).length);
   console.log('  - Failure Mode (level 2):', flatItems.filter(item => item.level === 2).length);
+  console.log('📊 FMEAItem도 별도로 저장 완료');
   
   return flatItems;
 };

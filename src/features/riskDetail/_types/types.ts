@@ -1,12 +1,13 @@
 import type { FlatItem } from '../../../entities/flatItem';
 
-// TreeNodeData 확장 타입
-export interface TreeNodeData extends FlatItem {
-  children?: TreeNodeData[];
+// RiskStepNode 확장 타입
+export interface RiskStepNode extends FlatItem {
+  children?: RiskStepNode[];
   isOpen?: boolean;
   isSelected?: boolean;
   isEditing?: boolean;
   newContent?: boolean; // 임시 노드 플래그
+  fmeaData?: any; // FMEA 데이터 (필요시 더 구체적인 타입으로 변경
 }
 
 // 편집 관련 상태 타입
@@ -76,8 +77,8 @@ export type TreeOperation = 'create' | 'update' | 'delete' | 'move' | 'rename' |
 export interface TreeChangeEvent {
   operation: TreeOperation;
   nodeId: string;
-  oldData?: Partial<TreeNodeData>;
-  newData?: Partial<TreeNodeData> | { levelTag: any }; // 🎯 levelTag도 포함
+  oldData?: Partial<RiskStepNode>;
+  newData?: Partial<RiskStepNode> | { levelTag: any }; // 🎯 levelTag도 포함
   parentId?: string | null;
   position?: number;
 }
@@ -111,7 +112,7 @@ export interface BaseManager {
 // 데이터 변환 결과 타입
 export interface ConversionResult {
   success: boolean;
-  data?: TreeNodeData[];
+  data?: RiskStepNode[];
   error?: string;
   warnings?: string[];
 }

@@ -10,7 +10,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getFlatItemsForRiskGroup } from '../../../entities/flatItem';
 import { type FlatItem } from '../../../entities/flatItem';
 import { TreeViewToastManager } from '../fmeaTable/managers/TreeViewToastManager';
-import TreeToasts from '../processMap/TreeToasts';
+import TreeToasts from "../processMap/RiskStepsView/FMEADataToast";
 import { FaultTreeManager, type FaultTreeNode } from './managers/FaultTreeManager';
 import { FaultTreeUIManager } from './managers/FaultTreeUIManager';
 
@@ -636,8 +636,8 @@ const FaultTreeDiagram: React.FC<FaultTreeDiagramProps> = ({ riskId, finalGoal }
         </svg>
       </div>
 
-             {/* TreeToasts 컴포넌트 */}
-       <TreeToasts toastManager={treeToastManager} />
+             {/* FMEADataToast 컴포넌트 */}
+      <FMEADataToast toastManager={treeToastManager} />
      </div>
    );
  };

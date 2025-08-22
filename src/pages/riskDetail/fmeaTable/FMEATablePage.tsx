@@ -110,9 +110,7 @@ export default function FMEATablePage() {
     >
       <div className="h-full">
         <FMEATableView 
-          riskId={riskGroup.id}
-          failureModes={[]}
-          onUpdate={() => {}}
+          riskGroupId={riskGroup.id}
           flatItems={flatItems}
         />
       </div>

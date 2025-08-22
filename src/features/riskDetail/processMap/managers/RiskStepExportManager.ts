@@ -1,7 +1,7 @@
 import type { FlatItem } from '../../../../entities/flatItem';
 import type { 
   TreeNodeData 
-} from '../../_types/types';
+} from '../_types/types';
 import { useRef } from 'react';
 
 export interface ExportData {

@@ -1,20 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { TreeNodeData } from '../../../shared/types/tree';
-import DragDropModal from '../../../shared/ui/DragDropModal';
-import { TOAST_MESSAGES, type ToastType } from '../../../shared/utils/toastMessages';
-import { TreeViewToastManager } from '../fmeaTable/managers/TreeViewToastManager';
-import { TreeViewDragManager } from './managers/TreeViewDragManager';
-import TreeNode from './TreeNode';
-import TreeToasts from './TreeToasts';
+import type { RiskStepNode } from '../../_types/types';
+import DragDropModal from '../../../../shared/ui/DragDropModal';
+import { TOAST_MESSAGES, type ToastType } from '../../../../shared/utils/toastMessages';
+import { TreeViewToastManager } from '../../fmeaTable/managers/TreeViewToastManager';
+import { TreeViewDragManager } from '../managers/TreeViewDragManager';
+import RiskStepNodeComponent from './RiskStepNode';
+import FMEADataToast from './FMEADataToast';
+import { getFMEAItemById } from '../../../../entities/fmeaData';
 
-interface CustomTreeViewProps {
-  data: TreeNodeData[];
-  onNodeClick?: (node: TreeNodeData) => void;
+interface RiskStepsViewProps {
+  data: RiskStepNode[];
+  onNodeClick?: (node: RiskStepNode) => void;
   onNodeEdit?: (nodeId: string, newName: string) => void;
   onNodeDelete?: (nodeId: string) => void;
   onNodeAdd?: (parentId: string, isFolder: boolean) => void;
   onNodeMove?: (draggedId: string, targetId: string, position: 'before' | 'after' | 'inside') => void;
-  onFmeaEdit?: (nodeId: string, fmeaData: NonNullable<TreeNodeData['fmeaData']>) => void;
+  onFmeaEdit?: (nodeId: string, fmeaData: any) => void;
   onFmeaEditStart?: (nodeId: string) => void;
   onFmeaEditCancel?: (nodeId: string) => void;
   selectedNodeId?: string | null;
@@ -30,11 +31,11 @@ interface CustomTreeViewProps {
   onNavigateToNode?: (nodeId: string) => void; // 🎯 노드 이동 함수
 }
 
-export interface CustomTreeViewRef {
+export interface RiskStepsViewRef {
   showSuccessToast: (message: string, type?: ToastType) => void;
 }
 
-const CustomTreeView = React.forwardRef<CustomTreeViewRef, CustomTreeViewProps>(({
+const RiskStepsView = React.forwardRef<RiskStepsViewRef, RiskStepsViewProps>(({
   data,
   onNodeClick,
   onNodeEdit,
@@ -74,7 +75,7 @@ const CustomTreeView = React.forwardRef<CustomTreeViewRef, CustomTreeViewProps>(
   const [, forceUpdate] = useState({});
   const triggerRerender = () => forceUpdate({});
 
-  // Toast Manager 초기화 및 콜백 설정
+  // Toast Manager 초기화 및 정리
   useEffect(() => {
     toastManager.initialize();
     toastManager.setOnStateChange(triggerRerender);
@@ -83,7 +84,7 @@ const CustomTreeView = React.forwardRef<CustomTreeViewRef, CustomTreeViewProps>(
     };
   }, [toastManager]);
 
-  // Drag Manager 초기화 및 콜백 설정
+  // Drag Manager 초기화 및 정리
   useEffect(() => {
     dragManager.initialize();
     dragManager.setData(data);
@@ -98,22 +99,14 @@ const CustomTreeView = React.forwardRef<CustomTreeViewRef, CustomTreeViewProps>(
     };
   }, [dragManager, data, onNodeMove, toastManager]);
 
-  // 🎯 ref를 통해 외부에서 토스트 함수에 접근할 수 있도록 설정
+  // 🎯 ref를 통해 부모 컴포넌트에서 토스트 함수를 호출할 수 있도록 설정
   React.useImperativeHandle(ref, () => ({
     showSuccessToast: (message: string, type?: ToastType) => {
       toastManager.showSuccessToast(message, type);
     }
   }));
 
-  // 🎯 디버깅 드롭다운 상태
-
-
-
-
-
-
-
-  // 🎯 CRUD 작업 성공 토스트와 함께 처리하는 핸들러들
+  // 🎯 CRUD 작업 시 토스트를 함께 처리하는 함수들
   const handleNodeEditWithToast = (nodeId: string, newName: string) => {
     if (onNodeEdit) {
       onNodeEdit(nodeId, newName);
@@ -132,22 +125,26 @@ const CustomTreeView = React.forwardRef<CustomTreeViewRef, CustomTreeViewProps>(
     }
   };
 
-  const handleNodeClick = (node: TreeNodeData) => {
-    // 기존 onNodeClick 호출
+  const handleNodeClick = (node: RiskStepNode) => {
+    // onNodeClick 호출
     if (onNodeClick) {
       onNodeClick(node);
     }
 
-    // Failure Mode인 경우 Toast로 표시 (토글이 활성화된 경우에만)
-    if (!node.isFolder && node.fmeaData && showFailureModeToast) {
+    // Failure Mode가 있는 노드를 클릭했을 때 Toast를 표시
+    if (!(node as any).isFolder && showFailureModeToast) {
+      // FMEAItem API에서 데이터 조회 (실제 구현에서는 API 호출)
+      const fmeaData = getFMEAItemById(node.id);
+      
       const currentFmeaToast = toastManager.getFMEAToastState();
       
-      // 같은 노드를 다시 클릭한 경우 토스트 토글
+      // 같은 노드를 다시 클릭했을 때 토스트 닫기
       if (currentFmeaToast.show && currentFmeaToast.nodeId === node.id) {
         toastManager.closeFMEAToast();
       } else {
-        // 다른 노드이거나 토스트가 닫힌 상태인 경우 새로 열기
-        toastManager.showFMEAToast(node.fmeaData, node.name, node.id);
+        // 다른 노드이거나 토스트가 닫혀있을 때 새로 표시
+        // fmeaData가 없어도 기본 정보 표시 (undefined/NaN으로 표시)
+        toastManager.showFMEAToast(fmeaData as any || undefined, (node as any).name, node.id);
       }
     }
   };
@@ -162,7 +159,7 @@ const CustomTreeView = React.forwardRef<CustomTreeViewRef, CustomTreeViewProps>(
 
       <div className="flex-1 overflow-y-auto">
         {Array.isArray(data) && data.length > 0 ? data.map((node) => (
-          <TreeNode
+          <RiskStepNodeComponent
             key={node.id}
             node={node}
             level={0}
@@ -191,7 +188,7 @@ const CustomTreeView = React.forwardRef<CustomTreeViewRef, CustomTreeViewProps>(
         )) : (
           <div className="flex flex-col items-center justify-center h-full text-slate-400 p-8">
             <div className="mb-4">
-              <span className="text-4xl">📁</span>
+              <span className="text-4xl">?</span>
             </div>
             <p className="mb-4 text-slate-300">데이터가 없습니다.</p>
             <p className="text-sm text-slate-400">Risk Group을 Import하거나 데이터를 추가해주세요.</p>
@@ -199,10 +196,10 @@ const CustomTreeView = React.forwardRef<CustomTreeViewRef, CustomTreeViewProps>(
         )}
       </div>
 
-      {/* FMEA Toast - 우측 하단 */}
-      <TreeToasts toastManager={toastManager} />
+      {/* FMEA Toast - 데이터 표시 */}
+      <FMEADataToast toastManager={toastManager} />
 
-      {/* 🎯 드래그 앤 드롭 확인 팝업 */}
+      {/* 드래그 앤 드롭 확인 모달 */}
       <DragDropModal
         isOpen={dragManager.getShowMoveConfirmModal()}
         pendingMove={dragManager.getPendingMove()}
@@ -213,6 +210,6 @@ const CustomTreeView = React.forwardRef<CustomTreeViewRef, CustomTreeViewProps>(
   );
 });
 
-CustomTreeView.displayName = 'CustomTreeView';
+RiskStepsView.displayName = 'RiskStepsView';
 
-export default CustomTreeView; 
+export default RiskStepsView; 

@@ -1,4 +1,4 @@
-// ? LevelTag ¸ğµâ ¿ÜºÎ ³ëÃâ ÀÎÅÍÆäÀÌ½º
+// ? LevelTag ëª¨ë“ˆ ì™¸ë¶€ ë…¸ì¶œ ì¸í„°í˜ì´ìŠ¤
 
 export type { LevelTag } from './model';
 export { defaultLevelTags } from './model';

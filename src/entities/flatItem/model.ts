@@ -1,16 +1,4 @@
-// ? FlatItem °ü·Ã ÀÎÅÍÆäÀÌ½º ¹× Å¸ÀÔ Á¤ÀÇ
-
-export interface FMEAData {
-  potentialFailureModes: string;
-  potentialCausesOfFailure: string;
-  potentialEffectsOfFailure: string;
-  avgO: number;
-  avgS: number;
-  avgD: number;
-  avgRPN: number;
-  rankNumber: number;
-  notes: string;
-}
+// ? FlatItem ê´€ë ¨ ì¸í„°í˜ì´ìŠ¤ ë° íƒ€ì… ì •ì˜
 
 export interface FlatItem {
   id: string;
@@ -21,7 +9,6 @@ export interface FlatItem {
   isFolder: boolean;
   order: number;
   stepOrder?: number;
-  fmeaData?: FMEAData;
   createdAt: string;
   updatedAt: string;
 }

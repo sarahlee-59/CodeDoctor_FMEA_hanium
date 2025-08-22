@@ -3,7 +3,7 @@ import type {
   SearchResult,
   BaseManager,
   TreeNodeData
-} from '../../_types/types';
+} from '../_types/types';
 import { useRef } from 'react';
 
 export class RiskStepSearchManager implements BaseManager {

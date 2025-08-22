@@ -10,6 +10,7 @@ import { getCurrentTimestamp } from '../../shared/utils/formatDate';
 import type { RiskGroup } from '../../entities/riskGroup';
 import { FiEdit, FiTrash2, FiEye, FiPlus } from 'react-icons/fi';
 import useRiskGroupImport from '../../features/riskGroup/model/useRiskGroupImport';
+import RiskGroupInfoToast from '../../features/riskGroup/ui/RiskGroupInfoToast';
 
 export default function RiskGroupListPage() {
   const navigate = useNavigate();
@@ -34,6 +35,10 @@ export default function RiskGroupListPage() {
   
   // Import할 파일을 임시 저장
   const [tempImportFile, setTempImportFile] = useState<File | null>(null);
+  
+  // 🎯 RiskGroup Info Toast 상태
+  const [showInfoToast, setShowInfoToast] = useState(false);
+  const [selectedRiskGroup, setSelectedRiskGroup] = useState<any>(null);
   
   // API 훅들
   const { data: riskGroupsData, isLoading, error, refetch } = useRiskGroups(page, pageSize);
@@ -81,6 +86,17 @@ export default function RiskGroupListPage() {
     if (fileInputRef.current) {
       fileInputRef.current.click();
     }
+  };
+
+  // 🎯 RiskGroup Info Toast 핸들러
+  const handleShowRiskGroupInfo = (riskGroup: any) => {
+    setSelectedRiskGroup(riskGroup);
+    setShowInfoToast(true);
+  };
+
+  const handleCloseRiskGroupInfo = () => {
+    setShowInfoToast(false);
+    setSelectedRiskGroup(null);
   };
 
   const handleFileImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -320,18 +336,8 @@ export default function RiskGroupListPage() {
                         key={group.id} 
                         className="hover:bg-slate-500 cursor-pointer"
                         onClick={() => {
-                          // 🎯 RiskGroup 클릭 시 해당 그룹의 첫 번째 Risk의 process_map으로 이동
-                          // 먼저 해당 RiskGroup의 Risk들을 찾아서 첫 번째 Risk ID를 가져옴
-                          const risks = JSON.parse(localStorage.getItem('risks') || '[]');
-                          const groupRisks = risks.filter((risk: any) => risk.riskGroupId === group.id);
-                          
-                          if (groupRisks.length > 0) {
-                            // 첫 번째 Risk의 process_map으로 이동
-                            navigate(`/riskGroup/${groupRisks[0].id}/process_map`);
-                          } else {
-                            // Risk가 없는 경우에도 RiskGroup ID로 process_map 페이지로 이동
-                            navigate(`/riskGroup/${group.id}/process_map`);
-                          }
+                          // 🎯 RiskGroup 클릭 시 process_map으로 이동
+                          navigate(`/riskGroup/${group.id}/process_map`);
                         }}
                       >
                         <td className="px-6 py-4 whitespace-nowrap">
@@ -359,9 +365,9 @@ export default function RiskGroupListPage() {
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                           <div className="flex space-x-2" onClick={(e) => e.stopPropagation()}>
                             <button
-                              onClick={() => navigate(`/riskGroup/${group.id}`)}
+                              onClick={() => handleShowRiskGroupInfo(group)}
                               className="text-slate-300 hover:text-slate-100"
-                              title="보기"
+                              title="정보 보기"
                             >
                               <FiEye className="w-4 h-4" />
                             </button>
@@ -415,6 +421,13 @@ export default function RiskGroupListPage() {
           )}
         </div>
       </div>
+
+      {/* 🎯 RiskGroup Info Toast */}
+      <RiskGroupInfoToast
+        isOpen={showInfoToast}
+        riskGroup={selectedRiskGroup}
+        onClose={handleCloseRiskGroupInfo}
+      />
     </Layout>
   );
 } 

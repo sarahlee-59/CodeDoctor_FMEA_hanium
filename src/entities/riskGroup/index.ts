@@ -1,4 +1,4 @@
-// ? RiskGroup ¸ğµâ ¿ÜºÎ ³ëÃâ ÀÎÅÍÆäÀÌ½º
+// ? RiskGroup ëª¨ë“ˆ ì™¸ë¶€ ë…¸ì¶œ ì¸í„°í˜ì´ìŠ¤
 
 export type { RiskGroup } from './model';
 
