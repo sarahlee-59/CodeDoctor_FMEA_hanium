@@ -16,6 +16,7 @@
     "@types/react-tabs": "^5.0.4",
     "html2canvas": "^1.4.1",
     "jspdf": "^3.0.1",
+    "jspdf-autotable": "^5.0.2",
     "motion": "^12.23.12",
     "papaparse": "^5.5.2",
     "react": "^19.1.0",

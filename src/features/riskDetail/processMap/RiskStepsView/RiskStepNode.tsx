@@ -5,6 +5,7 @@ import { getFMEAItemById } from '../../../../entities/fmeaData';
 export interface RiskStepNodeProps {
   node: RiskStepNode;
   level: number;
+  data: RiskStepNode[]; // 🎯 전체 트리 데이터 추가
   onNodeClick?: (node: RiskStepNode) => void;
   onNodeEdit?: (nodeId: string, newName: string) => void;
   onNodeDelete?: (nodeId: string) => void;
@@ -29,6 +30,7 @@ export interface RiskStepNodeProps {
 const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
   node,
   level,
+  data, // 🎯 data prop 추가
   onNodeClick,
   onNodeEdit,
   onNodeDelete,
@@ -131,7 +133,12 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
           <span
             key={index}
             style={{
-              backgroundColor: '#fef3c7' // 연한 노란색 배경만 적용
+              backgroundColor: '#fef3c7', // 연한 노란색 배경
+              color: '#1f2937', // 🎯 어두운 회색 텍스트 (가독성 향상)
+              fontWeight: 'bold', // 🎯 굵은 글씨로 강조
+              padding: '1px 2px', // 🎯 약간의 패딩으로 가독성 향상
+              borderRadius: '2px', // 🎯 둥근 모서리
+              textShadow: 'none' // 🎯 텍스트 그림자 제거
             }}
           >
             {part}
@@ -233,6 +240,77 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
         <path d="M3.5 2A1.5 1.5 0 0 0 2 3.5v9A1.5 1.5 0 0 0 3.5 14h9a1.5 1.5 0 0 0 1.5-1.5V6.621a1.5 1.5 0 0 0-.44-1.06L9.94 1.94A1.5 1.5 0 0 0 8.878 1.5H3.5zM4 4a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2A.5.5 0 0 1 4 4zm0 2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5A.5.5 0 0 1 4 6zm0 2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5A.5.5 0 0 1 4 8z"/>
       </svg>
     );
+  };
+
+  // 🎯 부모 노드의 주어진 레벨에 해당하는 order를 찾는 헬퍼 함수
+  const findParentOrder = (parentId: string | null, targetLevel: number): number => {
+    if (!parentId) return 0;
+    
+    // 전체 트리 데이터에서 부모 노드 찾기 (재귀적)
+    const findNodeInTree = (nodes: any[], searchId: string): any | null => {
+      for (const node of nodes) {
+        if (node.id === searchId) {
+          return node;
+        }
+        if (node.children) {
+          const found = findNodeInTree(node.children, searchId);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
+    
+    // 부모 노드 찾기 (props로 전달받은 전체 데이터 사용)
+    const parentNode = findNodeInTree(data, parentId);
+    if (!parentNode) return 0;
+    
+    // 🎯 수정: targetLevel이 아닌 실제 부모 노드의 order 반환
+    return parentNode.order;
+  };
+
+  // 🎯 새로운 함수: 전체 경로의 번호를 생성하는 함수
+  const generateFullPathNumber = (node: any): string => {
+    // 🎯 Failure Mode (isFolder가 false이고 level이 2 이상)는 번호 없음
+    if (!(node as any).isFolder && (node as any).level >= 2) {
+      return '';
+    }
+    
+    if ((node as any).level === 0) {
+      // Level 0: Major Process
+      return `${(node as any).order + 1}`;
+    }
+    
+    // Level 1+: 부모들의 경로를 따라가며 번호 생성
+    const pathNumbers: number[] = [];
+    let currentNode = node;
+    
+    // 현재 노드부터 루트까지 거슬러 올라가며 order 수집
+    while ((currentNode as any).parentId) {
+      pathNumbers.unshift((currentNode as any).order + 1);
+      
+      // 부모 노드 찾기
+      const findParentInTree = (nodes: any[], searchId: string): any | null => {
+        for (const n of nodes) {
+          if (n.id === searchId) return n;
+          if (n.children) {
+            const found = findParentInTree(n.children, searchId);
+            if (found) return found;
+          }
+        }
+        return null;
+      };
+      
+      const parent = findParentInTree(data, (currentNode as any).parentId);
+      if (!parent) break;
+      currentNode = parent;
+    }
+    
+    // 루트 노드의 order 추가
+    if ((currentNode as any).level === 0) {
+      pathNumbers.unshift((currentNode as any).order + 1);
+    }
+    
+    return pathNumbers.join('.');
   };
 
   return (
@@ -482,25 +560,29 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
                 }}
               >
                 {(() => {
-                  // 하이픈을 기준으로 문자열 분리 (더 확실한 방법)
-                  const hyphenIndex = (node as any).name.indexOf(' - ');
+                  // 🎯 새로운 generateFullPathNumber 함수 사용
+                  const fullPathNumber = generateFullPathNumber(node);
                   
-                  if (hyphenIndex > 0) {
-                    // 하이픈 앞의 모든 텍스트를 인덱스로 처리 (공백 문자 제거)
-                    const indexPart = (node as any).name.substring(0, hyphenIndex).trim();
-                    const titlePart = (node as any).name.substring(hyphenIndex + 3).trim(); // ' - ' 이후 부분
-                    
+                  // 🎯 Failure Mode는 번호 없이 표시
+                  if (fullPathNumber === '') {
                     return (
-                      <>
-                        <span className="font-bold text-slate-100">{highlightSearchTerm(indexPart, searchTerm)}</span>
-                        <span className="text-slate-400 mx-1">-</span>
-                                                 <span className="text-slate-100">{highlightSearchTerm(titlePart, searchTerm)}</span>
-                      </>
+                      <span className="text-slate-100">
+                        {highlightSearchTerm((node as any).name, searchTerm)}
+                      </span>
                     );
                   }
                   
-                                     // 하이픈이 없는 경우 원래 텍스트 그대로 표시 (하이라이트 적용)
-                   return <span className="text-slate-100">{highlightSearchTerm((node as any).name, searchTerm)}</span>;
+                  // 🎯 폴더나 Step은 번호와 함께 표시
+                  return (
+                    <>
+                      <span className="font-bold text-slate-100">
+                        {highlightSearchTerm(`${fullPathNumber} - `, searchTerm)}
+                      </span>
+                      <span className="text-slate-100">
+                        {highlightSearchTerm((node as any).name, searchTerm)}
+                      </span>
+                    </>
+                  );
                 })()}
               </span>
             </div>
@@ -638,6 +720,7 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
               key={child.id}
               node={child}
               level={level + 1}
+              data={data} // 🎯 data prop 전달
               onNodeClick={onNodeClick}
               onNodeEdit={onNodeEdit}
               onNodeDelete={onNodeDelete}

@@ -71,7 +71,7 @@ src/
 
 ### 비즈니스 로직 훅 & 매니저
 - **`useRiskList()`** - 위험 목록 상태 관리
-- **`useRiskDetail(riskId)`** - 개별 위험 상세 데이터 관리
+- **`useRiskDetail(riskGroupId)`** - Risk Group 상세 데이터 관리
 - **`useModal(isOpen)`** - 모달 상태 제어
 - **`RiskStepTreeDataManager`** - 트리 데이터 변환 및 관리
 - **`RiskStepEditManager`** - 트리 노드 편집 (추가/삭제/수정)

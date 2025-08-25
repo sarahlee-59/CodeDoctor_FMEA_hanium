@@ -9,6 +9,7 @@ import PropertySettingModal from '../../../features/riskGroup/ui/PropertySetting
 import LevelTagManagementModal from '../../../shared/ui/LevelTagManagementModal';
 import Layout from '../../../app/layout';
 import Toolbar from '../../../widgets/Toolbar';
+
 import { 
   FiFolder, 
   FiBarChart, 
@@ -20,11 +21,11 @@ import {
 } from 'react-icons/fi';
 
 export default function ProcessMapPage() {
-  const { riskId } = useParams();
+  const { riskGroupId } = useParams();
   const navigate = useNavigate();
-  const parsedRiskId = typeof riskId === 'string' ? parseInt(riskId, 10) : null;
+  const parsedRiskGroupId = typeof riskGroupId === 'string' ? parseInt(riskGroupId, 10) : null;
   
-  const { riskGroup, flatItems, isLoading, error, updateRiskGroupInfo } = useRiskDetail(parsedRiskId);
+  const { riskGroup, flatItems, isLoading, error, isDataLoaded, updateRiskGroupInfo } = useRiskDetail(parsedRiskGroupId);
   const propertyModal = useModal(false);
   const levelTagModal = useModal(false);
   const [activeTab, setActiveTab] = useState('process-map');
@@ -42,16 +43,16 @@ export default function ProcessMapPage() {
     rtUpdateEnabled,
     setRtUpdateEnabled,
     handleDataUpdate
-  } = useRiskDataFlow({ riskId: parsedRiskId || 0, flatItems: flatItems || [] });
+  } = useRiskDataFlow({ riskGroupId: parsedRiskGroupId || 0, flatItems: flatItems || [] });
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
     if (tab === 'fmea-table') {
-      navigate(`/riskGroup/${riskId}/fmea_table`);
+      navigate(`/riskGroup/${riskGroupId}/fmea_table`);
     } else if (tab === 'fault-tree-analysis') {
-      navigate(`/riskGroup/${riskId}/fault_tree`);
+      navigate(`/riskGroup/${riskGroupId}/fault_tree`);
     } else if (tab === 'report') {
-      navigate(`/riskGroup/${riskId}/report`);
+      navigate(`/riskGroup/${riskGroupId}/report`);
     }
   };
 
@@ -129,7 +130,7 @@ export default function ProcessMapPage() {
   };
 
   const handlePropertySave = (formData: any) => {
-    updateRiskInfo(formData);
+    updateRiskGroupInfo(formData);
     propertyModal.close();
   };
 
@@ -178,25 +179,29 @@ export default function ProcessMapPage() {
           />
         </>
       }
-    >
-                           <div className="flex flex-col h-full w-full">
-         {/* 메인 컨텐츠 영역 */}
-         <div className="flex-1 flex">
-           {/* 메인 컨텐츠 - 두 뷰 동시 표시 (40:60 비율) */}
-           <div className="flex-1 p-6 bg-slate-900">
-             <div className="flex gap-6 h-full">
-               {/* Process Steps View - 40% */}
-               <div className="w-2/5">
-                 <RiskStepsContainer 
-                   flatItems={flatItems || []} 
-                   riskId={riskGroup.id}
-                   onFlatItemUpdate={(updatedFlatItems) => updateRiskGroupInfo({ flatItems: updatedFlatItems })}
-                   selectedItem={selectedItem}
-                   onItemSelect={setSelectedItem}
-                   onDataUpdate={handleDataUpdate}
-                   rtUpdateEnabled={rtUpdateEnabled}
-                 />
-               </div>
+          >
+        <div className="flex flex-col h-full w-full">
+            {/* 메인 컨텐츠 영역 */}
+            <div className="flex-1 flex">
+              {/* 메인 컨텐츠 - 두 뷰 동시 표시 (40:60 비율) */}
+              <div className="flex-1 p-6">
+                <div className="flex gap-6 h-full">
+                  {/* Process Steps View - 40% */}
+                  <div className="w-2/5">
+                    <RiskStepsContainer 
+                      flatItems={flatItems || []} 
+                      riskGroupId={riskGroup.id}
+                      isDataLoaded={isDataLoaded}
+                      onFlatItemUpdate={(updatedFlatItems) => {
+                        // flatItems는 별도로 관리되므로 여기서는 처리하지 않음
+                        console.log('Flat items updated:', updatedFlatItems);
+                      }}
+                      selectedItem={selectedItem}
+                      onItemSelect={setSelectedItem}
+                      onDataUpdate={handleDataUpdate}
+                      rtUpdateEnabled={rtUpdateEnabled}
+                    />
+                  </div>
 
                {/* Flow Visualization View - 60% */}
                <div className="w-3/5">
@@ -293,7 +298,10 @@ export default function ProcessMapPage() {
                      <FiUsers className="w-3 h-3 inline mr-1.5" />
                      Assign Team
                    </button>
-                   <button className="w-full text-left px-2 py-1.5 text-xs text-slate-200 hover:bg-slate-600 rounded-md transition-colors">
+                   <button 
+                     onClick={() => navigate(`/riskGroup/${riskGroupId}/report`)}
+                     className="w-full text-left px-2 py-1.5 text-xs text-slate-200 hover:bg-slate-600 rounded-md transition-colors"
+                   >
                      <FiTrendingUp className="w-3 h-3 inline mr-1.5" />
                      Generate Report
                    </button>
@@ -328,6 +336,6 @@ export default function ProcessMapPage() {
            </div>
          </div>
        </div>
-    </Layout>
-  );
-} 
+      </Layout>
+    );
+  } 

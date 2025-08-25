@@ -239,18 +239,23 @@ const LevelTagManagementModal: React.FC<LevelTagManagementModalProps> = ({
       return `${index + 1} - ${tag.name}`;
     }
     
-    // Level 1+: 1.1, 1.2, 2.1, 2.2...
-    // 부모 레벨을 찾아서 번호 구성
-    const parentLevel = tag.level - 1;
-    const parentTag = levelTags.find(t => t.level === parentLevel);
+    // Level 1+: 1.1, 1.2, 1.3... (같은 부모 레벨 아래에서 순차적으로)
+    // 같은 level의 태그들을 찾아서 순서대로 번호 부여
+    const sameLevelTags = levelTags.filter(t => t.level === tag.level);
+    const currentIndex = sameLevelTags.findIndex(t => t.id === tag.id);
     
-    if (parentTag) {
-      const parentIndex = levelTags.findIndex(t => t.level === parentLevel);
-      const currentIndex = levelTags.filter(t => t.level === tag.level).findIndex(t => t.id === tag.id);
-      return `${parentIndex + 1}.${currentIndex + 1} - ${tag.name}`;
+    if (tag.level === 1) {
+      // Level 1: 1.1, 1.2, 1.3... (Major Process 아래)
+      return `1.${currentIndex + 1} - ${tag.name}`;
+    } else if (tag.level === 2) {
+      // Level 2: 1.1.1, 1.1.2, 1.1.3... (Step 아래)
+      return `1.1.${currentIndex + 1} - ${tag.name}`;
+    } else if (tag.level === 3) {
+      // Level 3: 1.1.1.1, 1.1.1.2... (Failure Mode 아래)
+      return `1.1.1.${currentIndex + 1} - ${tag.name}`;
     }
     
-    // 부모가 없으면 단순 인덱스
+    // 기본: 단순 인덱스
     return `${index + 1} - ${tag.name}`;
   }, [levelTags]);
 

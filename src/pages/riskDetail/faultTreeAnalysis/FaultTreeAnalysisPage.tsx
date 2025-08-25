@@ -9,7 +9,7 @@ import useModal from '../../../shared/hooks/useModal';
 import Toolbar from '../../../widgets/Toolbar';
 
 export default function FaultTreeAnalysisPage() {
-  const { riskId } = useParams<{ riskId: string }>();
+  const { riskGroupId } = useParams<{ riskGroupId: string }>();
   const navigate = useNavigate();
   const propertyModal = useModal();
   
@@ -18,15 +18,15 @@ export default function FaultTreeAnalysisPage() {
     isLoading, 
     error, 
     updateRiskGroupInfo
-  } = useRiskDetail(Number(riskId));
+  } = useRiskDetail(Number(riskGroupId));
 
   const handleTabChange = (tab: string) => {
     if (tab === 'process-map') {
-      navigate(`/riskGroup/${riskId}/process_map`);
+      navigate(`/riskGroup/${riskGroupId}/process_map`);
     } else if (tab === 'fmea-table') {
-      navigate(`/riskGroup/${riskId}/fmea_table`);
+      navigate(`/riskGroup/${riskGroupId}/fmea_table`);
     } else if (tab === 'report') {
-      navigate(`/riskGroup/${riskId}/report`);
+      navigate(`/riskGroup/${riskGroupId}/report`);
     }
   };
 
@@ -112,7 +112,7 @@ export default function FaultTreeAnalysisPage() {
       }
     >
       <div className="flex-1 px-4 pt-2 pb-4">
-        <div className="rounded-md h-full overflow-hidden flex flex-col bg-slate-900">
+        <div className="rounded-md h-full overflow-hidden flex flex-col">
           {/* Header */}
           <div className="px-5 pt-4 pb-3 border-b border-slate-700 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-700">
             <h2 className="text-xl font-bold text-white mb-0.5">Fault Tree Analysis</h2>
@@ -123,12 +123,12 @@ export default function FaultTreeAnalysisPage() {
           <div className="flex-1 grid grid-cols-12 gap-4 p-4">
             {/* Left: Analysis Table (40%) */}
             <div className="col-span-12 lg:col-span-5 border border-slate-700 rounded-lg overflow-hidden bg-slate-800" style={{ height: '70vh' }}>
-              <FaultTreeAnalysisTable riskId={Number(riskId)} maxHeightClass="max-h-[70vh]" />
+              <FaultTreeAnalysisTable riskGroupId={Number(riskGroupId)} maxHeightClass="max-h-[70vh]" />
             </div>
             {/* Right: Diagram (60%) */}
             <div className="col-span-12 lg:col-span-7 border border-slate-700 rounded-lg overflow-hidden bg-slate-800" style={{ height: '70vh' }}>
               <div className="h-full">
-                <FaultTreeDiagram riskId={Number(riskId)} finalGoal={risk.finalGoal} />
+                <FaultTreeDiagram riskGroupId={Number(riskGroupId)} finalGoal={riskGroup.finalGoal} />
               </div>
             </div>
           </div>

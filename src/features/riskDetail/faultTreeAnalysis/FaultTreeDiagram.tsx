@@ -15,11 +15,11 @@ import { FaultTreeManager, type FaultTreeNode } from './managers/FaultTreeManage
 import { FaultTreeUIManager } from './managers/FaultTreeUIManager';
 
 interface FaultTreeDiagramProps {
-  riskId: number;
+  riskGroupId: number;
   finalGoal?: string;
 }
 
-const FaultTreeDiagram: React.FC<FaultTreeDiagramProps> = ({ riskId, finalGoal }) => {
+const FaultTreeDiagram: React.FC<FaultTreeDiagramProps> = ({ riskGroupId, finalGoal }) => {
   const [, forceUpdate] = useState({});
   const triggerRerender = () => forceUpdate({});
   
@@ -77,11 +77,11 @@ const FaultTreeDiagram: React.FC<FaultTreeDiagramProps> = ({ riskId, finalGoal }
 
   // Major Process 목록 가져오기
   const majorProcesses = useMemo(() => {
-    const flatItems = getFlatItemsForRiskGroup(riskId);
+    const flatItems = getFlatItemsForRiskGroup(riskGroupId);
     return flatItems
       .filter(item => item.level === 0 && item.isFolder)
       .sort((a, b) => a.order - b.order);
-  }, [riskId]);
+  }, [riskGroupId]);
 
   // 첫 번째 프로세스를 기본 선택으로 설정
   useEffect(() => {
@@ -147,7 +147,7 @@ const FaultTreeDiagram: React.FC<FaultTreeDiagramProps> = ({ riskId, finalGoal }
 
   // FlatItem을 Fault Tree 구조로 변환
   const faultTreeData = useMemo(() => {
-    const flatItems = getFlatItemsForRiskGroup(riskId);
+    const flatItems = getFlatItemsForRiskGroup(riskGroupId);
     
     // Top Event (최상위 이벤트)
     const topEvent: FaultTreeNode = {
@@ -225,7 +225,7 @@ const FaultTreeDiagram: React.FC<FaultTreeDiagramProps> = ({ riskId, finalGoal }
     });
 
     return topEvent;
-  }, [riskId, finalGoal, selectedMajorProcess, majorProcesses]);
+  }, [riskGroupId, finalGoal, selectedMajorProcess, majorProcesses]);
 
   // 노드 위치 계산 (좌→우 방향, 겹침 방지 개선)
   const positionedTree = useMemo(() => {

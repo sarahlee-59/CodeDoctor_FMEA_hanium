@@ -4,9 +4,9 @@ import Button from '../../../shared/ui/Button';
 
 interface RiskGroupTableProps {
   risks: RiskGroup[];
-  onRiskSelect: (riskId: number) => void;
+  onRiskSelect: (riskGroupId: number) => void;
   onRiskEdit: (risk: RiskGroup) => void;
-  onRiskDelete: (riskId: number) => void;
+  onRiskDelete: (riskGroupId: number) => void;
 }
 
 const RiskGroupTable: React.FC<RiskGroupTableProps> = ({

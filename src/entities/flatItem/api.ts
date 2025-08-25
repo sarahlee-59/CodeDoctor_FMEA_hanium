@@ -145,3 +145,19 @@ export function deleteFlatItemsForRiskGroup(riskGroupId: number): void {
   const filteredItems = allItems.filter(item => item.riskGroupId !== riskGroupId);
   saveFlatItemsToStorage(filteredItems);
 }
+
+// ? 디버깅용 함수들
+export function debugFlatItemsStorage(): void {
+  const allItems = getFlatItemsFromStorage();
+  console.log('🔍 Storage:', FLAT_ITEMS_STORAGE_KEY, '| Total Items:', allItems.length);
+}
+
+export function debugFlatItemsForRiskGroup(riskGroupId: number): void {
+  const allItems = getFlatItemsFromStorage();
+  const itemsForRiskGroup = allItems.filter(item => item.riskGroupId === riskGroupId);
+  
+  if (itemsForRiskGroup.length === 0) {
+    console.log('❌ No items found for RiskGroup', riskGroupId);
+    console.log('Available riskGroupIds in storage:', [...new Set(allItems.map(item => item.riskGroupId))]);
+  }
+}

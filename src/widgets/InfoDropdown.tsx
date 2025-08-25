@@ -12,7 +12,7 @@ const InfoDropdown: React.FC<InfoDropdownProps> = ({ isOpen, onClose, isClosing 
   const systemInfo = {
     version: '1.0.0 (onDev)',
     lastUpdate: '2025.08.03',
-    environment: process.env.NODE_ENV === 'development' ? 'Development' : 'Production',
+    environment: import.meta.env.DEV ? 'Development' : 'Production',
     projectName: 'FMEA Analytics',
     company: '2025 CodeDoctor'
   };

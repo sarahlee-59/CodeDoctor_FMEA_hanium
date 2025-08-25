@@ -15,7 +15,7 @@ import {
 } from '../../entities/fmeaData';
 
 // CSV 파일 파싱 함수
-const parseCSV = (file: File, riskGroupId?: number): Promise<FMEAItem[]> => {
+const parseCSV = (file: File, riskGroupId?: number): Promise<any[]> => {
   return new Promise((resolve, reject) => {
     Papa.parse(file, {
       header: true,
@@ -35,7 +35,7 @@ const parseCSV = (file: File, riskGroupId?: number): Promise<FMEAItem[]> => {
 };
 
 // Excel 파일 파싱 함수
-const parseExcel = async (file: File, riskGroupId?: number): Promise<FMEAItem[]> => {
+const parseExcel = async (file: File, riskGroupId?: number): Promise<any[]> => {
   console.log('🔍 [PARSE EXCEL] Excel 파일 파싱 시작');
   console.log('📁 파일 정보:', { name: file.name, size: file.size, type: file.type });
   console.log('🆔 Risk Group ID:', riskGroupId);
@@ -102,7 +102,7 @@ interface CSVRawData {
 }
 
 // 🎯 1단계: 원시 데이터를 FMEA 항목으로 매핑
-const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): FMEAItem[] => {
+const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): any[] => {
   console.log('🔄 [MAP DATA] FMEAItem 매핑 시작');
   console.log('📊 원시 데이터 개수:', rawData.length);
   
@@ -127,63 +127,142 @@ const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): FME
                      possibleKeys[0] || null;
   }
 
-  // Step # 값들 수집 및 자동 번호 생성
-  const explicitStepNumbers = new Set<number>();
-  const itemsWithStepNumbers: Array<{ item: CSVRawData; stepNumber: number | null; originalIndex: number }> = [];
+  // 🎯 Order 파싱 및 자동 번호 부여
+  const itemsWithOrder: Array<{ item: CSVRawData; order: number; originalIndex: number; level: number }> = [];
+  const itemsWithoutOrder: Array<{ item: CSVRawData; originalIndex: number; autoOrder?: number; level: number }> = [];
   
   validData.forEach((item, index) => {
-    let stepNumber: number | null = null;
+    // 🎯 컬럼명으로 level 구분
+    let level = 0;
+    let order = 0;
+    let name = '';
+    let shouldAddToOrdered = false;
     
-    if (stepNumberColumn && item[stepNumberColumn]) {
-      const rawValue = item[stepNumberColumn];
-      const stepNumberValue = typeof rawValue === 'string' ? parseInt(rawValue, 10) : rawValue;
-      
-      if (typeof stepNumberValue === 'number' && !isNaN(stepNumberValue) && stepNumberValue > 0) {
-        stepNumber = stepNumberValue;
-        explicitStepNumbers.add(stepNumber);
+    // Level 0: Major Process
+    if (item['Major Processes']) {
+      level = 0;
+      const majorProcess = String(item['Major Processes']).replace(/[\r\n\t]+/g, ' ').trim();
+      // "숫자 - " 패턴 확인
+      const orderMatch = majorProcess.match(/^(\d+)\s*-\s*/);
+      if (orderMatch) {
+        order = parseInt(orderMatch[1]) - 1; // 시스템은 0부터 시작하므로 -1
+        name = majorProcess.replace(/^(\d+)\s*-\s*/, '').trim(); // 숫자 제거
+        shouldAddToOrdered = true;
+      } else {
+        // Order가 없는 경우: 나중에 자동 번호 부여
+        itemsWithoutOrder.push({ item, originalIndex: index, level: 0 });
       }
     }
+    // Level 1: Step
+    else if (item['Step']) {
+      level = 1;
+      const step = String(item['Step']).replace(/[\r\n\t]+/g, ' ').trim();
+      // "숫자.숫자 - " 패턴 확인
+      const orderMatch = step.match(/^(\d+)\.(\d+)\s*-\s*/);
+      if (orderMatch) {
+        const majorOrder = parseInt(orderMatch[1]) - 1; // Major Process order
+        const stepOrder = parseInt(orderMatch[2]) - 1; // Step order
+        order = stepOrder; // Step의 order는 해당 Major Process 내에서의 순서
+        name = step.replace(/^(\d+\.\d+)\s*-\s*/, '').trim(); // 숫자 제거
+        // Major Process order도 저장 (나중에 parentId 연결용)
+        item.majorProcessOrder = majorOrder;
+        shouldAddToOrdered = true;
+      } else {
+        // Order가 없는 경우: 나중에 자동 번호 부여
+        itemsWithoutOrder.push({ item, originalIndex: index, level: 1 });
+      }
+    }
+    // Level 2: Failure Mode
+    else if (item['Potential Failure Modes']) {
+      level = 2;
+      const failureMode = String(item['Potential Failure Modes']).replace(/[\r\n\t]+/g, ' ').trim();
+      // "숫자.숫자.숫자 - " 패턴 확인
+      const orderMatch = failureMode.match(/^(\d+)\.(\d+)\.(\d+)\s*-\s*/);
+      if (orderMatch) {
+        const majorOrder = parseInt(orderMatch[1]) - 1; // Major Process order
+        const stepOrder = parseInt(orderMatch[2]) - 1; // Step order
+        const failureOrder = parseInt(orderMatch[3]) - 1; // Failure Mode order
+        order = failureOrder; // Failure Mode의 order는 해당 Step 내에서의 순서
+        name = failureMode.replace(/^(\d+\.\d+\.\d+)\s*-\s*/, '').trim(); // 숫자 제거
+        // Major Process와 Step order도 저장 (나중에 parentId 연결용)
+        item.majorProcessOrder = majorOrder;
+        item.stepOrder = stepOrder;
+        shouldAddToOrdered = true;
+      } else {
+        // Order가 없는 경우: 나중에 자동 번호 부여
+        itemsWithoutOrder.push({ item, originalIndex: index, level: 2 });
+      }
+    }
+    // 기타 컬럼이 있는 경우
+    else {
+      // Order가 없는 경우: 나중에 자동 번호 부여
+      itemsWithoutOrder.push({ item, originalIndex: index, level: 0 });
+    }
     
-    itemsWithStepNumbers.push({ item, stepNumber, originalIndex: index });
+    // 🎯 Order가 있는 항목들 저장
+    if (shouldAddToOrdered) {
+      itemsWithOrder.push({ 
+        item: { ...item, level, name }, 
+        order, 
+        originalIndex: index,
+        level 
+      });
+    }
   });
   
-  // 자동 번호 생성 (중복 방지)
-  const itemsWithoutStepNumber = itemsWithStepNumbers.filter(item => item.stepNumber === null);
-  const allUsedNumbers = new Set(explicitStepNumbers);
-  const autoAssignedNumbers: number[] = [];
+  // 🎯 최대 Order 계산
+  const maxOrder = itemsWithOrder.length > 0 
+    ? Math.max(...itemsWithOrder.map(item => item.order))
+    : 0;
   
-  let candidate = 1;
-  for (let i = 0; i < itemsWithoutStepNumber.length; i++) {
-    while (allUsedNumbers.has(candidate)) {
-      candidate++;
-    }
-    autoAssignedNumbers.push(candidate);
-    allUsedNumbers.add(candidate);
-    candidate++;
-  }
+  // 🎯 Order가 없는 항목들에 순차적 번호 부여
+  let nextOrder = maxOrder + 1;
+  itemsWithoutOrder.forEach(item => {
+    item.autoOrder = nextOrder++;
+  });
   
-  let autoAssignIndex = 0;
-  const generatedIds: string[] = [];
+  // 🎯 모든 항목을 Order 순서대로 정렬
+  const allItems = [
+    ...itemsWithOrder,
+    ...itemsWithoutOrder.map(item => ({ 
+      item: item.item, 
+      order: item.autoOrder!, // 🎯 autoOrder는 항상 존재함
+      originalIndex: item.originalIndex 
+    }))
+  ].sort((a, b) => a.order - b.order);
   
-  const mappedItems = itemsWithStepNumbers.map(({ item, stepNumber }) => {
-    const finalStepNumber = stepNumber !== null ? stepNumber : autoAssignedNumbers[autoAssignIndex++];
-    
+  console.log('🔢 Order 파싱 결과:', {
+    itemsWithOrder: itemsWithOrder.length,
+    itemsWithoutOrder: itemsWithoutOrder.length,
+    maxOrder,
+    nextOrder: nextOrder - 1
+  });
+  
+  const mappedItems = allItems.map(({ item, order }) => {
     // Major Process 추출 (첫 번째 컬럼에서)
     const majorProcessKey = Object.keys(item).find(key => 
       key.toLowerCase().includes('major') || 
       key.toLowerCase().includes('process') ||
       key === 'Major Processes'
     );
-    const majorProcess = majorProcessKey ? item[majorProcessKey] : 'Unnamed Major Process';
+    const majorProcess = majorProcessKey ? 
+      String(item[majorProcessKey]).replace(/[\r\n\t]+/g, ' ').trim() : 
+      'Unnamed Major Process';
+    
+    // 🎯 핵심 로그: Major Process 이름에서 인덱스 파싱 결과
+    console.log(`🎯 [Major Process 파싱] "${majorProcess}" → Order: ${order}`);
     
     // Step 추출
-    const step = item['Step'] || 'Unnamed Step';
+    const step = item['Step'] ? 
+      String(item['Step']).replace(/[\r\n\t]+/g, ' ').trim() : 
+      'Unnamed Step';
     
     // SubStep 추출
     const subStepKey = Object.keys(item).find(key => 
       key.toLowerCase().includes('sub') && key.toLowerCase().includes('step')
     );
-    const subStep = subStepKey ? item[subStepKey] : '';
+    const subStep = subStepKey ? 
+      String(item[subStepKey]).replace(/[\r\n\t]+/g, ' ').trim() : '';
     
     // Potential Failure Modes 추출
     const failureModesKey = Object.keys(item).find(key => 
@@ -218,18 +297,13 @@ const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): FME
     );
     const notes = notesKey ? item[notesKey] : '';
     
-    // 고유 ID 생성 - generateUCID() 대신 generateFailureModeId 사용
-    // itemId는 여기서 생성하지 않고 convertFMEAItemsToFlatItems에서 생성
-    const itemId = ''; // ID는 나중에 생성
-    generatedIds.push(itemId);
-    
-    return {
-      itemId,
+    const result = {
+      itemId: '', // ID는 나중에 생성
       majorProcesses: typeof majorProcess === 'string' ? majorProcess : String(majorProcess),
       step: typeof step === 'string' ? step : String(step),
       substep: typeof subStep === 'string' ? subStep : String(subStep),
-      stepNumber: String(finalStepNumber),
-      stepOrder: finalStepNumber, // 🎯 stepOrder 필드에 Excel의 'Step #' 값 설정
+      stepNumber: String(order), // 🎯 파싱된 Order 사용
+      stepOrder: order, // 🎯 파싱된 Order 사용
       potentialFailureModes: typeof potentialFailureModes === 'string' ? potentialFailureModes : String(potentialFailureModes),
       potentialCausesOfFailure: typeof potentialCausesOfFailure === 'string' ? potentialCausesOfFailure : String(potentialCausesOfFailure),
       potentialEffectsOfFailure: typeof potentialEffectsOfFailure === 'string' ? potentialEffectsOfFailure : String(potentialEffectsOfFailure),
@@ -240,12 +314,14 @@ const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): FME
       rankNumber: typeof rankNumber === 'number' ? rankNumber : Number(rankNumber) || 0,
       notes: typeof notes === 'string' ? notes : String(notes)
     };
+    
+    return result;
   });
   
   // Major Process별로 그룹화
-  const majorProcessGroups = new Map<string, FMEAItem[]>();
+  const majorProcessGroups = new Map<string, any[]>();
   mappedItems.forEach(item => {
-    const majorProcessKey = item.majorProcesses;
+    const majorProcessKey = item.majorProcesses.replace(/[\r\n\t]+/g, ' ').trim();
     if (!majorProcessGroups.has(majorProcessKey)) {
       majorProcessGroups.set(majorProcessKey, []);
     }
@@ -256,7 +332,7 @@ const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): FME
   const sortedMajorProcesses = Array.from(majorProcessGroups.keys()).sort();
   
   // 정렬된 순서로 FMEA 항목 재구성
-  const sortedItems: FMEAItem[] = [];
+  const sortedItems: any[] = [];
   sortedMajorProcesses.forEach(majorProcess => {
     const items = majorProcessGroups.get(majorProcess)!;
     // Step Number로 정렬 (문자열을 숫자로 변환)
@@ -268,7 +344,7 @@ const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): FME
 };
 
 // 🎯 2단계: FMEA 항목을 FlatItem으로 변환 (FMEAItem은 별도 저장)
-const convertFMEAItemsToFlatItems = (items: FMEAItem[], riskGroupId: number): FlatItem[] => {
+const convertFMEAItemsToFlatItems = (items: any[], riskGroupId: number): FlatItem[] => {
   console.log('🔄 [CONVERT] FMEAItem → FlatItem 변환 시작');
   console.log('📊 입력 FMEAItem 개수:', items.length);
   console.log('🆔 Risk Group ID:', riskGroupId);
@@ -276,9 +352,10 @@ const convertFMEAItemsToFlatItems = (items: FMEAItem[], riskGroupId: number): Fl
   const flatItems: FlatItem[] = [];
   
   // Major Process별로 그룹화
-  const majorProcessGroups = new Map<string, FMEAItem[]>();
+  const majorProcessGroups = new Map<string, any[]>();
   items.forEach(item => {
-    const majorProcessKey = item.majorProcesses;
+    const majorProcessKey = item.majorProcesses.replace(/[\r\n\t]+/g, ' ').trim();
+    
     if (!majorProcessGroups.has(majorProcessKey)) {
       majorProcessGroups.set(majorProcessKey, []);
     }
@@ -286,26 +363,37 @@ const convertFMEAItemsToFlatItems = (items: FMEAItem[], riskGroupId: number): Fl
   });
   
   // Major Process FlatItem들 생성
-  let majorProcessOrder = 0;
   majorProcessGroups.forEach((items, majorProcessName) => {
-    const cleanMajorProcessName = majorProcessName.trim();
+    const cleanMajorProcessName = majorProcessName.replace(/[\r\n\t]+/g, ' ').trim();
+    
+    // 🎯 name에서 숫자 제거 (하이픈 이전 부분 제거)
+    const cleanName = cleanMajorProcessName.replace(/^(\d+)\s*-\s*/, '').trim();
+    
+    // 🎯 파싱된 order를 그대로 사용 (시스템은 0부터 시작하므로 -1)
+    const parsedOrder = parseInt(items[0].stepNumber) - 1; // "9 - Plan Approval" → 9-1 = 8
+    
+    // 🎯 핵심 로그: Major Process FlatItem 생성
+    console.log(`🎯 [FlatItem 생성] "${cleanMajorProcessName}" → 순수 이름: "${cleanName}" → 파싱된 Order: ${items[0].stepNumber} → 시스템 Order: ${parsedOrder}`);
+    
     const majorProcessItem: FlatItem = {
       id: generateFolderId(),
       riskGroupId,
-      name: cleanMajorProcessName,
+      name: cleanName, // 🎯 순수한 이름만 저장 (숫자 제거)
       level: 0,
       parentId: null,
       isFolder: true,
-      order: majorProcessOrder,
+      order: parsedOrder, // 🎯 파싱된 order 사용 (시스템은 0부터 시작)
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
     flatItems.push(majorProcessItem);
     
     // Step별로 그룹화
-    const stepGroups = new Map<string, FMEAItem[]>();
+    const stepGroups = new Map<string, any[]>();
     items.forEach(item => {
-      const stepKey = item.step || 'Unnamed Step';
+      const stepKey = item.step ? 
+        item.step.replace(/[\r\n\t]+/g, ' ').trim() : 
+        'Unnamed Step';
       if (!stepGroups.has(stepKey)) {
         stepGroups.set(stepKey, []);
       }
@@ -315,31 +403,40 @@ const convertFMEAItemsToFlatItems = (items: FMEAItem[], riskGroupId: number): Fl
     // Step FlatItem들 생성
     let stepOrder = 0;
     stepGroups.forEach((stepItems, stepName) => {
+      const cleanStepName = stepName.replace(/[\r\n\t]+/g, ' ').trim();
+      
+      // 🎯 name에서 숫자 제거 (하이픈 이전 부분 제거)
+      const cleanStepNameWithoutNumber = cleanStepName.replace(/^(\d+\.\d+)\s*-\s*/, '').trim();
+      
+      // 🎯 Step의 order는 해당 Major Process 내에서의 순서
+      const stepOrderInProcess = stepOrder;
+      
       const stepItem: FlatItem = {
         id: generateFolderId(),
         riskGroupId,
-        name: stepName,
+        name: cleanStepNameWithoutNumber, // 🎯 순수한 이름만 저장 (숫자 제거)
         level: 1,
         parentId: majorProcessItem.id,
         isFolder: true,
-        order: stepOrder++,
+        order: stepOrderInProcess, // 🎯 Major Process 내에서의 순서
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
       flatItems.push(stepItem);
       
-      // Failure Mode FlatItem들 생성 (fmeaData 제거)
+      stepOrder++; // 🎯 Step 순서 증가
+      
+      // Failure Mode FlatItem들 생성
       stepItems.forEach((item, failureModeIndex) => {
         const failureItem: FlatItem = {
-          id: generateFailureModeId(riskGroupId), // 🎯 항상 generateFailureModeId 사용
+          id: generateFailureModeId(riskGroupId),
           riskGroupId,
           name: item.potentialFailureModes || `Failure Mode ${failureModeIndex + 1}`,
           level: 2,
           parentId: stepItem.id,
           isFolder: false,
           order: failureModeIndex,
-          stepOrder: parseInt(item.stepNumber) || 0, // 🎯 문자열을 숫자로 변환
-          // fmeaData 제거 - FMEAItem으로 분리
+          stepOrder: parseInt(item.stepNumber) || 0,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()
         };
@@ -372,7 +469,7 @@ const convertFMEAItemsToFlatItems = (items: FMEAItem[], riskGroupId: number): Fl
   });
   
   console.log('✅ [CONVERT] FMEAItem → FlatItem 변환 완료');
-  console.log('📊 생성된 FlatItem 개수:', flatItems.length);
+  console.log('�� 생성된 FlatItem 개수:', flatItems.length);
   console.log('📊 FlatItem 구조:');
   console.log('  - Major Process (level 0):', flatItems.filter(item => item.level === 0).length);
   console.log('  - Step (level 1):', flatItems.filter(item => item.level === 1).length);

@@ -252,5 +252,5 @@ const CreateConfirmModal: React.FC<CreateConfirmModalProps> = ({
 };
 
 export default Modal;
-export { CreateConfirmModal, DeleteConfirmModal, UpdateConfirmModal };
+export { Modal, CreateConfirmModal, DeleteConfirmModal, UpdateConfirmModal };
 

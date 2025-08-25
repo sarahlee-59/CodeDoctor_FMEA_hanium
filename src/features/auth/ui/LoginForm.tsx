@@ -54,7 +54,7 @@ export default function LoginForm() {
       <form 
         className="mt-8 space-y-6" 
         onSubmit={handleLogin}
-        autoComplete={process.env.NODE_ENV === 'development' ? 'off' : 'on'}
+        autoComplete={import.meta.env.DEV ? 'off' : 'on'}
       >
         <div className="space-y-4">
           <div>
@@ -80,13 +80,13 @@ export default function LoginForm() {
             <input
               id="password"
               name="password"
-              type={process.env.NODE_ENV === 'development' ? 'text' : 'password'}
+              type={import.meta.env.DEV ? 'text' : 'password'}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="mt-1 block w-full px-3 py-2 border border-slate-600 rounded-md shadow-sm bg-slate-800 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              placeholder={process.env.NODE_ENV === 'development' ? '비밀번호를 입력하세요' : '••••••••'}
-              autoComplete={process.env.NODE_ENV === 'development' ? 'off' : 'current-password'}
+              placeholder={import.meta.env.DEV ? '비밀번호를 입력하세요' : '••••••••'}
+              autoComplete={import.meta.env.DEV ? 'off' : 'current-password'}
             />
           </div>
         </div>

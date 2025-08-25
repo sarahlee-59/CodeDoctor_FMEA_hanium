@@ -9,5 +9,7 @@ export {
   addRiskGroup,
   updateRiskGroup,
   deleteRiskGroup,
-  riskGroupAPI
+  riskGroupAPI,
+  debugRiskGroupsStorage,
+  debugRiskGroupById
 } from './api';

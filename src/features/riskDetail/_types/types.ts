@@ -95,7 +95,8 @@ export interface SelectedItem {
 // 컴포넌트 Props 타입들
 export interface RiskStepsViewProps {
   flatItems: FlatItem[];
-  riskId?: number;
+  riskGroupId?: number;
+  isDataLoaded?: boolean;
   onFlatItemUpdate?: (updatedItems: FlatItem[]) => void;
   selectedItem?: SelectedItem | null;
   onItemSelect?: (item: SelectedItem | null) => void;

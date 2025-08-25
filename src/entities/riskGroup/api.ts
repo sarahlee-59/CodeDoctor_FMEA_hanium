@@ -99,9 +99,23 @@ export function deleteRiskGroup(id: number): boolean {
   
   saveRiskGroupsToStorage(filteredGroups);
   
-  // ? Risk 관련 코드 제거 - RiskGroup만 삭제
-  
   return true;
+}
+
+// ? 디버깅용 함수들
+export function debugRiskGroupsStorage(): void {
+  const allGroups = getRiskGroupsFromStorage();
+  console.log('🔍 Storage:', RISK_GROUPS_STORAGE_KEY, '| Risk Groups:', allGroups.length);
+}
+
+export function debugRiskGroupById(id: number): void {
+  const allGroups = getRiskGroupsFromStorage();
+  const foundGroup = allGroups.find(group => group.id === id);
+  
+  if (!foundGroup) {
+    console.log('❌ RiskGroup not found with ID:', id);
+    console.log('Available IDs in storage:', allGroups.map(group => group.id));
+  }
 }
 
 // ? Risk Group API 객체

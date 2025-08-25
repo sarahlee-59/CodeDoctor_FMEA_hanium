@@ -8,22 +8,22 @@ import Layout from '../../../app/layout';
 import Toolbar from '../../../widgets/Toolbar';
 
 export default function FMEATablePage() {
-  const { riskId } = useParams();
+  const { riskGroupId } = useParams();
   const navigate = useNavigate();
-  const parsedRiskId = typeof riskId === 'string' ? parseInt(riskId, 10) : null;
+  const parsedRiskGroupId = typeof riskGroupId === 'string' ? parseInt(riskGroupId, 10) : null;
   
-  const { riskGroup, flatItems, isLoading, error, updateRiskGroupInfo } = useRiskDetail(parsedRiskId);
+  const { riskGroup, flatItems, isLoading, error, updateRiskGroupInfo } = useRiskDetail(parsedRiskGroupId);
   const propertyModal = useModal(false);
   const [activeTab, setActiveTab] = useState('fmea-table');
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
     if (tab === 'process-map') {
-      navigate(`/riskGroup/${riskId}/process_map`);
+      navigate(`/riskGroup/${riskGroupId}/process_map`);
     } else if (tab === 'fault-tree-analysis') {
-      navigate(`/riskGroup/${riskId}/fault_tree`);
+      navigate(`/riskGroup/${riskGroupId}/fault_tree`);
     } else if (tab === 'report') {
-      navigate(`/riskGroup/${riskId}/report`);
+      navigate(`/riskGroup/${riskGroupId}/report`);
     }
   };
 

@@ -163,6 +163,7 @@ const RiskStepsView = React.forwardRef<RiskStepsViewRef, RiskStepsViewProps>(({
             key={node.id}
             node={node}
             level={0}
+            data={data} // 🎯 전체 트리 데이터 전달
             onNodeClick={handleNodeClick}
             onNodeEdit={handleNodeEditWithToast}
             onNodeDelete={handleNodeDeleteWithToast}

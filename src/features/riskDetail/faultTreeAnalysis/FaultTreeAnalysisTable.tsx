@@ -6,7 +6,7 @@ import { extractIndexNo } from '../../../shared/utils/flatItemIdGenerator';
 import type { FaultAnalysisColumnConfig, FaultAnalysisRow, FaultGateType } from '../_types/types';
 
 interface FaultTreeAnalysisTableProps {
-  riskId: number;
+  riskGroupId: number;
   maxHeightClass?: string; // 예: 'max-h-[50vh]'
 }
 
@@ -47,9 +47,9 @@ const columns: FaultAnalysisColumnConfig[] = [
   { key: 'rankNumber', label: 'Rank', align: 'center' },
 ];
 
-const FaultTreeAnalysisTable: React.FC<FaultTreeAnalysisTableProps> = ({ riskId, maxHeightClass }) => {
+const FaultTreeAnalysisTable: React.FC<FaultTreeAnalysisTableProps> = ({ riskGroupId, maxHeightClass }) => {
   const rows = useMemo<FaultAnalysisRow[]>(() => {
-    const flatItems = getFlatItemsForRiskGroup(riskId);
+          const flatItems = getFlatItemsForRiskGroup(riskGroupId);
 
     // FMEATable과 동일한 변환 로직 사용
     const findMajorProcessName = (item: FlatItem, all: FlatItem[]): string => {
@@ -109,7 +109,7 @@ const FaultTreeAnalysisTable: React.FC<FaultTreeAnalysisTableProps> = ({ riskId,
     }));
 
     return result;
-  }, [riskId]);
+  }, [riskGroupId]);
 
   // 정렬 옵션
   const sortOptions = [

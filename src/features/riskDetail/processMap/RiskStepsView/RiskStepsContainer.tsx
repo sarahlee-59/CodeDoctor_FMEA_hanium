@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FiFolder, FiX, FiSearch, FiDownload } from 'react-icons/fi';
 import { CreateConfirmModal, DeleteConfirmModal, UpdateConfirmModal } from '../../../../shared/ui/Modal';
 import {
@@ -16,7 +16,8 @@ import { getFMEAItemById } from '../../../../entities/fmeaData';
 
 const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({ 
   flatItems, 
-  riskId, 
+  riskGroupId, 
+  isDataLoaded = false,
   onFlatItemUpdate: _onFlatItemUpdate, 
   selectedItem: _selectedItem, 
   onItemSelect: _onItemSelect, 
@@ -34,7 +35,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
   const [showFailureModeToast, setShowFailureModeToast] = useState(true);
 
   // Manager instances
-  const [treeDataManager] = useRiskStepTreeDataManager(riskId || null, (event) => {
+  const [treeDataManager] = useRiskStepTreeDataManager(riskGroupId || null, (event) => {
     console.log('Tree data changed:', event);
     if (onDataUpdate) {
       onDataUpdate();
@@ -45,7 +46,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
     console.log('Search state changed:', searchState);
   });
 
-  const [exportManager] = useRiskStepExportManager(riskId);
+  const [exportManager] = useRiskStepExportManager(riskGroupId);
 
   const editManagerCallbacks: EditManagerCallbacks = {
     onNodeCreate: (nodeId: string, finalTitle: string) => {
@@ -58,7 +59,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
             // 실제 ID 생성
             const realId = node.isFolder ? 
               generateStepGroupId() : 
-              generateStepId(riskId!);
+              generateStepId(riskGroupId!);
             
             console.log('? ID 변환:', nodeId, '->', realId);
             
@@ -232,77 +233,104 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
 
   // Load initial data
   useEffect(() => {
-    console.log('? RiskStepsView 데이터 로딩 시작:', { 
-      riskId, 
+    console.log('🔍 RiskStepsView 데이터 로딩 시작:', { 
+      riskGroupId, 
       flatItemsLength: flatItems?.length,
-      flatItems: flatItems 
+      flatItems: flatItems,
+      treeDataManager: !!treeDataManager
     });
     
-    if (!riskId) {
-      console.log('? RiskId가 없어서 빈 배열로 설정');
+    if (!riskGroupId) {
+      console.log('❌ RiskGroupId가 없어서 빈 배열로 설정');
       setData([]);
       return;
     }
 
+    if (!treeDataManager) {
+      console.log('❌ treeDataManager가 초기화되지 않음');
+      setData([]);
+      return;
+    }
+
+    // 🎯 flatItems가 아직 로드되지 않았다면 기다리기
+    if (!isDataLoaded || !flatItems || flatItems.length === 0) {
+      console.log('⏳ 데이터가 아직 로드되지 않음. 대기 중...', { isDataLoaded, flatItemsLength: flatItems?.length });
+      return;
+    }
+
     try {
-      console.log('? localStorage에서 데이터 로드 시도...');
-      const loadResult = treeDataManager.loadTreeData();
-      console.log('? loadResult:', loadResult);
+      console.log('🔍 localStorage에서 데이터 로드 시도...');
       
-      if (loadResult.success && loadResult.data && Array.isArray(loadResult.data)) {
-        console.log('? localStorage에서 데이터 로드 성공:', loadResult.data.length, '개 항목');
-        console.log('? 로드된 데이터:', loadResult.data);
-        // ? 저장된 데이터를 불러올 때도 자동 번호 부여 적용
+      const loadResult = treeDataManager.loadTreeData();
+      console.log('🔍 loadResult:', loadResult);
+      
+      if (loadResult.success && loadResult.data && Array.isArray(loadResult.data) && loadResult.data.length > 0) {
+        console.log('✅ localStorage에서 데이터 로드 성공:', loadResult.data.length, '개 항목');
+        console.log('🔍 로드된 데이터:', loadResult.data);
+        // 저장된 데이터를 불러올 때도 자동 번호 부여 적용
         const numberedData = treeDataManager.assignAutoNumbers(loadResult.data);
-        console.log('? 자동 번호 부여 완료:', numberedData.length, '개 항목');
+        console.log('✅ 자동 번호 부여 완료:', numberedData.length, '개 항목');
         setData(numberedData);
         // 번호가 업데이트된 데이터를 다시 저장
         treeDataManager.saveTreeData(numberedData);
-      } else if (flatItems && flatItems.length > 0) {
-        console.log('? flatItems에서 데이터 변환 시도...');
-        console.log('? flatItems 데이터:', flatItems);
+      } else {
+        console.log('🔍 flatItems에서 데이터 변환 시도...');
+        console.log('🔍 flatItems 데이터:', flatItems);
         // Use flatItems directly
         const conversionResult = treeDataManager.convertFlatItemsToTreeData(flatItems);
-        console.log('? TreeData 변환 결과:', conversionResult);
+        console.log('🔍 TreeData 변환 결과:', conversionResult);
         
         if (conversionResult.success && conversionResult.data && Array.isArray(conversionResult.data)) {
-          console.log('? flatItems에서 데이터 변환 성공:', conversionResult.data.length, '개 항목');
-          console.log('? 변환된 TreeData:', conversionResult.data);
+          console.log('✅ flatItems에서 데이터 변환 성공:', conversionResult.data.length, '개 항목');
+          console.log('🔍 변환된 TreeData:', conversionResult.data);
           const numberedData = treeDataManager.assignAutoNumbers(conversionResult.data);
-          console.log('? 자동 번호 부여 완료:', numberedData.length, '개 항목');
+          console.log('✅ 자동 번호 부여 완료:', numberedData.length, '개 항목');
           setData(numberedData);
           treeDataManager.saveTreeData(numberedData);
         } else {
-          console.warn('? 데이터 변환 실패 또는 유효하지 않은 데이터:', conversionResult);
+          console.warn('❌ 데이터 변환 실패 또는 유효하지 않은 데이터:', conversionResult);
           setData([]);
         }
-      } else {
-        console.log('? 데이터가 없습니다. 빈 배열로 초기화합니다.');
-        console.log('? flatItems 상태:', flatItems);
-        setData([]);
       }
     } catch (error) {
-      console.error('? 데이터 로딩 중 오류 발생:', error);
+      console.error('❌ 데이터 로딩 중 오류 발생:', error);
       setData([]);
     }
-  }, [riskId, flatItems]);
+  }, [riskGroupId, flatItems, treeDataManager, isDataLoaded]);
 
-  // Get current manager states - forceUpdate가 변경될 때마다 최신 상태 가져오기
-  const searchState = searchManager.getSearchState();
+  // ✅ 개선: 로컬 상태로 검색 상태 관리 (리렌더링 보장)
+  const [localSearchTerm, setLocalSearchTerm] = useState('');
+  const [localIsSearchExpanded, setLocalIsSearchExpanded] = useState(false);
+  const [localIsSearching, setLocalIsSearching] = useState(false);
+  
+  // searchManager의 상태를 로컬 상태와 동기화
+  useEffect(() => {
+    setLocalSearchTerm(searchManager.getSearchTerm());
+    setLocalIsSearchExpanded(searchManager.isSearchExpanded());
+    setLocalIsSearching(searchManager.isSearchActive());
+  }, [searchManager]);
+  
+  // 로컬 상태를 사용
+  const searchTerm = localSearchTerm;
+  const isSearchExpanded = localIsSearchExpanded;
+  const isSearching = localIsSearching;
+  
   const editingState = editManager.getEditingState();
   const popupState = editManager.getPopupState();
 
   // ? 상태 변경 로깅
   useEffect(() => {
     console.log('? Manager states updated:', {
-      searchState,
+      searchTerm,
+      isSearchExpanded,
+      isSearching,
       editingState,
       popupState
     });
-  }, [searchState, editingState, popupState]);
+  }, [searchTerm, isSearchExpanded, isSearching, editingState, popupState]);
 
-  // Apply search filtering
-  const filteredData = useCallback(() => {
+  // ✅ 개선: useMemo 사용으로 불필요한 재계산 방지
+  const filteredData = useMemo(() => {
     if (!Array.isArray(data)) {
       console.warn('data가 배열이 아닙니다:', data);
       return [];
@@ -310,9 +338,14 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
     
     console.log('? 필터링 실행:', { 
       dataLength: data.length, 
-      searchTerm: searchState.term,
-      isSearching: searchState.isSearching 
+      searchTerm: searchTerm,
+      isSearching: isSearching 
     });
+    
+    if (!searchTerm) {
+      console.log('? 검색어 없음 - 원본 데이터 반환');
+      return data;
+    }
     
     const filtered = searchManager.filterNodes(data);
     console.log('? 필터링 결과:', { 
@@ -320,37 +353,26 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
     });
     
     return filtered;
-  }, [data, searchState.term, searchState.isSearching]);
+  }, [data, searchTerm, isSearching]);
 
-  // Handle search expansion changes
+  // ✅ 개선: 단순화된 검색 확장 상태 처리
   useEffect(() => {
     console.log('? 검색 확장 상태 변경 처리:', {
-      term: searchState.term,
-      isSearching: searchState.isSearching,
+      term: searchTerm,
+      isSearching: isSearching,
       dataLength: data.length
     });
     
-    if (searchState.term && searchState.isSearching) {
+    if (searchTerm && isSearching) {
+      // 🎯 검색 중: 검색 결과를 보여주기 위해 필요한 폴더들만 확장
       const searchExpandedIds = searchManager.getExpandedIdsForSearch(data);
+      console.log('? 검색을 위해 확장할 폴더들:', Array.from(searchExpandedIds));
+      setExpandedIds(searchExpandedIds);
+    } else if (!searchTerm && !isSearching) {
+      // 🎯 검색 종료: 원래 확장 상태로 복원 (편집 중인 노드 부모만 유지)
       const originalExpandedIds = searchManager.getOriginalExpandedIds();
       
-      console.log('? 확장할 폴더들:', {
-        original: Array.from(originalExpandedIds),
-        search: Array.from(searchExpandedIds)
-      });
-      
-      const combinedExpandedIds = new Set([
-        ...originalExpandedIds,
-        ...searchExpandedIds
-      ]);
-      
-      setExpandedIds(combinedExpandedIds);
-    } else if (!searchState.term && !searchState.isSearching) {
-      // ? 검색이 종료되면 원래 확장 상태로 복원하되, 현재 편집 중인 노드의 부모는 유지
-      const originalExpandedIds = searchManager.getOriginalExpandedIds();
-      const currentExpandedIds = new Set(expandedIds);
-      
-      // 편집 중인 노드의 부모 폴더들 찾기
+      // 편집 중인 노드의 부모 폴더들만 추가로 유지
       const editingNodeParentIds = new Set<string>();
       if (editingState.editingNodeId) {
         const findParentIds = (nodes: RiskStepNode[], targetId: string, parentIds: string[] = []): string[] => {
@@ -370,16 +392,16 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
         parentIds.forEach(id => editingNodeParentIds.add(id));
       }
       
-      // 원래 상태 + 편집 중인 노드의 부모 폴더들 유지
+      // 원래 상태 + 편집 중인 노드의 부모 폴더들만 유지
       const finalExpandedIds = new Set([
         ...originalExpandedIds,
         ...editingNodeParentIds
       ]);
       
-      console.log('? 검색 종료 - 원래 상태로 복원 (편집 중인 노드 부모 유지):', Array.from(finalExpandedIds));
+      console.log('? 검색 종료 - 원래 상태로 복원 (편집 중인 노드 부모만 유지):', Array.from(finalExpandedIds));
       setExpandedIds(finalExpandedIds);
     }
-  }, [searchState.term, searchState.isSearching, data, editingState.editingNodeId]);
+  }, [searchTerm, isSearching, data, editingState.editingNodeId]);
 
   // Handle clicks outside debug menu and editing mode
   useEffect(() => {
@@ -417,7 +439,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
   // Handle keyboard events
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (searchState.isSearchExpanded && !popupState.showNewContentConfirm && !popupState.showDeleteConfirm) {
+      if (isSearchExpanded && !popupState.showNewContentConfirm && !popupState.showDeleteConfirm) {
         return; // Let search field handle it
       }
 
@@ -465,7 +487,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [
-    searchState.isSearchExpanded,
+    isSearchExpanded,
     selectedNodeId,
     editingState.editingNodeId,
     editingState.editingFMEANodeId,
@@ -491,7 +513,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
     console.log('? 검색어 변경:', term);
     
     // 검색 시작 시 현재 확장 상태 저장
-    if (!searchState.isSearching && term) {
+    if (!isSearching && term) {
       console.log('? 검색 시작 - 현재 확장 상태 저장:', expandedIds);
       searchManager.setOriginalExpandedIds(expandedIds);
     }
@@ -499,8 +521,9 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
     // 검색어 설정
     searchManager.setSearchTerm(term);
     
-    // 강제 리렌더링으로 UI 업데이트 보장
-    forceUpdate(prev => prev + 1);
+    // 🎯 로컬 상태 즉시 업데이트 (UI 반응성 향상)
+    setLocalSearchTerm(term);
+    setLocalIsSearching(term !== '');
   };
 
   const handleNodeMove = (draggedId: string, targetId: string, position: 'before' | 'after' | 'inside') => {
@@ -559,6 +582,39 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
     }
   };
 
+  // 🎯 데이터 로딩 중일 때 로딩 상태 표시
+  if (!isDataLoaded) {
+    return (
+      <div className="bg-slate-800 rounded-lg shadow-sm border border-slate-700 overflow-hidden h-full flex flex-col">
+        {/* Unified Header */}
+        <div className="px-4 py-3 border-b border-slate-700 bg-slate-800 flex-shrink-0">
+          <div className="flex items-center justify-between">
+            {/* Left side - Title and Add button */}
+            <div className="flex items-center space-x-4">
+              <div>
+                <h3 className="text-base font-semibold text-slate-100 flex items-center">
+                  <FiFolder className="w-4 h-4 mr-2 text-blue-400" />
+                  Process Steps
+                </h3>
+                <p className="text-xs text-slate-400 mt-1">프로세스 단계별 구조 및 관리</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        {/* Loading state content */}
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center text-slate-300 py-8">
+            <div className="mb-4">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-400 mx-auto"></div>
+            </div>
+            <p className="text-slate-300">데이터를 로딩 중입니다...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // Render empty state
   if (!data || data.length === 0) {
     return (
@@ -579,7 +635,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
               {/* Add Major Process button */}
               <button
                 onClick={() => {
-                  if (!riskId) return;
+                  if (!riskGroupId) return;
                   const newNode = treeDataManager.createNode(null, true, '');
                   setData([newNode]);
                 }}
@@ -595,14 +651,14 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
             <div className="flex items-center space-x-3">
               {/* Search box */}
               <div className="flex items-center">
-                {searchState.isSearchExpanded && (
+                {isSearchExpanded && (
                   <div className="flex items-center mr-2 animate-in slide-in-from-right-5 duration-200">
                     <div className="relative">
                       <input
                         ref={searchInputRef}
                         type="text"
                         placeholder="Search..."
-                        value={searchState.term}
+                        value={searchTerm}
                         onChange={(e) => {
                           console.log('? 입력값 변경:', e.target.value);
                           handleSearchTermChange(e.target.value);
@@ -638,7 +694,12 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                         spellCheck="false"
                       />
                       <button
-                        onClick={() => searchManager.toggleSearchExpanded()}
+                        onClick={() => {
+                          searchManager.toggleSearchExpanded();
+                          
+                          // 🎯 로컬 상태 즉시 업데이트 (UI 반응성 향상)
+                          setLocalIsSearchExpanded(false);
+                        }}
                         className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
                       >
                         <FiX className="w-4 h-4" />
@@ -647,7 +708,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                   </div>
                 )}
                 
-                {!searchState.isSearchExpanded && (
+                {!isSearchExpanded && (
                   <button
                     onClick={() => searchManager.toggleSearchExpanded()}
                     className="p-1.5 text-slate-400 hover:text-slate-300 transition-colors"
@@ -701,7 +762,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
             {/* Add Major Process button */}
             <button
               onClick={() => {
-                if (!riskId) return;
+                if (!riskGroupId) return;
                 const newNode = treeDataManager.createNode(null, true, '');
                 const newData = [...data, newNode];
                 setData(newData);
@@ -722,14 +783,14 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
           <div className="flex items-center space-x-3">
             {/* Search box */}
             <div className="flex items-center">
-              {searchState.isSearchExpanded && (
+              {isSearchExpanded && (
                 <div className="flex items-center mr-2 animate-in slide-in-from-right-5 duration-200">
                   <div className="relative">
                     <input
                       ref={searchInputRef}
                       type="text"
                       placeholder="Search..."
-                      value={searchState.term}
+                      value={searchTerm}
                       onChange={(e) => {
                         console.log('? 입력값 변경:', e.target.value);
                         handleSearchTermChange(e.target.value);
@@ -744,6 +805,9 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                           e.stopPropagation();
                           console.log('? ESC 키 - 검색 닫기');
                           searchManager.toggleSearchExpanded();
+                          
+                          // 🎯 로컬 상태 즉시 업데이트 (UI 반응성 향상)
+                          setLocalIsSearchExpanded(false);
                         } else if (e.key === 'Enter') {
                           e.preventDefault();
                           e.stopPropagation();
@@ -766,7 +830,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                     />
                     
                     {/* Clear button */}
-                    {searchState.term && (
+                    {searchTerm && (
                       <button
                         onClick={(e) => {
                           e.preventDefault();
@@ -790,14 +854,17 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
               <button
                 onClick={() => {
                   console.log('? 검색 토글 버튼 클릭:', {
-                    현재상태: searchState.isSearchExpanded,
-                    새상태: !searchState.isSearchExpanded
+                    현재상태: isSearchExpanded,
+                    새상태: !isSearchExpanded
                   });
                   
                   searchManager.toggleSearchExpanded();
                   
+                  // 🎯 로컬 상태 즉시 업데이트 (UI 반응성 향상)
+                  setLocalIsSearchExpanded(!isSearchExpanded);
+                  
                   // 검색이 열릴 때 포커스 설정
-                  if (!searchState.isSearchExpanded) {
+                  if (!isSearchExpanded) {
                     setTimeout(() => {
                       if (searchInputRef.current) {
                         console.log('? 검색 필드에 포커스 설정');
@@ -805,16 +872,13 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                       }
                     }, 100);
                   }
-                  
-                  // 강제 리렌더링으로 UI 업데이트 보장
-                  forceUpdate(prev => prev + 1);
                 }}
                 className={`relative p-2 rounded-md transition-all duration-200 flex items-center justify-center ${
-                  searchState.isSearchExpanded 
+                  isSearchExpanded 
                     ? 'text-blue-600 bg-blue-50 hover:bg-blue-100' 
                     : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                 }`}
-                title={searchState.isSearchExpanded ? "검색 닫기" : "검색"}
+                title={isSearchExpanded ? "검색 닫기" : "검색"}
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="11" cy="11" r="8"></circle>
@@ -822,7 +886,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                 </svg>
                 
                 {/* Search active indicator */}
-                {searchState.term && (
+                {searchTerm && (
                   <div className="absolute -top-1 -right-1 w-3 h-3 bg-blue-500 rounded-full flex items-center justify-center">
                     <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
                   </div>
@@ -951,7 +1015,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       
       {/* Content */}
       <div className="flex-1 overflow-hidden flex flex-col h-0">
-        {searchState.term && filteredData.length === 0 ? (
+        {searchTerm && filteredData.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-slate-400 p-8">
             <div className="mb-4">
               <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-slate-400">
@@ -961,14 +1025,14 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
             </div>
             <h3 className="text-lg font-medium text-slate-100 mb-2">검색 결과 없음</h3>
             <p className="text-center text-slate-300 mb-4">
-              "<span className="font-semibold text-slate-100">{searchState.term}</span>"과(와) 일치하는 항목을 찾을 수 없습니다.
+              "<span className="font-semibold text-slate-100">{searchTerm}</span>"과(와) 일치하는 항목을 찾을 수 없습니다.
             </p>
             <button
               onClick={() => {
                 console.log('? 검색 초기화 버튼 클릭');
                 handleSearchTermChange('');
-                // 강제 리렌더링으로 UI 업데이트 보장
-                forceUpdate(prev => prev + 1);
+                // 🎯 강제 리렌더링 제거 - React의 자연스러운 상태 업데이트 사용
+                // forceUpdate(prev => prev + 1);
               }}
               className="mt-6 px-4 py-2 text-sm bg-slate-600 text-slate-200 rounded-md hover:bg-slate-500 transition-colors"
             >
@@ -980,7 +1044,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
           <div className="h-full overflow-y-auto">
             <RiskStepsView
               ref={customTreeViewRef}
-              data={filteredData()}
+              data={filteredData}
               selectedNodeId={selectedNodeId}
               editingNodeId={editingState.editingNodeId}
               editingFmeaNodeId={editingState.editingFMEANodeId}
@@ -988,7 +1052,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
               expandedIds={expandedIds}
               showFailureModeToast={showFailureModeToast}
               isPopupOpen={popupState.showDeleteConfirm || popupState.showNewContentConfirm}
-              searchTerm={searchState.term}
+              searchTerm={searchTerm}
               isSearchMode={searchManager.isSearchActive()}
               onNavigateToNode={(nodeId: string) => {
                 const result = searchManager.navigateToNode(nodeId, data);

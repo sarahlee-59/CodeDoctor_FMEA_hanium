@@ -44,7 +44,7 @@ const Layout: React.FC<LayoutProps> = ({
         </header>
         
         {}
-        <main className="flex-1 flex flex-col overflow-auto">
+        <main className="flex-1 flex flex-col overflow-auto bg-slate-900">
           {/* Toolbar 영역 (선택적) - 필요한 만큼만 공간 차지 */}
           {toolbar && (
             <div className="flex-shrink-0">

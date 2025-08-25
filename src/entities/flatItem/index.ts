@@ -11,5 +11,7 @@ export {
   addFlatItem,
   updateFlatItem,
   deleteFlatItem,
-  deleteFlatItemsForRiskGroup
+  deleteFlatItemsForRiskGroup,
+  debugFlatItemsStorage,
+  debugFlatItemsForRiskGroup
 } from './api';

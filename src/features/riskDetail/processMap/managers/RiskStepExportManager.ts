@@ -7,7 +7,7 @@ import { useRef } from 'react';
 export interface ExportData {
   version: string;
   exportDate: string;
-  riskId?: number;
+  riskGroupId?: number;
   description: string;
   totalNodes: number;
   data: FlatItem[];
@@ -58,10 +58,10 @@ interface MySQLNodeData {
 }
 
 export class RiskStepExportManager {
-  private riskId?: number;
+  private riskGroupId?: number;
 
-  constructor(riskId?: number) {
-    this.riskId = riskId;
+  constructor(riskGroupId?: number) {
+    this.riskGroupId = riskGroupId;
   }
 
   initialize(): void {
@@ -136,7 +136,7 @@ export class RiskStepExportManager {
       const exportData: ExportData = {
         version: "1.0",
         exportDate: new Date().toISOString(),
-        riskId: this.riskId,
+        riskGroupId: this.riskGroupId,
         description: "FMEA 완전한 트리 구조 데이터",
         totalNodes: flatItems.length,
         data: flatItems
@@ -279,7 +279,7 @@ export class RiskStepExportManager {
     nodes.forEach((node, index) => {
       const flatItem: FlatItem = {
         id: node.id,
-        riskId: this.riskId || 0,
+        riskGroupId: this.riskGroupId || 0,
         name: node.name,
         level: level,
 
@@ -623,21 +623,21 @@ ORDER BY rank_number;
   }
 
   // Getter/Setter
-  setRiskId(riskId: number): void {
-    this.riskId = riskId;
+  setRiskGroupId(riskGroupId: number): void {
+    this.riskGroupId = riskGroupId;
   }
 
-  getRiskId(): number | undefined {
-    return this.riskId;
+  getRiskGroupId(): number | undefined {
+    return this.riskGroupId;
   }
 }
 
 // Hook for using RiskStepExportManager
-export function useRiskStepExportManager(riskId?: number): [RiskStepExportManager] {
+export function useRiskStepExportManager(riskGroupId?: number): [RiskStepExportManager] {
   const managerRef = useRef<RiskStepExportManager | null>(null);
   
   if (!managerRef.current) {
-    managerRef.current = new RiskStepExportManager(riskId);
+    managerRef.current = new RiskStepExportManager(riskGroupId);
   }
   
   return [managerRef.current];

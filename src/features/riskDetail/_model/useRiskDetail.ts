@@ -1,14 +1,15 @@
 import { useState, useEffect } from 'react';
 import type { RiskGroup } from '../../../entities/riskGroup';
 import type { FlatItem } from '../../../entities/flatItem';
-import { riskGroupAPI } from '../../../entities/riskGroup';
-import { getFlatItemsForRiskGroup } from '../../../entities/flatItem';
+import { riskGroupAPI, debugRiskGroupsStorage, debugRiskGroupById } from '../../../entities/riskGroup';
+import { getFlatItemsForRiskGroup, debugFlatItemsStorage, debugFlatItemsForRiskGroup } from '../../../entities/flatItem';
 
 interface UseRiskDetailReturn {
   riskGroup: RiskGroup | null;
   flatItems: FlatItem[];
   isLoading: boolean;
   error: Error | null;
+  isDataLoaded: boolean;
   updateRiskGroupInfo: (updatedData: Partial<RiskGroup>) => void;
   updateFlatItems: (updatedItems: FlatItem[]) => void;
 }
@@ -16,26 +17,66 @@ interface UseRiskDetailReturn {
 // 🎯 FlatItem을 직접 사용하므로 변환 함수 불필요
 
 
-export function useRiskDetail(riskId: number | null): UseRiskDetailReturn {
+export function useRiskDetail(riskGroupId: number | null): UseRiskDetailReturn {
   const [riskGroup, setRiskGroup] = useState<RiskGroup | null>(null);
   const [flatItems, setFlatItems] = useState<FlatItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<Error | null>(null);
+  const [isDataLoaded, setIsDataLoaded] = useState<boolean>(false);
+
+  // ? 전역 디버깅 함수 (브라우저 콘솔에서 직접 호출 가능)
+  useEffect(() => {
+    // @ts-ignore
+    window.debugRiskDetailData = () => {
+      console.log('🔍 === RiskDetail 전역 디버깅 함수 ===');
+      console.log('Current riskGroupId:', riskGroupId);
+      console.log('Current riskGroup state:', riskGroup);
+      console.log('Current flatItems state:', flatItems);
+      console.log('Current loading state:', isLoading);
+      console.log('Current error state:', error);
+      
+      if (riskGroupId) {
+        debugRiskGroupById(riskGroupId);
+        debugFlatItemsForRiskGroup(riskGroupId);
+      }
+      
+      debugRiskGroupsStorage();
+      debugFlatItemsStorage();
+    };
+    
+    // @ts-ignore
+    window.debugLocalStorage = () => {
+      console.log('🔍 === localStorage 전체 상태 ===');
+      console.log('localStorage keys:', Object.keys(localStorage));
+      
+      // 주요 키들의 값 확인
+      const keys = ['risk_groups', 'flat_items', 'level_tags'];
+      keys.forEach(key => {
+        const value = localStorage.getItem(key);
+        if (value) {
+          try {
+            const parsed = JSON.parse(value);
+            console.log(`${key}:`, parsed);
+          } catch (e) {
+            console.log(`${key}: (parse error)`, value);
+          }
+        } else {
+          console.log(`${key}: null/undefined`);
+        }
+      });
+    };
+  }, [riskGroupId, riskGroup, flatItems, isLoading, error]);
 
   useEffect(() => {
-    console.log('🔍 useRiskDetail useEffect triggered with riskId:', riskId);
-    
-    if (!riskId) {
-      console.log('❌ No risk ID provided');
+    if (!riskGroupId) {
+      console.log('❌ No risk group ID provided');
       setIsLoading(false);
-      setError(new Error('No risk ID provided'));
+      setError(new Error('No risk group ID provided'));
       return;
     }
 
     try {
-      console.log('🔍 Calling riskGroupAPI.getRiskGroupById with:', riskId);
-      const foundRiskGroup = riskGroupAPI.getRiskGroupById(riskId);
-      console.log('🔍 Found risk group:', foundRiskGroup);
+      const foundRiskGroup = riskGroupAPI.getRiskGroupById(riskGroupId);
       
       if (foundRiskGroup) {
         // RiskGroup 직접 설정
@@ -43,15 +84,15 @@ export function useRiskDetail(riskId: number | null): UseRiskDetailReturn {
         
         // 🎯 FlatItem 직접 사용
         const items = getFlatItemsForRiskGroup(foundRiskGroup.id);
-        console.log('🔍 FlatItems from getFlatItemsForRiskGroup:', items);
         setFlatItems(items);
         
-        console.log('🎯 useRiskDetail 데이터 로드 완료:');
-        console.log('- RiskGroup:', foundRiskGroup.name);
-        console.log('- FlatItems 개수:', items.length);
+        // 🎯 데이터 로딩 완료 플래그 설정
+        setIsDataLoaded(true);
+        
+        console.log('🎯 RiskGroup loaded:', foundRiskGroup.name, `(${items.length} items)`);
       } else {
-        console.log('❌ Risk Group not found with ID:', riskId);
-        setError(new Error(`Risk Group with ID "${riskId}" not found`));
+        console.log('❌ Risk Group not found with ID:', riskGroupId);
+        setError(new Error(`Risk Group with ID "${riskGroupId}" not found`));
       }
     } catch (err) {
       console.error('❌ Error in useRiskDetail:', err);
@@ -59,7 +100,7 @@ export function useRiskDetail(riskId: number | null): UseRiskDetailReturn {
     } finally {
       setIsLoading(false);
     }
-  }, [riskId]);
+  }, [riskGroupId]);
 
   const updateRiskGroupInfo = (updatedData: Partial<RiskGroup>) => {
     if (!riskGroup || !riskGroup.id) return;
@@ -96,5 +137,5 @@ export function useRiskDetail(riskId: number | null): UseRiskDetailReturn {
     }
   };
 
-  return { riskGroup, flatItems, isLoading, error, updateRiskGroupInfo, updateFlatItems };
+  return { riskGroup, flatItems, isLoading, error, isDataLoaded, updateRiskGroupInfo, updateFlatItems };
 } 
