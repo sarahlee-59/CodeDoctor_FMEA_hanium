@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FiFolder, FiX, FiSearch, FiDownload } from 'react-icons/fi';
+import { FiFolder, FiX, FiSearch } from 'react-icons/fi';
 import { CreateConfirmModal, DeleteConfirmModal, UpdateConfirmModal } from '../../../../shared/ui/Modal';
 import {
   generateStepGroupId,
@@ -9,7 +9,7 @@ import {
 import type { RiskStepsViewProps, RiskStepNode } from '../../_types/types';
 import RiskStepsView, { type RiskStepsViewRef } from './RiskStepsView';
 import { RiskStepEditManager, type EditManagerCallbacks } from '../managers/RiskStepEditManager';
-import { useRiskStepExportManager } from '../managers/RiskStepExportManager';
+
 import { useRiskStepSearchManager } from '../managers/RiskStepSearchManager';
 import { useRiskStepTreeDataManager } from '../managers/RiskStepTreeDataManager';
 import { getFMEAItemById } from '../../../../entities/fmeaData';
@@ -30,9 +30,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [, forceUpdate] = useState(0); // 강제 리렌더링용
   
-  // Debug menu state
-  const [showDebugMenu, setShowDebugMenu] = useState(false);
-  const [showFailureModeToast, setShowFailureModeToast] = useState(true);
+
 
   // Manager instances
   const [treeDataManager] = useRiskStepTreeDataManager(riskGroupId || null, (event) => {
@@ -46,7 +44,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
     console.log('Search state changed:', searchState);
   });
 
-  const [exportManager] = useRiskStepExportManager(riskGroupId);
+
 
   const editManagerCallbacks: EditManagerCallbacks = {
     onNodeCreate: (nodeId: string, finalTitle: string) => {
@@ -214,19 +212,17 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
   // Refs
   const customTreeViewRef = useRef<RiskStepsViewRef>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const debugMenuRef = useRef<HTMLDivElement>(null);
+
 
   // Initialize managers
   useEffect(() => {
     treeDataManager.initialize();
     searchManager.initialize();
-    exportManager.initialize();
     editManager.initialize();
 
     return () => {
       treeDataManager.cleanup();
       searchManager.cleanup();
-      exportManager.cleanup();
       editManager.cleanup();
     };
   }, []);
@@ -403,15 +399,10 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
     }
   }, [searchTerm, isSearching, data, editingState.editingNodeId]);
 
-  // Handle clicks outside debug menu and editing mode
+  // Handle clicks outside editing mode
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement;
-      
-      // Debug menu 외부 클릭 처리
-      if (debugMenuRef.current && !debugMenuRef.current.contains(target)) {
-        setShowDebugMenu(false);
-      }
       
       // 편집 모드 외부 클릭 처리
       if (editingState.editingNodeId && !popupState.showNewContentConfirm && !popupState.showDeleteConfirm) {
@@ -429,12 +420,12 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       }
     };
 
-    // 편집 모드가 활성화되어 있거나 디버그 메뉴가 열려있을 때만 이벤트 리스너 추가
-    if (showDebugMenu || editingState.editingNodeId) {
+    // 편집 모드가 활성화되어 있을 때만 이벤트 리스너 추가
+    if (editingState.editingNodeId) {
       document.addEventListener('mousedown', handleClickOutside);
       return () => document.removeEventListener('mousedown', handleClickOutside);
     }
-  }, [showDebugMenu, editingState.editingNodeId, popupState.showNewContentConfirm, popupState.showDeleteConfirm, data]);
+  }, [editingState.editingNodeId, popupState.showNewContentConfirm, popupState.showDeleteConfirm, data]);
 
   // Handle keyboard events
   useEffect(() => {
@@ -541,46 +532,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
     }
   };
 
-  const handleExportCSV = () => {
-    const result = exportManager.exportToCSV(data);
-    if (customTreeViewRef.current) {
-      customTreeViewRef.current.showSuccessToast(result.message, result.success ? 'success' : 'error');
-    }
-  };
 
-  const handleExportJSON = () => {
-    const result = exportManager.exportToJSON(data);
-    if (customTreeViewRef.current) {
-      customTreeViewRef.current.showSuccessToast(result.message, result.success ? 'success' : 'error');
-    }
-  };
-
-  const handleExportMySQL = () => {
-    const result = exportManager.exportToMySQL(data);
-    if (customTreeViewRef.current) {  
-      customTreeViewRef.current.showSuccessToast(result.message, result.success ? 'success' : 'error');
-    }
-  };
-
-  const handleImportJSON = async () => {
-    const result = await exportManager.importFromJSON();
-    if (result.success && result.data) {
-      const numberedData = treeDataManager.assignAutoNumbers(result.data);
-      setData(numberedData);
-      treeDataManager.saveTreeData(numberedData);
-      
-      // JSON 가져오기 후 ProcessFlowChart에 즉시 반영
-      if (onDataUpdate) {
-        setTimeout(() => {
-          console.log('?? JSON 가져오기 완료 - 상위 컴포넌트 업데이트 호출');
-          onDataUpdate();
-        }, 100);
-      }
-    }
-    if (customTreeViewRef.current) {
-      customTreeViewRef.current.showSuccessToast(result.message, result.success ? 'success' : 'error');
-    }
-  };
 
   // 🎯 데이터 로딩 중일 때 로딩 상태 표시
   if (!isDataLoaded) {
@@ -644,6 +596,18 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
               >
                 <span>+</span>
                 <span>Major Process</span>
+              </button>
+              
+              {/* AI Prediction button */}
+              <button
+                onClick={() => {
+                  // AI Prediction 기능 구현
+                  console.log('AI Prediction 버튼 클릭됨');
+                }}
+                className="px-3 py-1.5 bg-blue-700 text-white text-sm rounded hover:bg-blue-800 transition-colors flex items-center space-x-1"
+                title="AI 예측 분석"
+              >
+                <span>AI Prediction</span>
               </button>
             </div>
             
@@ -719,14 +683,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                 )}
               </div>
               
-              {/* Export button */}
-              <button
-                onClick={() => exportManager.exportToCSV([])}
-                className="p-1.5 text-slate-400 hover:text-slate-300 transition-colors"
-                title="CSV로 내보내기"
-              >
-                <FiDownload className="w-4 h-4" />
-              </button>
+
             </div>
           </div>
         </div>
@@ -776,6 +733,18 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
             >
               <span>+</span>
               <span>Major Process</span>
+            </button>
+            
+            {/* AI Prediction button */}
+            <button
+              onClick={() => {
+                // AI Prediction 기능 구현
+                console.log('AI Prediction 버튼 클릭됨');
+              }}
+              className="px-3 py-1.5 bg-blue-700 text-white text-sm rounded hover:bg-blue-800 transition-colors flex items-center space-x-1"
+              title="AI 예측 분석"
+            >
+              <span>AI Prediction</span>
             </button>
           </div>
           
@@ -894,121 +863,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
               </button>
             </div>
 
-            {/* Debug menu */}
-            <div className="relative" ref={debugMenuRef}>
-              <button
-                onClick={() => setShowDebugMenu(!showDebugMenu)}
-                className="px-3 py-1.5 text-gray-600 text-sm hover:text-gray-900 transition-colors flex items-center space-x-1"
-                title="디버깅 도구"
-              >
-                <span>DEBUG</span>
-                <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor">
-                  <path d="M2.22 4.47a.75.75 0 0 1 1.06 0L6 7.19l2.72-2.72a.75.75 0 1 1 1.06 1.06L6.53 8.78a.75.75 0 0 1-1.06 0L2.22 5.53a.75.75 0 0 1 0-1.06z"/>
-                </svg>
-              </button>
-
-              {/* Debug dropdown menu */}
-              {showDebugMenu && (
-                <div className="absolute top-full right-0 mt-1 bg-white border border-gray-200 shadow-lg z-50 min-w-52">
-                  <div className="px-2 py-1 text-xs font-semibold text-gray-500 border-b border-gray-100 text-right">
-                    디버깅 도구
-                  </div>
-                  
-                  {/* Failure Mode Toast Toggle */}
-                  <div className="px-2 py-2 text-sm border-b border-gray-100">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-gray-700 text-xs text-right flex-1">Failure Mode Toast</span>
-                      <button
-                        onClick={() => setShowFailureModeToast(!showFailureModeToast)}
-                        className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors focus:outline-none ${
-                          showFailureModeToast ? 'bg-blue-600' : 'bg-gray-300'
-                        }`}
-                      >
-                        <span
-                          className={`inline-block h-2.5 w-2.5 transform rounded-full bg-white transition-transform ${
-                            showFailureModeToast ? 'translate-x-3.5' : 'translate-x-0.5'
-                          }`}
-                        />
-                      </button>
-                    </div>
-                  </div>
-                  
-                  <button
-                    onClick={() => { handleExportCSV(); setShowDebugMenu(false); }}
-                    className="w-full px-2 py-1 text-right text-sm hover:bg-gray-100 flex items-center justify-end"
-                  >
-                    <span>CSV 내보내기</span>
-                  </button>
-                  
-                  <button
-                    onClick={() => { handleExportMySQL(); setShowDebugMenu(false); }}
-                    className="w-full px-2 py-1 text-right text-sm hover:bg-gray-100 flex items-center justify-end"
-                  >
-                    <span>MYSQL 내보내기</span>
-                  </button>
-                  
-                  <button
-                    onClick={() => { handleExportJSON(); setShowDebugMenu(false); }}
-                    className="w-full px-2 py-1 text-right text-sm hover:bg-gray-100 flex items-center justify-end"
-                  >
-                    <span>JSON 내보내기</span>
-                  </button>
-                  
-                  <div className="border-t border-gray-100"></div>
-                  
-                  <button
-                    onClick={() => { handleImportJSON(); setShowDebugMenu(false); }}
-                    className="w-full px-2 py-1 text-right text-sm hover:bg-gray-100 flex items-center justify-end"
-                  >
-                    <span>JSON 가져오기</span>
-                  </button>
-                  
-                  <div className="border-t border-gray-100"></div>
-                  
-                  <button
-                    onClick={() => { 
-                      console.log('? Order 상태 점검 시작...');
-                      
-                      // RiskStepNode의 Order 상태 점검
-                      const checkOrderInTree = (nodes: RiskStepNode[], parentName: string = 'ROOT') => {
-                        console.log(`? ${parentName} 내 항목들:`);
-                        nodes.forEach((node, index) => {
-                          const isCorrect = node.order === index;
-                          console.log(`  ${index}: ${node.name} (order: ${node.order}) ${isCorrect ? '?' : '? 잘못됨!'}`);
-                          
-                          if (node.children && node.children.length > 0) {
-                            checkOrderInTree(node.children, node.name);
-                          }
-                        });
-                      };
-                      
-                      checkOrderInTree(data);
-                      
-                      console.log('? Order 상태 점검 완료!');
-                      setShowDebugMenu(false); 
-                    }}
-                    className="w-full px-2 py-1 text-right text-sm hover:bg-blue-100 text-blue-600 flex items-center justify-end"
-                  >
-                    <span>? Order 상태 점검</span>
-                  </button>
-                  
-                  <button
-                    onClick={() => { 
-                      console.log('? Order 필드 정리 시작...');
-                      const numberedData = treeDataManager.assignAutoNumbers(data);
-                      setData(numberedData);
-                      treeDataManager.saveTreeData(numberedData);
-                      console.log('? Order 필드 정리 완료!');
-                      setShowDebugMenu(false); 
-                    }}
-                    className="w-full px-2 py-1 text-right text-sm hover:bg-yellow-100 text-yellow-600 flex items-center justify-end"
-                  >
-                    <span>? Order 필드 정리</span>
-                  </button>
-
-                </div>
-              )}
-            </div>
+            
           </div>
         </div>
       </div>
@@ -1050,7 +905,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
               editingFmeaNodeId={editingState.editingFMEANodeId}
               editingValue={editingState.editingValue}
               expandedIds={expandedIds}
-              showFailureModeToast={showFailureModeToast}
+              
               isPopupOpen={popupState.showDeleteConfirm || popupState.showNewContentConfirm}
               searchTerm={searchTerm}
               isSearchMode={searchManager.isSearchActive()}

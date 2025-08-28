@@ -135,6 +135,11 @@ const Header: React.FC<HeaderProps> = ({
       icon: <FiCpu className="w-5 h-5" />
     },
     {
+      id: 'process-tree-analysis',
+      name: 'Process Tree Analysis',
+      icon: <FiGitBranch className="w-5 h-5" />
+    },
+    {
       id: 'fault-tree-analysis',
       name: 'Fault Tree Analysis',
       icon: <FiGitBranch className="w-5 h-5" />
