@@ -68,6 +68,7 @@ const Layout: React.FC<LayoutProps> = ({
       
       {/* 전역 Toast Container */}
       <GlobalToastContainer />
+      
     </div>
   );
 };

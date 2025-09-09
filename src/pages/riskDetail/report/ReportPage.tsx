@@ -27,6 +27,7 @@ import { generateAndDownloadFMEAPDF } from '../../../shared/utils/pdfGenerator';
 // Import Layout and Toolbar
 import Layout from '../../../app/layout';
 import Toolbar from '../../../widgets/Toolbar';
+import AIChatbotFloatingButton from '../../../widgets/AIChatbotFloatingButton';
 
 export default function ReportPage() {
   const { riskGroupId } = useParams<{ riskGroupId: string }>();
@@ -174,7 +175,7 @@ export default function ReportPage() {
       title="FMEA Risk Analysis"
       activeTab="report"
       onTabChange={handleNavigate}
-      disabledTabs={['ai-failure-modes']}
+      
       toolbar={
         <Toolbar
           riskName={riskGroup.name}
@@ -322,6 +323,9 @@ export default function ReportPage() {
           </div>
         </div>
       </div>
+      
+      {/* AI 챗봇 버튼 (RiskGroupDetail 내부에서만 표시) */}
+      <AIChatbotFloatingButton />
     </Layout>
   );
 }

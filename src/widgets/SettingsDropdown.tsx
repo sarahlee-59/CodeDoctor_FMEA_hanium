@@ -16,7 +16,7 @@ const SettingsDropdown: React.FC<SettingsDropdownProps> = ({ isOpen, onClose, is
 
   return (
     <div 
-      className={`absolute right-0 mt-3 w-72 bg-white rounded-lg shadow-lg z-50 border border-gray-200 transform origin-top-right ${
+      className={`absolute right-0 mt-3 w-72 bg-slate-800 rounded-lg shadow-xl z-50 border border-slate-600 transform origin-top-right ${
         isClosing ? 'animate-fadeOutScale' : ''
       }`}
       style={{
@@ -24,21 +24,21 @@ const SettingsDropdown: React.FC<SettingsDropdownProps> = ({ isOpen, onClose, is
       }}
     >
       {/* 헤더 */}
-      <div className="flex items-center justify-between p-4 border-b border-gray-200">
-        <h3 className="text-sm font-medium text-gray-900">설정</h3>
+      <div className="flex items-center justify-between p-4 border-b border-slate-600">
+        <h3 className="text-lg font-semibold text-white">설정</h3>
       </div>
 
       {/* 설정 목록 */}
       <div className="p-4 space-y-4">
         {/* 테마 설정 */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-300 mb-2">
             테마
           </label>
           <select
             value={theme}
             onChange={(e) => setTheme(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             <option value="dark">다크 모드</option>
             <option value="light">라이트 모드</option>
@@ -48,13 +48,13 @@ const SettingsDropdown: React.FC<SettingsDropdownProps> = ({ isOpen, onClose, is
 
         {/* 언어 설정 */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-300 mb-2">
             언어
           </label>
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             <option value="ko">한국어</option>
             <option value="en">English</option>
@@ -65,13 +65,13 @@ const SettingsDropdown: React.FC<SettingsDropdownProps> = ({ isOpen, onClose, is
         {/* 자동 저장 설정 */}
         <div className="flex items-center justify-between">
           <div>
-            <label className="text-sm font-medium text-gray-700">자동 저장</label>
-            <p className="text-xs text-gray-500">작업 내용을 자동으로 저장합니다</p>
+            <label className="text-sm font-medium text-gray-300">자동 저장</label>
+            <p className="text-xs text-gray-400">작업 내용을 자동으로 저장합니다</p>
           </div>
           <button
             onClick={() => setAutoSave(!autoSave)}
             className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-              autoSave ? 'bg-blue-600' : 'bg-gray-200'
+              autoSave ? 'bg-blue-600' : 'bg-slate-600'
             }`}
           >
             <span
@@ -85,13 +85,13 @@ const SettingsDropdown: React.FC<SettingsDropdownProps> = ({ isOpen, onClose, is
         {/* 알림 설정 */}
         <div className="flex items-center justify-between">
           <div>
-            <label className="text-sm font-medium text-gray-700">알림</label>
-            <p className="text-xs text-gray-500">시스템 알림을 받습니다</p>
+            <label className="text-sm font-medium text-gray-300">알림</label>
+            <p className="text-xs text-gray-400">시스템 알림을 받습니다</p>
           </div>
           <button
             onClick={() => setNotifications(!notifications)}
             className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-              notifications ? 'bg-blue-600' : 'bg-gray-200'
+              notifications ? 'bg-blue-600' : 'bg-slate-600'
             }`}
           >
             <span
@@ -103,53 +103,53 @@ const SettingsDropdown: React.FC<SettingsDropdownProps> = ({ isOpen, onClose, is
         </div>
 
         {/* 페이지 표시 설정 */}
-        <div className="border-t pt-4">
-          <h4 className="text-sm font-medium text-gray-700 mb-3">페이지 표시</h4>
+        <div className="border-t border-slate-600 pt-4">
+          <h4 className="text-sm font-medium text-gray-300 mb-3">페이지 표시</h4>
           
           {/* 헤더 높이 */}
           <div className="mb-3">
-            <label className="block text-xs text-gray-600 mb-1">헤더 높이</label>
+            <label className="block text-xs text-gray-400 mb-1">헤더 높이</label>
             <div className="flex space-x-2">
-              <button className="px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded border">작게</button>
-              <button className="px-3 py-1 text-xs bg-gray-100 text-gray-700 rounded border">보통</button>
-              <button className="px-3 py-1 text-xs bg-gray-100 text-gray-700 rounded border">크게</button>
+              <button className="px-3 py-1 text-xs bg-blue-600 text-white rounded border border-blue-500">작게</button>
+              <button className="px-3 py-1 text-xs bg-slate-700 text-gray-300 rounded border border-slate-600">보통</button>
+              <button className="px-3 py-1 text-xs bg-slate-700 text-gray-300 rounded border border-slate-600">크게</button>
             </div>
           </div>
 
           {/* 로고 크기 */}
           <div className="mb-3">
-            <label className="block text-xs text-gray-600 mb-1">로고 크기</label>
+            <label className="block text-xs text-gray-400 mb-1">로고 크기</label>
             <div className="flex space-x-2">
-              <button className="px-3 py-1 text-xs bg-gray-100 text-gray-700 rounded border">작게</button>
-              <button className="px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded border">보통</button>
-              <button className="px-3 py-1 text-xs bg-gray-100 text-gray-700 rounded border">크게</button>
+              <button className="px-3 py-1 text-xs bg-slate-700 text-gray-300 rounded border border-slate-600">작게</button>
+              <button className="px-3 py-1 text-xs bg-blue-600 text-white rounded border border-blue-500">보통</button>
+              <button className="px-3 py-1 text-xs bg-slate-700 text-gray-300 rounded border border-slate-600">크게</button>
             </div>
           </div>
 
           {/* 탭 너비 */}
           <div className="mb-3">
-            <label className="block text-xs text-gray-600 mb-1">탭 너비</label>
+            <label className="block text-xs text-gray-400 mb-1">탭 너비</label>
             <div className="flex space-x-2">
-              <button className="px-3 py-1 text-xs bg-gray-100 text-gray-700 rounded border">좁게</button>
-              <button className="px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded border">보통</button>
-              <button className="px-3 py-1 text-xs bg-gray-100 text-gray-700 rounded border">넓게</button>
+              <button className="px-3 py-1 text-xs bg-slate-700 text-gray-300 rounded border border-slate-600">좁게</button>
+              <button className="px-3 py-1 text-xs bg-blue-600 text-white rounded border border-blue-500">보통</button>
+              <button className="px-3 py-1 text-xs bg-slate-700 text-gray-300 rounded border border-slate-600">넓게</button>
             </div>
           </div>
 
           {/* 아이콘 크기 */}
           <div>
-            <label className="block text-xs text-gray-600 mb-1">아이콘 크기</label>
+            <label className="block text-xs text-gray-400 mb-1">아이콘 크기</label>
             <div className="flex space-x-2">
-              <button className="px-3 py-1 text-xs bg-gray-100 text-gray-700 rounded border">작게</button>
-              <button className="px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded border">보통</button>
-              <button className="px-3 py-1 text-xs bg-gray-100 text-gray-700 rounded border">크게</button>
+              <button className="px-3 py-1 text-xs bg-slate-700 text-gray-300 rounded border border-slate-600">작게</button>
+              <button className="px-3 py-1 text-xs bg-blue-600 text-white rounded border border-blue-500">보통</button>
+              <button className="px-3 py-1 text-xs bg-slate-700 text-gray-300 rounded border border-slate-600">크게</button>
             </div>
           </div>
         </div>
       </div>
 
       {/* 푸터 */}
-      <div className="flex items-center justify-between p-4 border-t border-gray-200">
+      <div className="flex items-center justify-between p-4 border-t border-slate-600">
         <button
           onClick={() => {
             // 설정 초기화
@@ -158,14 +158,14 @@ const SettingsDropdown: React.FC<SettingsDropdownProps> = ({ isOpen, onClose, is
             setAutoSave(true);
             setNotifications(true);
           }}
-          className="text-xs text-gray-500 hover:text-gray-700"
+          className="text-xs text-gray-400 hover:text-white transition-colors"
         >
           기본값으로 초기화
         </button>
         <div className="flex space-x-2">
           <button
             onClick={onClose}
-            className="px-3 py-1 text-xs text-gray-600 hover:text-gray-800"
+            className="px-3 py-1 text-xs text-gray-400 hover:text-white transition-colors"
           >
             취소
           </button>
@@ -174,7 +174,7 @@ const SettingsDropdown: React.FC<SettingsDropdownProps> = ({ isOpen, onClose, is
               console.log('설정 저장:', { theme, language, autoSave, notifications });
               onClose();
             }}
-            className="px-3 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700"
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
           >
             저장
           </button>

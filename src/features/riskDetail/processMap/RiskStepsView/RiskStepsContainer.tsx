@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FiFolder, FiX, FiSearch } from 'react-icons/fi';
 import { CreateConfirmModal, DeleteConfirmModal, UpdateConfirmModal } from '../../../../shared/ui/Modal';
 import {
@@ -13,6 +13,8 @@ import { RiskStepEditManager, type EditManagerCallbacks } from '../managers/Risk
 import { useRiskStepSearchManager } from '../managers/RiskStepSearchManager';
 import { useRiskStepTreeDataManager } from '../managers/RiskStepTreeDataManager';
 import { getFMEAItemById } from '../../../../entities/fmeaData';
+import { addFlatItem } from '../../../../entities/flatItem/api';
+import { MajorProcessModal } from '../../../../features/AI/AISuggestion';
 
 const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({ 
   flatItems, 
@@ -29,6 +31,9 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [, forceUpdate] = useState(0); // 강제 리렌더링용
+  
+  // AI 모달 상태
+  const [showAIRecommendationModal, setShowAIRecommendationModal] = useState(false);
   
 
 
@@ -601,8 +606,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
               {/* AI Prediction button */}
               <button
                 onClick={() => {
-                  // AI Prediction 기능 구현
-                  console.log('AI Prediction 버튼 클릭됨');
+                  setShowAIRecommendationModal(true);
                 }}
                 className="px-3 py-1.5 bg-blue-700 text-white text-sm rounded hover:bg-blue-800 transition-colors flex items-center space-x-1"
                 title="AI 예측 분석"
@@ -738,8 +742,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
             {/* AI Prediction button */}
             <button
               onClick={() => {
-                // AI Prediction 기능 구현
-                console.log('AI Prediction 버튼 클릭됨');
+                setShowAIRecommendationModal(true);
               }}
               className="px-3 py-1.5 bg-blue-700 text-white text-sm rounded hover:bg-blue-800 transition-colors flex items-center space-x-1"
               title="AI 예측 분석"
@@ -1010,7 +1013,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
               onFmeaEditStart={(nodeId: string) => {
                 editManager.startFMEAEdit(nodeId);
               }}
-              onFmeaEditCancel={(nodeId: string) => {
+              onFmeaEditCancel={() => {
                 editManager.cancelFMEAEdit();
               }}
               onToggleExpand={(nodeId: string) => {
@@ -1074,6 +1077,33 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
             />
           )}
         </>
+      )}
+
+      {/* AI Major Process Modal */}
+      {showAIRecommendationModal && (
+        <MajorProcessModal
+          isOpen={showAIRecommendationModal}
+          onClose={() => setShowAIRecommendationModal(false)}
+          onApply={(newTitle: string) => {
+            if (!riskGroupId) return;
+            try {
+              // 새 Major Process 추가 (level 0, isFolder: true)
+              addFlatItem(
+                riskGroupId,
+                null, // parentId는 null (최상위)
+                newTitle,
+                true // isFolder
+              );
+              console.log('새 Major Process 추가됨:', newTitle);
+              if (onDataUpdate) {
+                onDataUpdate();
+              }
+            } catch (error) {
+              console.error('Major Process 추가 실패:', error);
+            }
+          }}
+          riskGroupId={riskGroupId || 0}
+        />
       )}
     </div>
   );

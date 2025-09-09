@@ -28,6 +28,7 @@ import NotificationDropdown from './NotificationDropdown';
 import SettingsDropdown from './SettingsDropdown';
 import DownloadDropdown from './DownloadDropdown';
 import InfoDropdown from './InfoDropdown';
+import AISettingsDropdown from './AISettingsDropdown';
 import DebugDropdown from './DebugDropdown';
 
 interface HeaderProps {
@@ -56,6 +57,7 @@ const Header: React.FC<HeaderProps> = ({
   const [infoDropdownOpen, setInfoDropdownOpen] = useState(false);
   const [logoutDropdownOpen, setLogoutDropdownOpen] = useState(false);
   const [debugDropdownOpen, setDebugDropdownOpen] = useState(false);
+  const [aiSettingsDropdownOpen, setAiSettingsDropdownOpen] = useState(false);
   
   // 🎯 드롭다운 닫힘 애니메이션 상태
   const [userDropdownClosing, setUserDropdownClosing] = useState(false);
@@ -65,6 +67,7 @@ const Header: React.FC<HeaderProps> = ({
   const [infoDropdownClosing, setInfoDropdownClosing] = useState(false);
   const [logoutDropdownClosing, setLogoutDropdownClosing] = useState(false);
   const [debugDropdownClosing, setDebugDropdownClosing] = useState(false);
+  const [aiSettingsDropdownClosing, setAiSettingsDropdownClosing] = useState(false);
   
   const notificationRef = useRef<HTMLDivElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
@@ -129,11 +132,7 @@ const Header: React.FC<HeaderProps> = ({
       name: 'FMEA Table',
       icon: <FiAlertTriangle className="w-5 h-5" />
     },
-    {
-      id: 'ai-failure-modes',
-      name: 'AI Failure Modes',
-      icon: <FiCpu className="w-5 h-5" />
-    },
+
     {
       id: 'process-tree-analysis',
       name: 'Process Tree Analysis',
@@ -215,6 +214,7 @@ const Header: React.FC<HeaderProps> = ({
     if (infoDropdownOpen) closeDropdownWithAnimation(setInfoDropdownClosing, setInfoDropdownOpen);
     if (logoutDropdownOpen) closeDropdownWithAnimation(setLogoutDropdownClosing, setLogoutDropdownOpen);
     if (debugDropdownOpen) closeDropdownWithAnimation(setDebugDropdownClosing, setDebugDropdownOpen);
+    if (aiSettingsDropdownOpen) closeDropdownWithAnimation(setAiSettingsDropdownClosing, setAiSettingsDropdownOpen);
   };
   
   // 로그아웃 처리
@@ -269,14 +269,14 @@ const Header: React.FC<HeaderProps> = ({
       }
     };
 
-    if (userDropdownOpen || notificationDropdownOpen || settingsDropdownOpen || downloadDropdownOpen || infoDropdownOpen || logoutDropdownOpen || debugDropdownOpen) {
+    if (userDropdownOpen || notificationDropdownOpen || settingsDropdownOpen || downloadDropdownOpen || infoDropdownOpen || logoutDropdownOpen || debugDropdownOpen || aiSettingsDropdownOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [userDropdownOpen, notificationDropdownOpen, settingsDropdownOpen, downloadDropdownOpen, infoDropdownOpen, logoutDropdownOpen, debugDropdownOpen]);
+  }, [userDropdownOpen, notificationDropdownOpen, settingsDropdownOpen, downloadDropdownOpen, infoDropdownOpen, logoutDropdownOpen, debugDropdownOpen, aiSettingsDropdownOpen]);
   
   // 드롭다운 애니메이션 효과
   useEffect(() => {
@@ -369,6 +369,15 @@ const Header: React.FC<HeaderProps> = ({
   const handleDebugClick = () => {
     closeAllDropdownsWithAnimation();
     setDebugDropdownOpen(!debugDropdownOpen);
+  };
+
+  const handleAISettingsClick = () => {
+    if (aiSettingsDropdownOpen) {
+      closeDropdownWithAnimation(setAiSettingsDropdownClosing, setAiSettingsDropdownOpen);
+    } else {
+      closeAllDropdownsWithAnimation();
+      setAiSettingsDropdownOpen(true);
+    }
   };
 
   return (
@@ -522,6 +531,24 @@ const Header: React.FC<HeaderProps> = ({
                     isOpen={settingsDropdownOpen}
                     onClose={() => setSettingsDropdownOpen(false)}
                     isClosing={settingsDropdownClosing}
+                  />
+                </div>
+
+                {/* AI 설정 아이콘 */}
+                <div className="relative">
+                  <button 
+                    onClick={handleAISettingsClick}
+                    className="w-8 h-8 text-gray-300 hover:text-white transition-colors flex items-center justify-center"
+                    title="AI 설정"
+                  >
+                    <FiCpu className="w-6 h-6" />
+                </button>
+                  
+                  {/* AI 설정 드롭다운 */}
+                  <AISettingsDropdown 
+                    isOpen={aiSettingsDropdownOpen}
+                    onClose={() => setAiSettingsDropdownOpen(false)}
+                    isClosing={aiSettingsDropdownClosing}
                   />
                 </div>
 

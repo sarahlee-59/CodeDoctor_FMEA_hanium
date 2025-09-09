@@ -9,6 +9,7 @@ import PropertySettingModal from '../../../features/riskGroup/ui/PropertySetting
 import LevelTagManagementModal from '../../../shared/ui/LevelTagManagementModal';
 import Layout from '../../../app/layout';
 import Toolbar from '../../../widgets/Toolbar';
+import AIChatbotFloatingButton from '../../../widgets/AIChatbotFloatingButton';
 
 import { 
   FiFolder, 
@@ -97,7 +98,7 @@ export default function ProcessMapPage() {
         title="FMEA Risk Analysis"
         activeTab={activeTab}
         onTabChange={handleTabChange}
-        disabledTabs={['ai-failure-modes']}
+
       >
         <div className="flex justify-center items-center h-64">
           <p className="text-gray-500">Loading...</p>
@@ -112,7 +113,7 @@ export default function ProcessMapPage() {
         title="FMEA Risk Analysis"
         activeTab={activeTab}
         onTabChange={handleTabChange}
-        disabledTabs={['ai-failure-modes']}
+
       >
         <div className="flex justify-center items-center h-64">
           <p className="text-red-500">{error?.message || 'Risk Group not found'}</p>
@@ -336,6 +337,9 @@ export default function ProcessMapPage() {
            </div>
          </div>
        </div>
+       
+       {/* AI 챗봇 버튼 (RiskGroupDetail 내부에서만 표시) */}
+       <AIChatbotFloatingButton />
       </Layout>
     );
   } 

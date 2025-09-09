@@ -7,6 +7,7 @@ import FaultTreeDiagram from '../../../features/riskDetail/faultTreeAnalysis/Fau
 import PropertySettingModal from '../../../features/riskGroup/ui/PropertySettingModal';
 import useModal from '../../../shared/hooks/useModal';
 import Toolbar from '../../../widgets/Toolbar';
+import AIChatbotFloatingButton from '../../../widgets/AIChatbotFloatingButton';
 
 export default function FaultTreeAnalysisPage() {
   const { riskGroupId } = useParams<{ riskGroupId: string }>();
@@ -36,7 +37,7 @@ export default function FaultTreeAnalysisPage() {
         title="FMEA Risk Analysis"
         activeTab="fault-tree-analysis"
         onTabChange={handleTabChange}
-        disabledTabs={['ai-failure-modes']}
+
       >
         <div className="flex justify-center items-center h-64">
           <p className="text-gray-500">Loading...</p>
@@ -51,7 +52,7 @@ export default function FaultTreeAnalysisPage() {
         title="FMEA Risk Analysis"
         activeTab="fault-tree-analysis"
         onTabChange={handleTabChange}
-        disabledTabs={['ai-failure-modes']}
+
       >
         <div className="flex justify-center items-center h-64">
           <p className="text-red-500">{error?.message || 'Risk Group not found'}</p>
@@ -155,6 +156,9 @@ export default function FaultTreeAnalysisPage() {
           </div>
         </div>
       </div>
+      
+      {/* AI 챗봇 버튼 (RiskGroupDetail 내부에서만 표시) */}
+      <AIChatbotFloatingButton />
     </Layout>
   );
 } 

@@ -76,7 +76,7 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onC
 
   return (
     <div 
-      className={`absolute right-0 mt-3 w-80 bg-white rounded-lg shadow-lg z-50 border border-gray-200 transform origin-top-right ${
+      className={`absolute right-0 mt-3 w-80 bg-slate-800 rounded-lg shadow-xl z-50 border border-slate-600 transform origin-top-right ${
         isClosing ? 'animate-fadeOutScale' : ''
       }`}
       style={{
@@ -84,11 +84,11 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onC
       }}
     >
       {/* 헤더 */}
-      <div className="flex items-center justify-between p-4 border-b border-gray-200">
-        <h3 className="text-sm font-medium text-gray-900">알림</h3>
+      <div className="flex items-center justify-between p-4 border-b border-slate-600">
+        <h3 className="text-lg font-semibold text-white">알림</h3>
         <button
           onClick={() => refetch()}
-          className="text-xs text-blue-600 hover:text-blue-800"
+          className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
         >
           새로고침
         </button>
@@ -97,17 +97,17 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onC
       {/* 알림 목록 */}
       <div className="max-h-96 overflow-y-auto">
         {isLoading ? (
-          <div className="p-4 text-center text-gray-500">
+          <div className="p-4 text-center text-gray-400">
             <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-500 mx-auto"></div>
             <p className="mt-2 text-sm">알림을 불러오는 중...</p>
           </div>
         ) : error ? (
-          <div className="p-4 text-center text-red-500">
+          <div className="p-4 text-center text-red-400">
             <p className="text-sm">알림을 불러올 수 없습니다.</p>
           </div>
         ) : notifications.length === 0 ? (
-          <div className="p-8 text-center text-gray-500">
-            <FiBell className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+          <div className="p-8 text-center text-gray-400">
+            <FiBell className="w-12 h-12 mx-auto mb-3 text-gray-500" />
             <p className="text-sm">알림이 없습니다</p>
           </div>
         ) : (
@@ -116,8 +116,8 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onC
               <div
                 key={notification.id}
                 onClick={() => handleNotificationClick(notification)}
-                className={`p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors ${
-                  !notification.isRead ? 'bg-blue-50' : ''
+                className={`p-4 border-b border-slate-600 hover:bg-slate-700 cursor-pointer transition-colors ${
+                  !notification.isRead ? 'bg-slate-700' : ''
                 }`}
               >
                 <div className="flex items-start space-x-3">
@@ -126,14 +126,14 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onC
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className={`text-sm font-medium ${
-                      !notification.isRead ? 'text-gray-900' : 'text-gray-600'
+                      !notification.isRead ? 'text-white' : 'text-gray-300'
                     }`}>
                       {notification.title}
                     </p>
-                    <p className="text-sm text-gray-500 mt-1">
+                    <p className="text-sm text-gray-400 mt-1">
                       {notification.message}
                     </p>
-                    <p className="text-xs text-gray-400 mt-2">
+                    <p className="text-xs text-gray-500 mt-2">
                       {formatDate(notification.createdAt)}
                     </p>
                   </div>
@@ -151,10 +151,10 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onC
 
       {/* 푸터 */}
       {notifications.length > 0 && (
-        <div className="p-3 border-t border-gray-200">
+        <div className="p-3 border-t border-slate-600">
           <button
             onClick={handleMarkAllAsRead}
-            className="w-full text-xs text-blue-600 hover:text-blue-800 text-center"
+            className="w-full text-xs text-blue-400 hover:text-blue-300 text-center transition-colors"
           >
             모든 알림 읽음 처리
           </button>

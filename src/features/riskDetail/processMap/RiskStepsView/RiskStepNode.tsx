@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { RiskStepNode } from '../../_types/types';
 import { getFMEAItemById } from '../../../../entities/fmeaData';
+import { StepModal, MajorProcessSuggestionModal, FailureModeModal } from '../../../../features/AI/AISuggestion';
+import { processAISuggestionRequest } from '../../../../entities/aiRecommendation/api';
+import { useAISettings } from '../../../../features/AI/AISetting/hooks/useAISettings';
 
 export interface RiskStepNodeProps {
   node: RiskStepNode;
@@ -55,6 +58,10 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [dragPosition, setDragPosition] = useState<'before' | 'after' | 'inside' | null>(null);
+  const [showAIModal, setShowAIModal] = useState(false);
+
+  // 🎯 AI 설정 훅 추가
+  const { settings: aiSettings } = useAISettings();
 
   const nodeRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
@@ -404,8 +411,22 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
           }
           
           console.log('✅ 드래그 시작 성공!');
+          
+          // 🎯 AI Chatbot을 위한 JSON 데이터 생성
+          const dragData = {
+            id: node.id,
+            name: (node as any).name || 'Unknown',
+            type: level === 0 ? 'majorProcess' : level === 1 ? 'step' : 'failureMode',
+            level: level,
+            ucid: (node as any).ucid || node.id
+          };
+          
+          // JSON과 텍스트 데이터 모두 설정
+          e.dataTransfer.setData('application/json', JSON.stringify(dragData));
           e.dataTransfer.setData('text/plain', node.id);
           e.dataTransfer.effectAllowed = 'move';
+          
+          console.log('📦 드래그 데이터 설정:', dragData);
         } : undefined} // 🎯 편집 모드일 때는 드래그 시작 비활성화
         onDragOver={!isEditing ? (e) => {
           e.preventDefault();
@@ -655,6 +676,18 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
                   i
                 </button>
 
+                {/* 🎯 AI 예측 버튼 - 모든 노드에 표시 */}
+                <button
+                  className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-purple-400 hover:bg-purple-900 rounded"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowAIModal(true);
+                  }}
+                  title="AI 예측 분석"
+                >
+                  🤖
+                </button>
+
                 {/* 🎯 일반 모드: 기존 추가/삭제 버튼들 */}
                 {(node as any).isFolder && (
                   <div className="relative">
@@ -743,6 +776,104 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
             />
           ))}
         </div>
+      )}
+
+      {/* AI 예측 모달 - Level에 따라 다른 모달 사용 */}
+      {showAIModal && (
+        <>
+          {/* Major Process (Level 0) */}
+          {level === 0 && (
+            <MajorProcessSuggestionModal
+              open={showAIModal}
+              onClose={() => setShowAIModal(false)}
+              target={{
+                id: node.id,
+                name: (node as any).name,
+                level: 0,
+                parentId: null
+              }}
+              mode="major"
+              riskGroupId={(node as any).riskGroupId || 0}
+              onAfterApply={() => {
+                console.log('AI Major Process 추천 적용 완료');
+                setShowAIModal(false);
+              }}
+              suggestAPI={async ({ mode, currentTitle, riskGroupId }) => {
+                try {
+                  const response = await processAISuggestionRequest({
+                    type: 'majorProcess',
+                    originalTitle: currentTitle,
+                    context: `Risk Group ID: ${riskGroupId}`,
+                    modelName: aiSettings.model,
+                    temperature: aiSettings.temperature,
+                    maxTokens: aiSettings.maxTokens
+                  });
+                  
+                  return {
+                    titleSuggestions: response.suggestions.map(s => s.suggestedTitle),
+                    failureSuggestions: response.suggestions.map(s => s.suggestedTitle)
+                  };
+                } catch (error) {
+                  console.error('AI API 호출 실패:', error);
+                  throw error;
+                }
+              }}
+            />
+          )}
+          
+          {/* Step (Level 1) */}
+          {level === 1 && (
+            <StepModal
+              open={showAIModal}
+              onClose={() => setShowAIModal(false)}
+              target={{
+                id: node.id,
+                name: (node as any).name,
+                level: 1,
+                parentId: (node as any).parentId
+              }}
+              mode="step"
+              riskGroupId={(node as any).riskGroupId || 0}
+              onAfterApply={() => {
+                console.log('AI Step 추천 적용 완료');
+                setShowAIModal(false);
+              }}
+              suggestAPI={async ({ mode, currentTitle, riskGroupId }) => {
+                try {
+                  const response = await processAISuggestionRequest({
+                    type: 'step',
+                    originalTitle: currentTitle,
+                    context: `Risk Group ID: ${riskGroupId}`,
+                    modelName: aiSettings.model,
+                    temperature: aiSettings.temperature,
+                    maxTokens: aiSettings.maxTokens
+                  });
+                  
+                  return {
+                    titleSuggestions: response.suggestions.map(s => s.suggestedTitle),
+                    failureSuggestions: response.suggestions.map(s => s.suggestedTitle)
+                  };
+                } catch (error) {
+                  console.error('AI API 호출 실패:', error);
+                  throw error;
+                }
+              }}
+            />
+          )}
+          
+          {/* Failure Mode (Level 2) */}
+          {level === 2 && (
+            <FailureModeModal
+              isOpen={showAIModal}
+              onClose={() => setShowAIModal(false)}
+              nodes={[node]}
+              onAdoptRecommendation={(recommendation) => {
+                console.log('AI Failure Mode 추천 적용 완료:', recommendation);
+                setShowAIModal(false);
+              }}
+            />
+          )}
+        </>
       )}
     </>
   );

@@ -8,7 +8,7 @@ export default function LoginPage() {
     <Layout
       title="FMEA Risk Analysis"
       activeTab="login"
-      disabledTabs={['process-map', 'fmea-table', 'ai-failure-modes', 'fault-tree-analysis', 'report']}
+      disabledTabs={['process-map', 'fmea-table', 'fault-tree-analysis', 'report']}
       showTabs={false}
       isLoginPage={true}
     >
