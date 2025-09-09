@@ -11,6 +11,7 @@ interface ToolbarProps {
   finalGoal?: string;
   onBackToList: () => void;
   onEditSettings: () => void;
+  onLevelTagManagement?: () => void;
 }
 
 const Toolbar: React.FC<ToolbarProps> = ({
@@ -23,7 +24,8 @@ const Toolbar: React.FC<ToolbarProps> = ({
   updated,
   finalGoal: _finalGoal,
   onBackToList,
-  onEditSettings
+  onEditSettings,
+  onLevelTagManagement
 }) => {
   // 천 단위 구분자로 숫자 포맷팅
   const formatNumber = (num: number) => {
@@ -53,6 +55,14 @@ const Toolbar: React.FC<ToolbarProps> = ({
             onClick={onEditSettings}
           >
             Settings
+          </button>
+          <span className="text-slate-400 text-xl select-none">|</span>
+          <button
+            className="text-slate-300 hover:text-slate-100 text-base font-normal bg-transparent border-none p-0 m-0 shadow-none outline-none transition-colors"
+            style={{ background: 'none', border: 'none', boxShadow: 'none', borderRadius: 0 }}
+            onClick={onLevelTagManagement}
+          >
+            Level Tags
           </button>
         </div>
         <div className="flex gap-4 text-slate-300 mt-1" style={{ fontSize: '13px' }}>

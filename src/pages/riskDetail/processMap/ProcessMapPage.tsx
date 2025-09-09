@@ -2,12 +2,15 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useRiskDetail } from '../../../features/riskDetail/_model/useRiskDetail';
 import useModal from '../../../shared/hooks/useModal';
-import RiskStepsView from '../../../features/riskDetail/processMap/RiskStepsView';
-import RiskFlowChartView from '../../../features/riskDetail/processMap/RiskFlowChartView';
+import RiskStepsContainer from '../../../features/riskDetail/processMap/RiskStepsView/RiskStepsContainer';
+import RiskFlowChartView from '../../../features/riskDetail/processMap/RiskFlowChartView/RiskFlowChartView';
 import { useRiskDataFlow } from '../../../features/riskDetail/processMap/hooks/useRiskDataFlow';
 import PropertySettingModal from '../../../features/riskGroup/ui/PropertySettingModal';
+import LevelTagManagementModal from '../../../shared/ui/LevelTagManagementModal';
 import Layout from '../../../app/layout';
 import Toolbar from '../../../widgets/Toolbar';
+import AIChatbotFloatingButton from '../../../widgets/AIChatbotFloatingButton';
+
 import { 
   FiFolder, 
   FiBarChart, 
@@ -19,12 +22,13 @@ import {
 } from 'react-icons/fi';
 
 export default function ProcessMapPage() {
-  const { riskId } = useParams();
+  const { riskGroupId } = useParams();
   const navigate = useNavigate();
-  const parsedRiskId = typeof riskId === 'string' ? parseInt(riskId, 10) : null;
+  const parsedRiskGroupId = typeof riskGroupId === 'string' ? parseInt(riskGroupId, 10) : null;
   
-  const { risk, steps, isLoading, error, updateRiskInfo } = useRiskDetail(parsedRiskId);
+  const { riskGroup, flatItems, isLoading, error, isDataLoaded, updateRiskGroupInfo } = useRiskDetail(parsedRiskGroupId);
   const propertyModal = useModal(false);
+  const levelTagModal = useModal(false);
   const [activeTab, setActiveTab] = useState('process-map');
   const [selectedItem, setSelectedItem] = useState<{
     type: 'majorProcess' | 'step' | 'failureMode';
@@ -36,18 +40,20 @@ export default function ProcessMapPage() {
 
   // 🎯 데이터 플로우 훅 사용 - 항상 최상위에서 호출
   const {
-    flatItems,
+    flatItems: flowFlatItems,
     rtUpdateEnabled,
     setRtUpdateEnabled,
     handleDataUpdate
-  } = useRiskDataFlow({ riskId: parsedRiskId || 0, steps: steps || [] });
+  } = useRiskDataFlow({ riskGroupId: parsedRiskGroupId || 0, flatItems: flatItems || [] });
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
     if (tab === 'fmea-table') {
-      navigate(`/riskGroup/${riskId}/fmea_table`);
+      navigate(`/riskGroup/${riskGroupId}/fmea_table`);
     } else if (tab === 'fault-tree-analysis') {
-      navigate(`/riskGroup/${riskId}/fault_tree`);
+      navigate(`/riskGroup/${riskGroupId}/fault_tree`);
+    } else if (tab === 'report') {
+      navigate(`/riskGroup/${riskGroupId}/report`);
     }
   };
 
@@ -59,7 +65,7 @@ export default function ProcessMapPage() {
 
   // 대시보드 통계 계산
   const calculateStats = () => {
-    if (!steps || !flatItems) {
+    if (!flatItems) {
       return {
         totalMajorProcesses: 0,
         totalSteps: 0,
@@ -70,9 +76,7 @@ export default function ProcessMapPage() {
 
     const majorProcesses = flatItems.filter(item => item.level === 0 && item.isFolder);
     const allSteps = flatItems.filter(item => item.level > 0 && item.isFolder);
-    const failureModes = steps.reduce((total, step) => {
-      return total + (step.failureModes && Array.isArray(step.failureModes) ? step.failureModes.length : 0);
-    }, 0);
+    const failureModes = flatItems.filter(item => item.level === 2 && !item.isFolder).length;
 
     const completionRate = majorProcesses.length > 0 
       ? Math.round((majorProcesses.length / Math.max(majorProcesses.length, 1)) * 100)
@@ -94,7 +98,7 @@ export default function ProcessMapPage() {
         title="FMEA Risk Analysis"
         activeTab={activeTab}
         onTabChange={handleTabChange}
-        disabledTabs={['ai-failure-modes', 'report']}
+
       >
         <div className="flex justify-center items-center h-64">
           <p className="text-gray-500">Loading...</p>
@@ -103,16 +107,16 @@ export default function ProcessMapPage() {
     );
   }
 
-  if (error || !risk) {
+  if (error || !riskGroup) {
     return (
       <Layout 
         title="FMEA Risk Analysis"
         activeTab={activeTab}
         onTabChange={handleTabChange}
-        disabledTabs={['ai-failure-modes', 'report']}
+
       >
         <div className="flex justify-center items-center h-64">
-          <p className="text-red-500">{error?.message || 'Risk not found'}</p>
+          <p className="text-red-500">{error?.message || 'Risk Group not found'}</p>
         </div>
       </Layout>
     );
@@ -127,7 +131,7 @@ export default function ProcessMapPage() {
   };
 
   const handlePropertySave = (formData: any) => {
-    updateRiskInfo(formData);
+    updateRiskGroupInfo(formData);
     propertyModal.close();
   };
 
@@ -136,56 +140,76 @@ export default function ProcessMapPage() {
       title="FMEA Risk Analysis"
       activeTab={activeTab}
       onTabChange={handleTabChange}
-      disabledTabs={['ai-failure-modes', 'report']}
+      disabledTabs={['ai-failure-modes']}
       toolbar={
         <Toolbar
-          riskName={risk.name}
+          riskName={riskGroup.name}
           onBackToList={handleBackToList}
           onEditSettings={handleEditSettings}
-          patientsPerYear={risk.patientsPerYear}
-          period={risk.period}
-          currency={risk.currency}
-          nextDueDate={risk.nextDueDate}
-          note={risk.note}
-          updated={risk.updated}
+          onLevelTagManagement={() => levelTagModal.open()}
+          patientsPerYear={1000}
+          period={1}
+          currency={'$'}
+          nextDueDate={''}
+          note={riskGroup.description}
+          updated={riskGroup.updatedAt}
         />
       }
       modals={
-        <PropertySettingModal
-          isOpen={propertyModal.isOpen}
-          onClose={propertyModal.close}
-          onSave={handlePropertySave}
-          initialData={risk}
-          isImported={false}
-          isNew={false}
-        />
+        <>
+          <PropertySettingModal
+            isOpen={propertyModal.isOpen}
+            onClose={propertyModal.close}
+            onSave={handlePropertySave}
+            initialData={{
+              name: riskGroup.name,
+              description: riskGroup.description,
+              patientsPerYear: 1000,
+              period: 1,
+              currency: '$',
+              nextDueDate: '',
+              note: riskGroup.description
+            }}
+            isImported={false}
+            isNew={false}
+          />
+          <LevelTagManagementModal
+            isOpen={levelTagModal.isOpen}
+            onClose={levelTagModal.close}
+            riskGroupId={riskGroup.id}
+          />
+        </>
       }
-    >
-                           <div className="flex flex-col h-full w-full">
-         {/* 메인 컨텐츠 영역 */}
-         <div className="flex-1 flex">
-           {/* 메인 컨텐츠 - 두 뷰 동시 표시 (40:60 비율) */}
-           <div className="flex-1 p-6 bg-slate-900">
-             <div className="flex gap-6 h-full">
-               {/* Process Steps View - 40% */}
-               <div className="w-2/5">
-                 <RiskStepsView 
-                   steps={steps || []} 
-                   riskId={risk.id}
-                   onStepUpdate={(updatedSteps) => updateRiskInfo({ steps: updatedSteps })}
-                   selectedItem={selectedItem}
-                   onItemSelect={setSelectedItem}
-                   onDataUpdate={handleDataUpdate}
-                   rtUpdateEnabled={rtUpdateEnabled}
-                 />
-               </div>
+          >
+        <div className="flex flex-col h-full w-full">
+            {/* 메인 컨텐츠 영역 */}
+            <div className="flex-1 flex">
+              {/* 메인 컨텐츠 - 두 뷰 동시 표시 (40:60 비율) */}
+              <div className="flex-1 p-6">
+                <div className="flex gap-6 h-full">
+                  {/* Process Steps View - 40% */}
+                  <div className="w-2/5">
+                    <RiskStepsContainer 
+                      flatItems={flatItems || []} 
+                      riskGroupId={riskGroup.id}
+                      isDataLoaded={isDataLoaded}
+                      onFlatItemUpdate={(updatedFlatItems) => {
+                        // flatItems는 별도로 관리되므로 여기서는 처리하지 않음
+                        console.log('Flat items updated:', updatedFlatItems);
+                      }}
+                      selectedItem={selectedItem}
+                      onItemSelect={setSelectedItem}
+                      onDataUpdate={handleDataUpdate}
+                      rtUpdateEnabled={rtUpdateEnabled}
+                    />
+                  </div>
 
                {/* Flow Visualization View - 60% */}
                <div className="w-3/5">
                  <RiskFlowChartView 
                    flatItems={flatItems}
-                   selectedRisk={risk.name}
-                   finalGoal={risk.finalGoal}
+                   selectedRisk={riskGroup.name}
+                   finalGoal={'Successful Treatment'}
                    selectedItem={selectedItem}
                    onItemSelect={setSelectedItem}
                    rtUpdateEnabled={rtUpdateEnabled}
@@ -275,7 +299,10 @@ export default function ProcessMapPage() {
                      <FiUsers className="w-3 h-3 inline mr-1.5" />
                      Assign Team
                    </button>
-                   <button className="w-full text-left px-2 py-1.5 text-xs text-slate-200 hover:bg-slate-600 rounded-md transition-colors">
+                   <button 
+                     onClick={() => navigate(`/riskGroup/${riskGroupId}/report`)}
+                     className="w-full text-left px-2 py-1.5 text-xs text-slate-200 hover:bg-slate-600 rounded-md transition-colors"
+                   >
                      <FiTrendingUp className="w-3 h-3 inline mr-1.5" />
                      Generate Report
                    </button>
@@ -295,13 +322,13 @@ export default function ProcessMapPage() {
                    <div className="flex justify-between items-center">
                      <span className="text-xs text-slate-300">Last Updated</span>
                      <span className="text-xs font-medium text-slate-100">
-                       {risk.updated ? new Date(risk.updated).toLocaleDateString() : 'N/A'}
+                       {riskGroup.updatedAt ? new Date(riskGroup.updatedAt).toLocaleDateString() : 'N/A'}
                      </span>
                    </div>
                    <div className="flex justify-between items-center">
                      <span className="text-xs text-slate-300">Next Due</span>
                      <span className="text-xs font-medium text-slate-100">
-                       {risk.nextDueDate ? new Date(risk.nextDueDate).toLocaleDateString() : 'N/A'}
+                       N/A
                      </span>
                    </div>
                  </div>
@@ -310,6 +337,9 @@ export default function ProcessMapPage() {
            </div>
          </div>
        </div>
-    </Layout>
-  );
-} 
+       
+       {/* AI 챗봇 버튼 (RiskGroupDetail 내부에서만 표시) */}
+       <AIChatbotFloatingButton />
+      </Layout>
+    );
+  } 

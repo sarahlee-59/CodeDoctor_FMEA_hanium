@@ -3,7 +3,7 @@ import type {
   TreeNodeData, 
   EditingState, 
   PopupState 
-} from '../../_types/types';
+} from '../_types/types';
 
 export interface EditConfirmationData {
   nodeId: string;

@@ -1,7 +1,10 @@
 import { setupWorker } from 'msw/browser';
-import { authHandlers } from './handlers/auth';
 import { notificationHandlers } from './handlers/notifications';
 import { 
+  loginHandler,
+  userProfileHandler,
+  notificationsHandler,
+  notificationCountHandler,
   riskGroupsHandler, 
   createRiskGroupHandler, 
   updateRiskGroupHandler, 
@@ -10,8 +13,10 @@ import {
 
 // MSW 워커 설정
 export const worker = setupWorker(
-  ...authHandlers,
-  ...notificationHandlers,
+  loginHandler,
+  userProfileHandler,
+  notificationsHandler,
+  notificationCountHandler,
   riskGroupsHandler,
   createRiskGroupHandler,
   updateRiskGroupHandler,

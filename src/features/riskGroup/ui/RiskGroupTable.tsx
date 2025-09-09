@@ -1,12 +1,12 @@
 import React from 'react';
-import type { RiskData } from '../../../entities/risk/model';
+import type { RiskGroup } from '../../../entities/riskGroup';
 import Button from '../../../shared/ui/Button';
 
 interface RiskGroupTableProps {
-  risks: RiskData[];
-  onRiskSelect: (riskId: number) => void;
-  onRiskEdit: (risk: RiskData) => void;
-  onRiskDelete: (riskId: number) => void;
+  risks: RiskGroup[];
+  onRiskSelect: (riskGroupId: number) => void;
+  onRiskEdit: (risk: RiskGroup) => void;
+  onRiskDelete: (riskGroupId: number) => void;
 }
 
 const RiskGroupTable: React.FC<RiskGroupTableProps> = ({

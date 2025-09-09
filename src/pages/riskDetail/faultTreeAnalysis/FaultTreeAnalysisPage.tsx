@@ -1,30 +1,33 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import Layout from '../../../app/layout';
-import type { RiskData } from '../../../entities/risk/model';
+import type { RiskGroup } from '../../../entities/riskGroup';
 import { useRiskDetail } from '../../../features/riskDetail/_model/useRiskDetail';
 import FaultTreeAnalysisTable from '../../../features/riskDetail/faultTreeAnalysis/FaultTreeAnalysisTable';
 import FaultTreeDiagram from '../../../features/riskDetail/faultTreeAnalysis/FaultTreeDiagram';
 import PropertySettingModal from '../../../features/riskGroup/ui/PropertySettingModal';
 import useModal from '../../../shared/hooks/useModal';
 import Toolbar from '../../../widgets/Toolbar';
+import AIChatbotFloatingButton from '../../../widgets/AIChatbotFloatingButton';
 
 export default function FaultTreeAnalysisPage() {
-  const { riskId } = useParams<{ riskId: string }>();
+  const { riskGroupId } = useParams<{ riskGroupId: string }>();
   const navigate = useNavigate();
   const propertyModal = useModal();
   
   const { 
-    risk, 
+    riskGroup, 
     isLoading, 
     error, 
-    updateRiskInfo
-  } = useRiskDetail(Number(riskId));
+    updateRiskGroupInfo
+  } = useRiskDetail(Number(riskGroupId));
 
   const handleTabChange = (tab: string) => {
     if (tab === 'process-map') {
-      navigate(`/riskGroup/${riskId}/process_map`);
+      navigate(`/riskGroup/${riskGroupId}/process_map`);
     } else if (tab === 'fmea-table') {
-      navigate(`/riskGroup/${riskId}/fmea_table`);
+      navigate(`/riskGroup/${riskGroupId}/fmea_table`);
+    } else if (tab === 'report') {
+      navigate(`/riskGroup/${riskGroupId}/report`);
     }
   };
 
@@ -34,7 +37,7 @@ export default function FaultTreeAnalysisPage() {
         title="FMEA Risk Analysis"
         activeTab="fault-tree-analysis"
         onTabChange={handleTabChange}
-        disabledTabs={['ai-failure-modes', 'report']}
+
       >
         <div className="flex justify-center items-center h-64">
           <p className="text-gray-500">Loading...</p>
@@ -43,16 +46,16 @@ export default function FaultTreeAnalysisPage() {
     );
   }
 
-  if (error || !risk) {
+  if (error || !riskGroup) {
     return (
       <Layout 
         title="FMEA Risk Analysis"
         activeTab="fault-tree-analysis"
         onTabChange={handleTabChange}
-        disabledTabs={['ai-failure-modes', 'report']}
+
       >
         <div className="flex justify-center items-center h-64">
-          <p className="text-red-500">{error?.message || 'Risk not found'}</p>
+          <p className="text-red-500">{error?.message || 'Risk Group not found'}</p>
         </div>
       </Layout>
     );
@@ -66,8 +69,8 @@ export default function FaultTreeAnalysisPage() {
     propertyModal.open();
   };
 
-  const handlePropertySave = (formData: Partial<RiskData>) => {
-    updateRiskInfo(formData);
+  const handlePropertySave = (formData: Partial<RiskGroup>) => {
+    updateRiskGroupInfo(formData);
     propertyModal.close();
   };
 
@@ -76,18 +79,18 @@ export default function FaultTreeAnalysisPage() {
       title="FMEA Risk Analysis"
       activeTab="fault-tree-analysis"
       onTabChange={handleTabChange}
-      disabledTabs={['ai-failure-modes', 'report']}
+      disabledTabs={['ai-failure-modes']}
       toolbar={
         <Toolbar
-          riskName={risk.name}
+          riskName={riskGroup.name}
           onBackToList={handleBackToList}
           onEditSettings={handleEditSettings}
-          patientsPerYear={risk.patientsPerYear}
-          period={risk.period}
-          currency={risk.currency}
-          nextDueDate={risk.nextDueDate}
-          note={risk.note}
-          updated={risk.updated}
+          patientsPerYear={1000}
+          period={1}
+          currency={'$'}
+          nextDueDate={''}
+          note={riskGroup.description}
+          updated={riskGroup.updatedAt}
         />
       }
       modals={
@@ -95,14 +98,22 @@ export default function FaultTreeAnalysisPage() {
           isOpen={propertyModal.isOpen}
           onClose={propertyModal.close}
           onSave={handlePropertySave}
-          initialData={risk}
+          initialData={{
+            name: riskGroup.name,
+            description: riskGroup.description,
+            patientsPerYear: 1000,
+            period: 1,
+            currency: '$',
+            nextDueDate: '',
+            note: riskGroup.description
+          }}
           isImported={false}
           isNew={false}
         />
       }
     >
       <div className="flex-1 px-4 pt-2 pb-4">
-        <div className="rounded-md h-full overflow-hidden flex flex-col bg-slate-900">
+        <div className="rounded-md h-full overflow-hidden flex flex-col">
           {/* Header */}
           <div className="px-5 pt-4 pb-3 border-b border-slate-700 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-700">
             <h2 className="text-xl font-bold text-white mb-0.5">Fault Tree Analysis</h2>
@@ -113,12 +124,12 @@ export default function FaultTreeAnalysisPage() {
           <div className="flex-1 grid grid-cols-12 gap-4 p-4">
             {/* Left: Analysis Table (40%) */}
             <div className="col-span-12 lg:col-span-5 border border-slate-700 rounded-lg overflow-hidden bg-slate-800" style={{ height: '70vh' }}>
-              <FaultTreeAnalysisTable riskId={Number(riskId)} maxHeightClass="max-h-[70vh]" />
+              <FaultTreeAnalysisTable riskGroupId={Number(riskGroupId)} maxHeightClass="max-h-[70vh]" />
             </div>
             {/* Right: Diagram (60%) */}
             <div className="col-span-12 lg:col-span-7 border border-slate-700 rounded-lg overflow-hidden bg-slate-800" style={{ height: '70vh' }}>
               <div className="h-full">
-                <FaultTreeDiagram riskId={Number(riskId)} finalGoal={risk.finalGoal} />
+                <FaultTreeDiagram riskGroupId={Number(riskGroupId)} finalGoal={riskGroup.finalGoal} />
               </div>
             </div>
           </div>
@@ -145,6 +156,9 @@ export default function FaultTreeAnalysisPage() {
           </div>
         </div>
       </div>
+      
+      {/* AI 챗봇 버튼 (RiskGroupDetail 내부에서만 표시) */}
+      <AIChatbotFloatingButton />
     </Layout>
   );
 } 

@@ -119,7 +119,7 @@ const DownloadDropdown: React.FC<DownloadDropdownProps> = ({ isOpen, onClose, is
 
   return (
     <div 
-      className={`absolute right-0 mt-3 w-80 bg-white rounded-lg shadow-lg z-50 border border-gray-200 transform origin-top-right ${
+      className={`absolute right-0 mt-3 w-80 bg-slate-800 rounded-lg shadow-xl z-50 border border-slate-600 transform origin-top-right ${
         isClosing ? 'animate-fadeOutScale' : ''
       }`}
       style={{
@@ -127,11 +127,11 @@ const DownloadDropdown: React.FC<DownloadDropdownProps> = ({ isOpen, onClose, is
       }}
     >
       {/* 헤더 */}
-      <div className="flex items-center justify-between p-4 border-b border-gray-200">
-        <h3 className="text-sm font-medium text-gray-900">다운로드 기록</h3>
+      <div className="flex items-center justify-between p-4 border-b border-slate-600">
+        <h3 className="text-lg font-semibold text-white">다운로드 기록</h3>
         <button
           onClick={handleClearHistory}
-          className="text-xs text-gray-500 hover:text-gray-700"
+          className="text-xs text-gray-400 hover:text-white transition-colors"
         >
           기록 삭제
         </button>
@@ -140,8 +140,8 @@ const DownloadDropdown: React.FC<DownloadDropdownProps> = ({ isOpen, onClose, is
       {/* 다운로드 목록 */}
       <div className="max-h-96 overflow-y-auto">
         {downloadRecords.length === 0 ? (
-          <div className="p-8 text-center text-gray-500">
-            <FiDownload className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+          <div className="p-8 text-center text-gray-400">
+            <FiDownload className="w-12 h-12 mx-auto mb-3 text-gray-500" />
             <p className="text-sm">다운로드 기록이 없습니다</p>
           </div>
         ) : (
@@ -149,7 +149,7 @@ const DownloadDropdown: React.FC<DownloadDropdownProps> = ({ isOpen, onClose, is
             {downloadRecords.map((record) => (
               <div
                 key={record.id}
-                className="p-4 border-b border-gray-100 hover:bg-gray-50 transition-colors"
+                className="p-4 border-b border-slate-600 hover:bg-slate-700 transition-colors"
               >
                 <div className="flex items-start space-x-3">
                   <div className="flex-shrink-0 mt-0.5">
@@ -157,28 +157,28 @@ const DownloadDropdown: React.FC<DownloadDropdownProps> = ({ isOpen, onClose, is
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
-                      <p className="text-sm font-medium text-gray-900 truncate">
+                      <p className="text-sm font-medium text-white truncate">
                         {record.fileName}
                       </p>
                       <div className="flex items-center space-x-1">
                         {getStatusIcon(record.status)}
                         <span className={`text-xs ${
-                          record.status === 'completed' ? 'text-green-600' :
-                          record.status === 'failed' ? 'text-red-600' :
-                          'text-blue-600'
+                          record.status === 'completed' ? 'text-green-400' :
+                          record.status === 'failed' ? 'text-red-400' :
+                          'text-blue-400'
                         }`}>
                           {getStatusText(record.status)}
                         </span>
                       </div>
                     </div>
                     <div className="flex items-center justify-between mt-1">
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-gray-400">
                         {record.size} • {formatDate(record.timestamp)}
                       </p>
                       {record.status === 'failed' && (
                         <button
                           onClick={() => handleDownloadAgain(record)}
-                          className="text-xs text-blue-600 hover:text-blue-800"
+                          className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
                         >
                           다시 다운로드
                         </button>

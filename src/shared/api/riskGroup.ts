@@ -1,17 +1,17 @@
-// RiskGroup íƒ€ì… ì •ì˜
+// RiskGroup Å¸ÀÔ Á¤ÀÇ
 export interface RiskGroup {
   id: number;
   name: string;
   description?: string;
   createdAt: string;
   updatedAt: string;
-  riskCount: number; // í•´ë‹¹ ê·¸ë£¹ì— ì†í•œ ë¦¬ìŠ¤í¬ ê°œìˆ˜
+  riskCount: number; // ÇØ´ç ±×·ì¿¡ ¼ÓÇÑ ¸®½ºÅ© °³¼ö
   status: 'active' | 'inactive' | 'archived';
   createdBy: string;
   lastModifiedBy?: string;
 }
 
-// RiskGroup ëª©ë¡ ì¡°íšŒ ì‘ë‹µ íƒ€ì…
+// RiskGroup ¸ñ·Ï Á¶È¸ ÀÀ´ä Å¸ÀÔ
 export interface RiskGroupListResponse {
   success: boolean;
   data: RiskGroup[];
@@ -21,20 +21,20 @@ export interface RiskGroupListResponse {
   pageSize: number;
 }
 
-// RiskGroup ìƒì„± ìš”ì²­ íƒ€ì…
+// RiskGroup »ı¼º ¿äÃ» Å¸ÀÔ
 export interface CreateRiskGroupRequest {
   name: string;
   description?: string;
 }
 
-// RiskGroup ìƒì„± ì‘ë‹µ íƒ€ì…
+// RiskGroup »ı¼º ÀÀ´ä Å¸ÀÔ
 export interface CreateRiskGroupResponse {
   success: boolean;
   data: RiskGroup;
   message?: string;
 }
 
-// RiskGroup ìˆ˜ì • ìš”ì²­ íƒ€ì…
+// RiskGroup ¼öÁ¤ ¿äÃ» Å¸ÀÔ
 export interface UpdateRiskGroupRequest {
   id: number;
   name?: string;
@@ -42,20 +42,20 @@ export interface UpdateRiskGroupRequest {
   status?: 'active' | 'inactive' | 'archived';
 }
 
-// RiskGroup ìˆ˜ì • ì‘ë‹µ íƒ€ì…
+// RiskGroup ¼öÁ¤ ÀÀ´ä Å¸ÀÔ
 export interface UpdateRiskGroupResponse {
   success: boolean;
   data: RiskGroup;
   message?: string;
 }
 
-// RiskGroup ì‚­ì œ ì‘ë‹µ íƒ€ì…
+// RiskGroup »èÁ¦ ÀÀ´ä Å¸ÀÔ
 export interface DeleteRiskGroupResponse {
   success: boolean;
   message?: string;
 }
 
-// API í•¨ìˆ˜ë“¤
+// API ÇÔ¼öµé
 export const getRiskGroups = async (page: number = 1, pageSize: number = 10): Promise<RiskGroupListResponse> => {
   const response = await fetch(`/api/risk-groups?page=${page}&pageSize=${pageSize}`, {
     method: 'GET',

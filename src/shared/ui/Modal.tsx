@@ -7,6 +7,7 @@ interface ModalProps {
   title: string;
   children: ReactNode;
   footerContent?: ReactNode;
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full' | 'ultra';
 }
 
 interface UpdateConfirmModalProps {
@@ -40,13 +41,24 @@ const Modal: React.FC<ModalProps> = ({
   onClose, 
   title, 
   children, 
-  footerContent 
+  footerContent,
+  size = 'md'
 }) => {
   if (!isOpen) return null;
 
+  // 사이즈별 클래스 매핑
+  const sizeClasses = {
+    sm: 'w-1/3 max-w-sm',
+    md: 'w-2/5 max-w-md',
+    lg: 'w-3/4 max-w-2xl',
+    xl: 'w-11/12 max-w-5xl',
+    full: 'w-11/12 max-w-7xl',
+    ultra: 'w-11/12 max-w-[90vw]' // 🎯 화면 너비의 90%까지 확장
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-30">
-      <div className="bg-white rounded-lg shadow-lg p-4 w-2/5 max-w-md relative">
+      <div className={`bg-white rounded-lg shadow-lg p-4 ${sizeClasses[size]} relative`}>
         <div className="flex items-center space-x-2 mb-3 border-b pb-2">
           <h2 className="text-lg font-semibold text-gray-700">{title}</h2>
         </div>
@@ -240,5 +252,5 @@ const CreateConfirmModal: React.FC<CreateConfirmModalProps> = ({
 };
 
 export default Modal;
-export { CreateConfirmModal, DeleteConfirmModal, UpdateConfirmModal };
+export { Modal, CreateConfirmModal, DeleteConfirmModal, UpdateConfirmModal };
 

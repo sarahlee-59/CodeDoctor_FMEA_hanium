@@ -1,7 +1,9 @@
 import type { 
   SearchState, 
-  SearchResult 
-} from '../../_types/types';
+  SearchResult,
+  BaseManager,
+  TreeNodeData
+} from '../_types/types';
 import { useRef } from 'react';
 
 export class RiskStepSearchManager implements BaseManager {
@@ -376,6 +378,13 @@ export class RiskStepSearchManager implements BaseManager {
 
   getOriginalExpandedIds(): Set<string> {
     return new Set(this.searchState.originalExpandedIds);
+  }
+
+  /**
+   * 상태 변경 콜백 설정
+   */
+  setOnStateChange(callback: ((state: SearchState) => void) | undefined): void {
+    this.onStateChange = callback;
   }
 }
 

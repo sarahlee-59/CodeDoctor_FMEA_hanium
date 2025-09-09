@@ -1,12 +1,13 @@
-import type { FlatItem, StepGroup } from '../../../entities/risk/model';
+import type { FlatItem } from '../../../entities/flatItem';
 
-// TreeNodeData 확장 타입
-export interface TreeNodeData extends FlatItem {
-  children?: TreeNodeData[];
+// RiskStepNode 확장 타입
+export interface RiskStepNode extends FlatItem {
+  children?: RiskStepNode[];
   isOpen?: boolean;
   isSelected?: boolean;
   isEditing?: boolean;
   newContent?: boolean; // 임시 노드 플래그
+  fmeaData?: any; // FMEA 데이터 (필요시 더 구체적인 타입으로 변경
 }
 
 // 편집 관련 상태 타입
@@ -70,14 +71,14 @@ export type DropPosition = 'before' | 'after' | 'inside';
 export type NodeType = 'majorProcess' | 'step' | 'failureMode';
 
 // 트리 작업 타입
-export type TreeOperation = 'create' | 'update' | 'delete' | 'move' | 'rename';
+export type TreeOperation = 'create' | 'update' | 'delete' | 'move' | 'rename' | 'levelTagCreated';
 
 // 트리 변경 이벤트
 export interface TreeChangeEvent {
   operation: TreeOperation;
   nodeId: string;
-  oldData?: Partial<TreeNodeData>;
-  newData?: Partial<TreeNodeData>;
+  oldData?: Partial<RiskStepNode>;
+  newData?: Partial<RiskStepNode> | { levelTag: any }; // 🎯 levelTag도 포함
   parentId?: string | null;
   position?: number;
 }
@@ -93,9 +94,10 @@ export interface SelectedItem {
 
 // 컴포넌트 Props 타입들
 export interface RiskStepsViewProps {
-  steps: StepGroup[];
-  riskId?: number;
-  onStepUpdate?: (updatedSteps: StepGroup[]) => void;
+  flatItems: FlatItem[];
+  riskGroupId?: number;
+  isDataLoaded?: boolean;
+  onFlatItemUpdate?: (updatedItems: FlatItem[]) => void;
   selectedItem?: SelectedItem | null;
   onItemSelect?: (item: SelectedItem | null) => void;
   onDataUpdate?: () => void;
@@ -111,7 +113,7 @@ export interface BaseManager {
 // 데이터 변환 결과 타입
 export interface ConversionResult {
   success: boolean;
-  data?: TreeNodeData[];
+  data?: RiskStepNode[];
   error?: string;
   warnings?: string[];
 }

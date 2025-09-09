@@ -41,6 +41,28 @@ src/
 └── assets/        # 정적 자원
 ```
 
+## 🤖 AI 기능 설정
+
+### 환경 변수 설정
+AI 기능을 사용하려면 `.env` 파일을 생성하고 다음 설정을 추가해주세요:
+
+```bash
+# Gemini API 키 (필수)
+VITE_GEMINI_API_KEY=your_gemini_api_key_here
+
+# AI 기본 설정 (선택사항)
+VITE_AI_DEFAULT_MODEL=gemini-1.5-flash
+VITE_AI_DEFAULT_TEMPERATURE=0.7
+VITE_AI_DEFAULT_MAX_TOKENS=2000
+VITE_AI_DEFAULT_DEIDENTIFY=true
+```
+
+**Gemini API 키 발급 방법:**
+1. [Google AI Studio](https://aistudio.google.com/) 접속
+2. Google 계정으로 로그인
+3. "Get API Key" 클릭하여 API 키 발급
+4. 발급받은 키를 `.env` 파일에 설정
+
 ## ⚙️ 핵심 기능 및 컴포넌트
 
 ### 주요 페이지 컴포넌트
@@ -71,7 +93,7 @@ src/
 
 ### 비즈니스 로직 훅 & 매니저
 - **`useRiskList()`** - 위험 목록 상태 관리
-- **`useRiskDetail(riskId)`** - 개별 위험 상세 데이터 관리
+- **`useRiskDetail(riskGroupId)`** - Risk Group 상세 데이터 관리
 - **`useModal(isOpen)`** - 모달 상태 제어
 - **`RiskStepTreeDataManager`** - 트리 데이터 변환 및 관리
 - **`RiskStepEditManager`** - 트리 노드 편집 (추가/삭제/수정)
