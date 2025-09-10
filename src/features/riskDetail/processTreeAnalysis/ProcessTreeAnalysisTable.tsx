@@ -9,7 +9,8 @@ import type { FaultAnalysisColumnConfig, FaultAnalysisRow, FaultGateType } from 
 import { useProcessTreeConfig } from './processTreeStorage';
 
 interface ProcessTreeAnalysisTableProps {
-  riskId: number;
+  riskGroupId?: number;
+  riskId?: number; // backwards compatibility
   maxHeightClass?: string;
   onSelectionChange?: (selectedIds: string[]) => void;
 }
@@ -57,11 +58,13 @@ const columns: FaultAnalysisColumnConfig[] = [
 ];
 
 const ProcessTreeAnalysisTable: React.FC<ProcessTreeAnalysisTableProps> = ({ 
-  riskId, 
+  riskGroupId, 
+  riskId,
   maxHeightClass, 
   onSelectionChange 
 }) => {
-  const { config } = useProcessTreeConfig(riskId);
+  const effectiveRiskGroupId = (riskGroupId ?? riskId)!;
+  const { config } = useProcessTreeConfig(effectiveRiskGroupId);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   // config 객체의 참조를 안정화하여 useMemo 의존성 문제 해결
@@ -69,8 +72,8 @@ const ProcessTreeAnalysisTable: React.FC<ProcessTreeAnalysisTableProps> = ({
   const memoizedSteps = useMemo(() => config?.steps, [config?.steps]);
 
   const rows = useMemo<FaultAnalysisRow[]>(() => {
-    const flatItems = getFlatItemsForRiskGroup(riskId);
-    const fmeaItems = getFMEAItemsForRiskGroup(riskId);
+    const flatItems = getFlatItemsForRiskGroup(effectiveRiskGroupId);
+    const fmeaItems = getFMEAItemsForRiskGroup(effectiveRiskGroupId);
 
     // FlatItem과 FMEAItem을 연결하는 맵 생성
     const fmeaDataMap = new Map<string, FMEAItem>();
@@ -189,7 +192,7 @@ const ProcessTreeAnalysisTable: React.FC<ProcessTreeAnalysisTableProps> = ({
     });
 
     return result;
-  }, [riskId, memoizedNodes, memoizedSteps]);
+  }, [effectiveRiskGroupId, memoizedNodes, memoizedSteps]);
 
   const sortOptions = [
     { value: 'step-number', label: 'Step Number' },

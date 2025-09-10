@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, type ReactNode } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
 import { 
   FiUser, 
   FiBell, 
@@ -79,11 +78,10 @@ const Header: React.FC<HeaderProps> = ({
   
   const navigate = useNavigate();
   const location = useLocation();
-  const queryClient = useQueryClient();
   const { showToast } = useToast();
   
   // Zustand stores
-  const { user, setUser } = useUserStore();
+  const { user } = useUserStore();
   const { unreadCount, setUnreadCount } = useNotificationStore();
   
   // TanStack Query hooks
@@ -92,8 +90,7 @@ const Header: React.FC<HeaderProps> = ({
   // Auth hook
   const { logout } = useAuth();
   
-  // 로그인 상태 확인
-  const isLoggedIn = !!localStorage.getItem('authToken');
+  // 로그인 상태 확인 (미사용 제거)
   
   // 현재 유저 정보 (API 데이터 우선, 없으면 store 데이터)
   const currentUser: UserProfile | null = (userData as UserProfile) || user || null;
@@ -119,8 +116,8 @@ const Header: React.FC<HeaderProps> = ({
       ];
       }
       
-    // /riskGroup/:id/process_map 또는 /riskGroup/:id/fmea_table 또는 /riskGroup/:id/fault_tree 또는 /riskGroup/:id/report 등에서는 전체 탭 표시
-    if (path.includes('/riskGroup/') && (path.includes('/process_map') || path.includes('/fmea_table') || path.includes('/fault_tree') || path.includes('/report'))) {
+    // /riskGroup/:id/process_map 또는 /riskGroup/:id/fmea_table 또는 /riskGroup/:id/fault_tree 또는 /riskGroup/:id/report 또는 /riskGroup/:id/process_tree 등에서는 전체 탭 표시
+    if (path.includes('/riskGroup/') && (path.includes('/process_map') || path.includes('/fmea_table') || path.includes('/fault_tree') || path.includes('/report') || path.includes('/process_tree'))) {
       return [
     {
       id: 'process-map',
@@ -181,6 +178,11 @@ const Header: React.FC<HeaderProps> = ({
       return 'fault-tree-analysis';
     }
     
+    // /riskGroup/:id/process_tree에서는 process-tree-analysis 탭이 기본 선택
+    if (path.includes('/process_tree')) {
+      return 'process-tree-analysis';
+    }
+    
     // /riskGroup/:id/report에서는 report 탭이 기본 선택
     if (path.includes('/report')) {
       return 'report';
@@ -191,6 +193,40 @@ const Header: React.FC<HeaderProps> = ({
   };
 
   const currentActiveTab = getDefaultActiveTab();
+
+  // 🎯 공통 탭 클릭 시 네비게이션 처리 (페이지에서 onTabChange 미구현 시에도 동작)
+  const handleTabClick = (tabId: string) => {
+    const path = location.pathname;
+    // 경로 세그먼트에서 riskGroup 다음 토큰을 ID로 추출 (보다 견고하게)
+    const parts = path.split('/').filter(Boolean);
+    const idx = parts.indexOf('riskGroup');
+    const riskId = idx >= 0 && parts.length > idx + 1 ? parts[idx + 1] : undefined;
+    if (!riskId) return;
+    if (tabId === 'risk-group') {
+      navigate('/riskGroup');
+      return;
+    }
+    if (tabId === 'process-map') {
+      navigate(`/riskGroup/${riskId}/process_map`);
+      return;
+    }
+    if (tabId === 'fmea-table') {
+      navigate(`/riskGroup/${riskId}/fmea_table`);
+      return;
+    }
+    if (tabId === 'process-tree-analysis') {
+      navigate(`/riskGroup/${riskId}/process_tree`);
+      return;
+    }
+    if (tabId === 'fault-tree-analysis') {
+      navigate(`/riskGroup/${riskId}/fault_tree`);
+      return;
+    }
+    if (tabId === 'report') {
+      navigate(`/riskGroup/${riskId}/report`);
+      return;
+    }
+  };
   
   // 🎯 드롭다운 닫힘 애니메이션 유틸리티 함수들
   const closeDropdownWithAnimation = (
@@ -390,6 +426,7 @@ const Header: React.FC<HeaderProps> = ({
               alt="FMEA Analytics Logo" 
               style={{ height: '60px', width: '230px', objectFit: 'contain' }}
             />
+            <span className="sr-only">{title}</span>
           </div>
           
           {/* 탭 영역 - showTabs가 true이고 탭이 있을 때만 표시 */}
@@ -402,7 +439,10 @@ const Header: React.FC<HeaderProps> = ({
                 return (
                   <button
                     key={tab.id}
-                    onClick={() => !isDisabled && onTabChange?.(tab.id)}
+                    onClick={() => {
+                      if (isDisabled) return;
+                      handleTabClick(tab.id);
+                    }}
                     disabled={isDisabled}
                     className={`text-sm px-3 w-[120px] transition-colors flex flex-col items-center justify-center flex-shrink-0 h-full relative ${
                       isDisabled
