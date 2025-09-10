@@ -35,30 +35,30 @@ export default function ReportPage() {
   const [activeTab, setActiveTab] = useState('general');
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
 
-  // Risk Group µ¥ÀÌÅÍ Á¶È¸
+  // Risk Group ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½È¸
   const { data: riskGroup, isLoading: riskGroupLoading } = useQuery({
     queryKey: ['riskGroup', riskGroupId],
     queryFn: () => getRiskGroupById(Number(riskGroupId)),
     enabled: !!riskGroupId
   });
 
-  // Flat Items µ¥ÀÌÅÍ Á¶È¸
+  // Flat Items ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½È¸
   const { data: flatItems } = useQuery({
     queryKey: ['flatItems', riskGroupId],
     queryFn: () => getFlatItemsForRiskGroup(Number(riskGroupId)),
     enabled: !!riskGroupId
   });
 
-  // Residual Risk Matrix µ¥ÀÌÅÍ »ý¼º
+  // Residual Risk Matrix ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
   const residualRiskMatrix = generateResidualRiskMatrix(Number(riskGroupId));
   const residualRiskSummary = calculateResidualRiskSummary(Number(riskGroupId));
 
-  // ÅÇ º¯°æ ÇÚµé·¯
+  // ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Úµé·¯
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
   };
 
-  // ³×ºñ°ÔÀÌ¼Ç ÇÚµé·¯
+  // ï¿½×ºï¿½ï¿½ï¿½Ì¼ï¿½ ï¿½Úµé·¯
   const handleNavigate = (tab: string) => {
     if (!riskGroupId) return;
     
@@ -80,22 +80,22 @@ export default function ReportPage() {
     }
   };
 
-  // PDF »ý¼º ÇÚµé·¯
+  // PDF ï¿½ï¿½ï¿½ï¿½ ï¿½Úµé·¯
   const generatePDF = async () => {
     try {
       if (!riskGroupId) {
-        alert('Risk Group ID°¡ ¾ø½À´Ï´Ù.');
+        alert('Risk Group IDï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½.');
         return;
       }
       
       setIsGeneratingPDF(true);
       console.log('Generating PDF for risk group:', riskGroup?.name);
       
-      // ÇÊ¿äÇÑ µ¥ÀÌÅÍ ¼öÁý
+      // ï¿½Ê¿ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
       const flatItems = getFlatItemsForRiskGroup(Number(riskGroupId));
       const fmeaItems = getFMEAItemsForRiskGroup(Number(riskGroupId));
       
-      // Residual Risk Matrix µ¥ÀÌÅÍ »ý¼º (°£´ÜÇÑ ¿¹½Ã)
+      // Residual Risk Matrix ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ (ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½)
       const residualRiskMatrix = [
         { probability: 5, severity: 5, count: 2 },
         { probability: 4, severity: 4, count: 5 },
@@ -109,7 +109,7 @@ export default function ReportPage() {
         unacceptable: 127
       };
       
-      // PDF »ý¼º ¼³Á¤
+      // PDF ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
       const pdfConfig = {
         riskGroup: riskGroup!,
         flatItems,
@@ -120,35 +120,35 @@ export default function ReportPage() {
         logoImage: undefined
       };
       
-      // PDF »ý¼º ¹× ´Ù¿î·Îµå
+      // PDF ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½Ù¿ï¿½Îµï¿½
       await generateAndDownloadFMEAPDF(pdfConfig);
       
       console.log('PDF generation completed successfully');
     } catch (error) {
       console.error('PDF generation failed:', error);
-      alert('PDF »ý¼º¿¡ ½ÇÆÐÇß½À´Ï´Ù. ´Ù½Ã ½ÃµµÇØÁÖ¼¼¿ä.');
+      alert('PDF ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ß½ï¿½ï¿½Ï´ï¿½. ï¿½Ù½ï¿½ ï¿½Ãµï¿½ï¿½ï¿½ï¿½Ö¼ï¿½ï¿½ï¿½.');
     } finally {
       setIsGeneratingPDF(false);
     }
   };
 
-  // ÀÎ¼â ÇÚµé·¯
+  // ï¿½Î¼ï¿½ ï¿½Úµé·¯
   const handlePrint = () => {
     window.print();
   };
 
-  // ·Îµù ÁßÀÏ ¶§
+  // ï¿½Îµï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½
   if (riskGroupLoading) {
     return (
       <Layout title="FMEA Risk Analysis" activeTab="report">
         <div className="flex items-center justify-center h-full">
-          <div className="text-white">·Îµù Áß...</div>
+          <div className="text-white">ï¿½Îµï¿½ ï¿½ï¿½...</div>
         </div>
       </Layout>
     );
   }
 
-  // Risk GroupÀÌ ¾øÀ» ¶§
+  // Risk Groupï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½
   if (!riskGroup) {
     return (
       <Layout title="FMEA Risk Analysis" activeTab="report">
@@ -201,7 +201,7 @@ export default function ReportPage() {
             onPrint={handlePrint}
           />
 
-          {/* Tab Navigation - ÆÄÀÏÃ¶ ¶óº§¸µ ½ºÅ¸ÀÏ */}
+          {/* Tab Navigation - ï¿½ï¿½ï¿½ï¿½Ã¶ ï¿½óº§¸ï¿½ ï¿½ï¿½Å¸ï¿½ï¿½ */}
           <div className="flex flex-wrap gap-1">
             <button
               onClick={() => handleTabChange('general')}
@@ -324,7 +324,7 @@ export default function ReportPage() {
         </div>
       </div>
       
-      {/* AI Ãªº¿ ¹öÆ° (RiskGroupDetail ³»ºÎ¿¡¼­¸¸ Ç¥½Ã) */}
+      {/* AI Ãªï¿½ï¿½ ï¿½ï¿½Æ° (RiskGroupDetail ï¿½ï¿½ï¿½Î¿ï¿½ï¿½ï¿½ï¿½ï¿½ Ç¥ï¿½ï¿½) */}
       <AIChatbotFloatingButton />
     </Layout>
   );
