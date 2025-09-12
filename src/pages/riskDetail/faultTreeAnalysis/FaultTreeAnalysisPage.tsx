@@ -1,37 +1,56 @@
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useState } from 'react';
 import Layout from '../../../app/layout';
-import type { RiskGroup } from '../../../entities/riskGroup';
 import { useRiskDetail } from '../../../features/riskDetail/_model/useRiskDetail';
 import FaultTreeAnalysisTable from '../../../features/riskDetail/faultTreeAnalysis/FaultTreeAnalysisTable';
-// 다이어그램은 별도 분석 페이지에서 렌더링
+import FaultTreeDiagram from '../../../features/riskDetail/faultTreeAnalysis/FaultTreeDiagram';
 import PropertySettingModal from '../../../features/riskGroup/ui/PropertySettingModal';
 import useModal from '../../../shared/hooks/useModal';
+import Button from '../../../shared/ui/Button';
 import Toolbar from '../../../widgets/Toolbar';
-import FaultTreeDiagram from '../../../features/riskDetail/faultTreeAnalysis/FaultTreeDiagram';
+import { searchFMEAByEffect } from '../../../entities/fmeaData/api';
+import { getFlatItemsForRiskGroup } from '../../../entities/flatItem';
+import { createFaultTreeRow } from '../../../entities/ftaData/faultTreeStorage';
+import EffectPickerModal from '../../../features/riskDetail/faultTreeAnalysis/EffectPickerModal';
 
 export default function FaultTreeAnalysisPage() {
   const { riskGroupId } = useParams<{ riskGroupId: string }>();
   const navigate = useNavigate();
-  const propertyModal = useModal();
-  const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
-  
-  const { 
-    riskGroup, 
-    isLoading, 
-    error, 
-    updateRiskGroupInfo
-  } = useRiskDetail(Number(riskGroupId));
+  const propertyModal = useModal(false);
+  const parsedRiskGroupId = useMemo(() => (riskGroupId ? Number(riskGroupId) : null), [riskGroupId]);
+
+  const { riskGroup, isLoading, error, updateRiskGroupInfo } = useRiskDetail(parsedRiskGroupId);
+  const [localSelectedIds, setLocalSelectedIds] = useState<string[]>([]);
+  const [diagramSelectedIds, setDiagramSelectedIds] = useState<string[]>([]);
+  const [showEffectModal, setShowEffectModal] = useState(false);
+  const [refreshToken, setRefreshToken] = useState(0);
+  const canAnalyze = useMemo(() => localSelectedIds.length > 0, [localSelectedIds]);
+
+  // Export handling for FaultTreeDiagram
+  const diagramExportRef = useRef<null | (() => Promise<void>)>(null);
+  const registerExport = useCallback((fn: () => Promise<void>) => {
+    diagramExportRef.current = fn;
+  }, []);
+
+  // Selection bridge from table
+  const handleSelectionChange = useCallback((ids: string[]) => {
+    setLocalSelectedIds(ids);
+  }, []);
 
   const handleTabChange = (tab: string) => {
     if (tab === 'process-map') {
       navigate(`/riskGroup/${riskGroupId}/process_map`);
     } else if (tab === 'fmea-table') {
       navigate(`/riskGroup/${riskGroupId}/fmea_table`);
+    } else if (tab === 'process-tree-analysis') {
+      navigate(`/riskGroup/${riskGroupId}/process_tree`);
+    } else if (tab === 'fault-tree-analysis') {
+      // current page
+      return;
+    } else if (tab === 'report') {
+      navigate(`/riskGroup/${riskGroupId}/report`);
     }
   };
-
-  // 선택 여부는 다이어그램 표시용으로만 사용합니다
 
   if (isLoading) {
     return (
@@ -39,7 +58,7 @@ export default function FaultTreeAnalysisPage() {
         title="FMEA Risk Analysis"
         activeTab="fault-tree-analysis"
         onTabChange={handleTabChange}
-        disabledTabs={['ai-failure-modes', 'report']}
+        disabledTabs={['ai-failure-modes']}
       >
         <div className="flex justify-center items-center h-64">
           <p className="text-gray-500">Loading...</p>
@@ -48,16 +67,16 @@ export default function FaultTreeAnalysisPage() {
     );
   }
 
-  if (error || !riskGroup) {
+  if (error || !riskGroup || !parsedRiskGroupId) {
     return (
       <Layout 
         title="FMEA Risk Analysis"
         activeTab="fault-tree-analysis"
         onTabChange={handleTabChange}
-        disabledTabs={['ai-failure-modes', 'report']}
+        disabledTabs={['ai-failure-modes']}
       >
         <div className="flex justify-center items-center h-64">
-          <p className="text-red-500">{error?.message || 'Risk not found'}</p>
+          <p className="text-red-500">{error?.message || 'Risk Group not found'}</p>
         </div>
       </Layout>
     );
@@ -71,27 +90,111 @@ export default function FaultTreeAnalysisPage() {
     propertyModal.open();
   };
 
-  const handlePropertySave = (formData: Partial<RiskGroup>) => {
+  const handlePropertySave = (formData: Partial<typeof riskGroup>) => {
     updateRiskGroupInfo(formData);
     propertyModal.close();
   };
+
+  const handleAnalyze = () => {
+    if (!parsedRiskGroupId) return;
+    if (localSelectedIds.length === 0) {
+      alert('Please select at least one item to analyze.');
+      return;
+    }
+    // Analysis 버튼을 누를 때만 선택된 항목들을 다이어그램에 전달
+    setDiagramSelectedIds(localSelectedIds);
+    console.log('Analyzing selected items:', localSelectedIds);
+  };
+
+  const handleAddEffect = (effect: string) => {
+    if (!parsedRiskGroupId) return;
+    // 1) 데이터 수집
+    const fmeaItems = searchFMEAByEffect(parsedRiskGroupId, effect);
+    const flatItems = getFlatItemsForRiskGroup(parsedRiskGroupId);
+    const flatById = new Map(flatItems.map(fi => [fi.id, fi] as const));
+
+    // 2) 현재 존재하는 헤드 레벨 파악: 가장 큰 맨 앞자리 숫자 + 1
+    //    테이블은 로컬 스토리지에 있으므로, rows를 직접 읽어오지 않고 다이어그램/테이블에서 즉시 반영되도록 추가만 수행
+    const existing = ((): number => {
+      try {
+        const raw = localStorage.getItem('fault_tree_rows_v1');
+        if (!raw) return 0;
+        const arr = JSON.parse(raw) as any[];
+        const headNumbers = arr
+          .filter(r => r && r.riskGroupId === parsedRiskGroupId && typeof r.level === 'string' && !r.level.includes('.'))
+          .map(r => parseInt(r.level, 10))
+          .filter(n => Number.isFinite(n));
+        return headNumbers.length ? Math.max(...headNumbers) : 0;
+      } catch { return 0; }
+    })();
+    const headIndex = existing + 1;
+
+    // 3) 헤드(headIndex)
+    createFaultTreeRow(parsedRiskGroupId, { level: String(headIndex), problem: effect, linkType: 'or', order: 0 });
+
+    // 4) 스텝 그룹핑 (1.x)
+    type StepGroup = { stepId: string; stepName: string; fmItems: typeof fmeaItems };
+    const groupsMap = new Map<string, StepGroup>();
+    fmeaItems.forEach(fi => {
+      const fm = flatById.get(fi.flatItemId);
+      if (!fm || !fm.parentId) return;
+      const step = flatById.get(fm.parentId);
+      if (!step) return;
+      const g = groupsMap.get(step.id) || { stepId: step.id, stepName: step.name, fmItems: [] };
+      g.fmItems = [...g.fmItems, fi];
+      groupsMap.set(step.id, g);
+    });
+
+    const stepGroups = Array.from(groupsMap.values());
+
+    // 5) 각 스텝과 실패모드 추가 (H.x, H.x.y)
+    stepGroups.forEach((grp, sIdx) => {
+      const stepLevel = `${headIndex}.${sIdx + 1}`;
+      createFaultTreeRow(parsedRiskGroupId, { level: stepLevel, problem: grp.stepName, linkType: 'or', order: sIdx + 1 });
+      grp.fmItems.forEach((fi, fmIdx) => {
+        const fm = flatById.get(fi.flatItemId);
+        const name = fm?.name || fi.potentialFailureModes || `FM-${fmIdx + 1}`;
+        const fmLevel = `${stepLevel}.${fmIdx + 1}`;
+        createFaultTreeRow(parsedRiskGroupId, { level: fmLevel, problem: name, linkType: 'end', order: fmIdx });
+      });
+    });
+
+    // UI 동기화를 위해 선택 초기화
+    setLocalSelectedIds([]);
+    setDiagramSelectedIds([]);
+    setShowEffectModal(false);
+    setRefreshToken(prev => prev + 1);
+  };
+
+
+
+  const handleExport = () => {
+    const fn = diagramExportRef.current;
+    if (fn) {
+      fn();
+      return;
+    }
+    alert('diagram not ready');
+  };
+
+  
 
   return (
     <Layout 
       title="FMEA Risk Analysis"
       activeTab="fault-tree-analysis"
       onTabChange={handleTabChange}
-      disabledTabs={['ai-failure-modes', 'report']}
+      disabledTabs={['ai-failure-modes']}
       toolbar={
         <Toolbar
           riskName={riskGroup.name}
           onBackToList={handleBackToList}
           onEditSettings={handleEditSettings}
-          patientsPerYear={riskGroup.patientsPerYear}
-          period={riskGroup.period}
-          currency={riskGroup.currency}
-          nextDueDate={riskGroup.nextDueDate}
-          note={riskGroup.note}
+          patientsPerYear={1000}
+          period={1}
+          currency={'$'}
+          nextDueDate={''}
+          note={riskGroup.description}
           updated={riskGroup.updatedAt}
         />
       }
@@ -100,7 +203,15 @@ export default function FaultTreeAnalysisPage() {
           isOpen={propertyModal.isOpen}
           onClose={propertyModal.close}
           onSave={handlePropertySave}
-          initialData={riskGroup}
+          initialData={{
+            name: riskGroup.name,
+            description: riskGroup.description,
+            patientsPerYear: 1000,
+            period: 1,
+            currency: '$',
+            nextDueDate: '',
+            note: riskGroup.description
+          }}
           isImported={false}
           isNew={false}
         />
@@ -108,61 +219,56 @@ export default function FaultTreeAnalysisPage() {
     >
       <div className="flex-1 px-4 pt-2 pb-4">
         <div className="rounded-md h-full overflow-hidden flex flex-col bg-slate-900">
-          {/* Header */}
           <div className="px-5 pt-4 pb-3 border-b border-slate-700 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-700">
-            <h2 className="text-xl font-bold text-white mb-0.5">Fault Tree Analysis</h2>
-            <p className="text-slate-300 text-sm">Interactive fault tree diagram showing failure mode relationships and risk levels</p>
-          </div>
-
-          {/* 좌: 테이블 / 우: 다이어그램 */}
-          <div className="flex-1 p-4 flex flex-row gap-4">
-            {/* Left: Table */}
-            <div className="flex flex-col border border-slate-700 rounded-lg overflow-hidden bg-slate-800" style={{ width: '45%', height: '70vh' }}>
-              <div className="flex items-center justify-between px-3 py-2 border-b border-slate-700 bg-slate-900">
-                <div className="text-slate-300 text-sm">좌측에서 Failure Modes를 선택하면 우측 다이어그램이 반영됩니다.</div>
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-xl font-bold text-white mb-0.5">Fault Tree Analysis</h2>
+                <p className="text-slate-300 text-sm">Left: Analysis table. Right: Diagram view showing selected items only.</p>
               </div>
-              <div className="flex-1 overflow-hidden">
-                <FaultTreeAnalysisTable
-                  riskGroupId={Number(riskGroupId)}
-                  maxHeightClass="max-h-[70vh]"
-                  onSelectionChange={setSelectedItemIds}
-                />
+              <div className="flex gap-2">
+                <Button
+                  variant="info"
+                  size="sm"
+                  onClick={handleExport}
+                >
+                  Export
+                </Button>
+                <Button
+                  variant={canAnalyze ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={handleAnalyze}
+                  disabled={!canAnalyze}
+                >
+                  {canAnalyze ? 'Analyze' : 'Select Item'}
+                </Button>
               </div>
             </div>
+          </div>
 
-            {/* Right: Diagram */}
-            <div className="flex-1 border border-slate-700 rounded-lg overflow-hidden bg-white" style={{ height: '70vh' }}>
-              <FaultTreeDiagram
-                riskGroupId={Number(riskGroupId)}
-                finalGoal={riskGroup.finalGoal}
-                selectedItemIds={selectedItemIds}
-                hideProcessSelector={selectedItemIds.length > 0}
+          <div className="flex-1 p-4 grid grid-cols-12 gap-4">
+            {/* Left: Placeholder Table */}
+            <div className="col-span-5 border border-slate-700 rounded-lg overflow-hidden bg-slate-800" style={{ height: '70vh' }}>
+              <FaultTreeAnalysisTable riskId={parsedRiskGroupId} refreshToken={refreshToken} maxHeightClass="max-h-[70vh]" onSelectionChange={handleSelectionChange} onOpenEffectPicker={() => setShowEffectModal(true)} />
+            </div>
+
+            {/* Right: Fault Tree Diagram based on table rows */}
+            <div className="col-span-7 border border-slate-700 rounded-lg overflow-hidden bg-white" style={{ height: '70vh' }}>
+              <FaultTreeDiagram 
+                riskId={parsedRiskGroupId} 
+                maxHeightClass="max-h-[70vh]" 
+                onRegisterExport={registerExport}
+                selectedIds={diagramSelectedIds}
               />
-            </div>
-          </div>
-
-          {/* Legend */}
-          <div className="mt-0 px-4 pb-4">
-            <div className="bg-slate-800 rounded-lg p-3 border border-slate-700">
-              <h3 className="text-sm font-semibold text-slate-200 mb-2">Legend</h3>
-              <div className="flex flex-wrap gap-4 text-xs text-slate-300">
-                <div className="flex items-center">
-                  <div className="w-3 h-3 bg-green-500 rounded mr-2"></div>
-                  <span>Low Risk</span>
-                </div>
-                <div className="flex items-center">
-                  <div className="w-3 h-3 bg-yellow-500 rounded mr-2"></div>
-                  <span>Medium Risk</span>
-                </div>
-                <div className="flex items-center">
-                  <div className="w-3 h-3 bg-red-500 rounded mr-2"></div>
-                  <span>High Risk</span>
-                </div>
-              </div>
             </div>
           </div>
         </div>
       </div>
+      <EffectPickerModal
+        isOpen={showEffectModal}
+        riskGroupId={parsedRiskGroupId}
+        onClose={() => setShowEffectModal(false)}
+        onAdd={handleAddEffect}
+      />
     </Layout>
   );
-} 
+}

@@ -32,6 +32,26 @@ export function getFMEAItemsForRiskGroup(riskGroupId: number): FMEAItem[] {
   return allItems.filter(item => item.riskGroupId === riskGroupId);
 }
 
+// 검색 유틸: 특정 Risk Group 내 효과(Effects) 목록 추출
+export function listDistinctEffectsForRiskGroup(riskGroupId: number): string[] {
+  const items = getFMEAItemsForRiskGroup(riskGroupId);
+  const set = new Set<string>();
+  items.forEach(it => {
+    const eff = (it.potentialEffectsOfFailure || '').trim();
+    if (eff.length > 0) set.add(eff);
+  });
+  return Array.from(set).sort();
+}
+
+// 검색 유틸: Effect 값으로 FMEA 항목 필터링
+export function searchFMEAByEffect(riskGroupId: number, effect: string): FMEAItem[] {
+  const target = (effect || '').trim();
+  if (!target) return [];
+  return getFMEAItemsForRiskGroup(riskGroupId).filter(
+    it => (it.potentialEffectsOfFailure || '').trim() === target
+  );
+}
+
 export function getFMEAItemById(id: string): FMEAItem | null {
   const allItems = getFMEAItemsFromStorage();
   return allItems.find(item => item.id === id) || null;

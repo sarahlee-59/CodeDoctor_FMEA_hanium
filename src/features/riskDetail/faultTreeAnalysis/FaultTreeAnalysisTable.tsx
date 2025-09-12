@@ -1,321 +1,379 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { getFlatItemsForRiskGroup, type FlatItem } from '../../../entities/flatItem';
-import Dropdown from '../../../shared/ui/Dropdown';
-// import type { FaultGateType } from '../_types/types';
-import type { FaultTreeLinkType } from './faultTreeStorage';
-import { useFaultTreeConfig } from './faultTreeStorage';
+import React, { useEffect, useState } from 'react';
+import type { FaultTreeLinkType, FaultTreeRow } from '../../../entities/ftaData/faultTreeStorage';
+import { createFaultTreeRow, deleteFaultTreeRow, getFaultTreeRowsByRisk, upsertFaultTreeRow } from '../../../entities/ftaData/faultTreeStorage';
+import { useToast } from '../../../shared/contexts/ToastContext';
+import { DeleteConfirmModal } from '../../../shared/ui/Modal';
+import Button from '../../../shared/ui/Button';
 
 interface FaultTreeAnalysisTableProps {
-  riskGroupId: number;
-  maxHeightClass?: string; // 예: 'max-h-[50vh]'
-  onSelectionChange?: (selectedIds: string[]) => void;
+  riskId: number;
+  refreshToken?: number;
+  maxHeightClass?: string;
+  onSelectionChange?: (ids: string[]) => void;
+  onOpenEffectPicker?: () => void;
 }
 
-// NOTE: 기존 RPN 기반 게이트 계산 상수 (현재 테이블 렌더에는 미사용)
-
-// legacy 지표 계산 (현재 사용 안 함)
-// const analyzeFailureModes = (failureModes: FlatItem[]) => {
-//   const totalRPN = failureModes.reduce((sum, fm) => sum + (fm.fmeaData?.avgRPN || 0), 0);
-//   const avgRPN = failureModes.length > 0 ? totalRPN / failureModes.length : 0;
-//   const highRPNCount = failureModes.filter(fm => (fm.fmeaData?.avgRPN || 0) > GATE_THRESHOLDS.HIGH_RPN).length;
-//   const highSeverityCount = failureModes.filter(fm => (fm.fmeaData?.avgS || 0) >= GATE_THRESHOLDS.HIGH_SEVERITY).length;
-//   return { avgRPN, highRPNCount, highSeverityCount };
-// };
-
-// legacy 계산 보관 (현재 테이블 로직에서는 사용하지 않음)
-// const isLowRiskFailureMode = (_fm: FlatItem): boolean => false;
-// const areAllLowRiskFailureModes = (_failureModes: FlatItem[]): boolean => false;
-
-const columns: { key: 'level' | 'item' | 'linkType' | 'linkRef'; label: string }[] = [
-  { key: 'level', label: 'Level' },
-  { key: 'item', label: 'Item' },
-  { key: 'linkType', label: 'Link Type' },
-  { key: 'linkRef', label: 'Link Ref' }
+const columns = [
+  { key: 'level', label: 'Level', width: 'w-20' },
+  { key: 'problem', label: 'Problems', width: 'flex-1' },
+  { key: 'linkType', label: 'Link Type', width: 'w-32' }
 ];
 
-interface TableRow {
-  key: string; // unique
-  level: string; // e.g., 1 / 1.1 / 1.1.1
-  itemLabel: string;
-  type: 'effect' | 'step' | 'failure';
-  fmId?: string; // only for failure rows
-}
+const FaultTreeAnalysisTable: React.FC<FaultTreeAnalysisTableProps> = ({ riskId, refreshToken, maxHeightClass = 'max-h-[70vh]', onSelectionChange, onOpenEffectPicker }) => {
+  const [rows, setRows] = useState<FaultTreeRow[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [levelUpdateTimeout, setLevelUpdateTimeout] = useState<NodeJS.Timeout | null>(null);
+  const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; rowId: string; rowLevel: string }>({ isOpen: false, rowId: '', rowLevel: '' });
+  const { showToast } = useToast();
 
-const FaultTreeAnalysisTable: React.FC<FaultTreeAnalysisTableProps> = ({ riskGroupId, maxHeightClass, onSelectionChange }) => {
-  const { config, setLink } = useFaultTreeConfig(riskGroupId);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-
-  // 각 FailureMode의 동일 Step 내 타겟 후보 목록 계산
-  const itemIdToTargets = useMemo(() => {
-    const flat = getFlatItemsForRiskGroup(riskGroupId);
-    const result: Record<string, { value: string; label: string }[]> = {};
-    // stepId -> items
-    const stepToItems: Record<string, FlatItem[]> = {};
-    flat
-      .filter(it => !it.isFolder && it.parentId)
-      .forEach(it => {
-        const stepId = it.parentId as string;
-        stepToItems[stepId] = stepToItems[stepId] || [];
-        stepToItems[stepId].push(it);
-      });
-    Object.values(stepToItems).forEach(items => {
-      // order로 정렬
-      items.sort((a, b) => a.order - b.order);
-      items.forEach(src => {
-        const options = items
-          .filter(t => t.id !== src.id)
-          .map(t => ({
-            value: t.id,
-            label: (t.fmeaData?.potentialFailureModes || t.name || '')
-          }));
-        result[src.id] = options;
-      });
-    });
-    return result;
-  }, [riskGroupId]);
-
-  // Effect 선택 드롭다운 옵션
-  const effectOptions = useMemo(() => {
-    const flatItems = getFlatItemsForRiskGroup(riskGroupId);
-    const effects = new Set<string>();
-    flatItems
-      .filter(it => !it.isFolder && it.fmeaData?.potentialEffectsOfFailure)
-      .forEach(it => effects.add(it.fmeaData!.potentialEffectsOfFailure!));
-    return Array.from(effects).sort().map(e => ({ value: e, label: e }));
-  }, [riskGroupId]);
-
-  // 검색 가능한 멀티 셀렉트 상태
-  const [effectSearch, setEffectSearch] = useState<string>('');
-  const [selectedEffects, setSelectedEffects] = useState<string[]>([]);
-  const filteredEffectOptions = useMemo(() => {
-    const q = effectSearch.trim().toLowerCase();
-    if (!q) return effectOptions;
-    return effectOptions.filter(o => o.label.toLowerCase().includes(q));
-  }, [effectOptions, effectSearch]);
-
-  const rows = useMemo<TableRow[]>(() => {
-    const flatItems = getFlatItemsForRiskGroup(riskGroupId);
-
-    if (!selectedEffects || selectedEffects.length === 0) return [];
-
-    const result: TableRow[] = [];
-
-    // 다중 Effect를 1,2,3... 헤드로 구성
-    selectedEffects.forEach((effect, effectIdx) => {
-      const headLevel = `${effectIdx + 1}`;
-      result.push({ key: `effect:${effect}`, level: headLevel, itemLabel: effect, type: 'effect' });
-
-      // Effect를 포함한 Step 그룹 구성
-      const steps = flatItems.filter(it => it.level === 1 && it.isFolder);
-      const effectByStep: { step: FlatItem; items: FlatItem[] }[] = steps.map(step => ({
-        step,
-        items: flatItems.filter(it => !it.isFolder && it.parentId === step.id && (it.fmeaData?.potentialEffectsOfFailure || '') === effect)
-      })).filter(g => g.items.length > 0);
-
-      effectByStep.sort((a, b) => a.step.order - b.step.order);
-
-      effectByStep.forEach((group, stepIdx) => {
-        const stepLevel = `${headLevel}.${stepIdx + 1}`;
-        const majorName = (() => {
-          const parent = flatItems.find(i => i.id === group.step.parentId);
-          return parent?.name || '';
-        })();
-        result.push({ key: `step:${effect}:${group.step.id}`, level: stepLevel, itemLabel: `${majorName ? majorName + ' / ' : ''}${group.step.name}`, type: 'step' });
-
-        group.items.sort((a, b) => a.order - b.order).forEach((fm, fmIdx) => {
-          const displayLabel = config?.nodes?.[fm.id]?.customLabel || fm.fmeaData?.potentialFailureModes || fm.name || '';
-          result.push({ key: `fm:${effect}:${fm.id}`, level: `${stepLevel}.${fmIdx + 1}`, itemLabel: displayLabel, type: 'failure', fmId: fm.id });
-        });
-      });
-    });
-
-    return result;
-  }, [riskGroupId, selectedEffects, config?.nodes]);
-
-  const sortedRows = rows; // 레벨 기반 순서 유지
-
-  // 선택 변경 외부 알림 (Failure 행만)
   useEffect(() => {
-    if (onSelectionChange) {
-      onSelectionChange(Array.from(selectedIds));
-    }
+    const allRows = getFaultTreeRowsByRisk(riskId);
+    setRows(allRows);
+  }, [riskId, refreshToken]);
+
+  // 컴포넌트 언마운트 시 타이머 정리
+  useEffect(() => {
+    return () => {
+      if (levelUpdateTimeout) {
+        clearTimeout(levelUpdateTimeout);
+      }
+    };
+  }, [levelUpdateTimeout]);
+
+  useEffect(() => {
+    // 선택 변경 시 onSelectionChange 호출
+    onSelectionChange?.(selectedIds);
   }, [selectedIds, onSelectionChange]);
 
-  const allVisibleSelected = useMemo(() => {
-    if (sortedRows.length === 0) return false;
-    const fmIds = sortedRows.filter(r => r.type === 'failure' && r.fmId).map(r => r.fmId!) ;
-    if (fmIds.length === 0) return false;
-    return fmIds.every(id => selectedIds.has(id));
-  }, [sortedRows, selectedIds]);
+  // 전체 선택/해제 기능
+  const isAllSelected = rows.length > 0 && selectedIds.length === rows.length;
+  const isIndeterminate = selectedIds.length > 0 && selectedIds.length < rows.length;
 
-  const toggleSelectAllVisible = () => {
-    setSelectedIds(prev => {
-      const next = new Set(prev);
-      const visibleIds = sortedRows.filter(r => r.type === 'failure' && r.fmId).map(r => r.fmId!) ;
-      const shouldSelectAll = !visibleIds.every(id => next.has(id));
-      if (shouldSelectAll) {
-        visibleIds.forEach(id => next.add(id));
-      } else {
-        visibleIds.forEach(id => next.delete(id));
-      }
-      return next;
-    });
+  const toggleSelectAll = () => {
+    if (isAllSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(rows.map(r => r.id));
+    }
   };
 
-  const toggleRow = (itemId: string) => {
-    setSelectedIds(prev => {
-      const next = new Set(prev);
-      if (next.has(itemId)) next.delete(itemId); else next.add(itemId);
-      return next;
+  const addLowerLevel = (parentLevel: string) => {
+    // 부모 레벨의 하위 레벨 추가 (예: 1 -> 1.1, 1.1 -> 1.1.1)
+    const nextLevel = `${parentLevel}.1`;
+    const created = createFaultTreeRow(riskId, { level: nextLevel, problem: '', linkType: 'end', order: rows.length });
+    const next = getFaultTreeRowsByRisk(riskId);
+    setRows(next);
+    setSelectedIds([created.id]);
+  };
+
+  const deleteRow = (id: string) => {
+    const row = rows.find(r => r.id === id);
+    if (!row) return;
+    
+    // 삭제 확인 모달 표시
+    setDeleteModal({ isOpen: true, rowId: id, rowLevel: row.level });
+  };
+
+  const handleConfirmDelete = () => {
+    const { rowId } = deleteModal;
+    
+    // 해당 row와 모든 하위 row들을 삭제
+    const row = rows.find(r => r.id === rowId);
+    if (!row) return;
+    
+    const rowsToDelete: string[] = [rowId];
+    
+    // 하위 레벨들을 찾아서 삭제 대상에 추가
+    rows.forEach(r => {
+      if (r.level.startsWith(row.level + '.') || r.level === row.level) {
+        rowsToDelete.push(r.id);
+      }
     });
+    
+    // 중복 제거
+    const uniqueRowsToDelete = [...new Set(rowsToDelete)];
+    
+    // 삭제 실행
+    uniqueRowsToDelete.forEach(id => {
+      deleteFaultTreeRow(id);
+    });
+    
+    // 상태 업데이트
+    const updatedRows = getFaultTreeRowsByRisk(riskId);
+    setRows(updatedRows);
+    
+    // 모달 닫기
+    setDeleteModal({ isOpen: false, rowId: '', rowLevel: '' });
+    
+    // 삭제 완료 토스트 표시
+    const deletedCount = uniqueRowsToDelete.length;
+    if (deletedCount === 1) {
+      showToast(`Level ${row.level} deleted successfully`, 'success');
+    } else {
+      showToast(`Level ${row.level} and ${deletedCount - 1} sub-levels deleted successfully`, 'success');
+    }
+  };
+
+  const handleCancelDelete = () => {
+    setDeleteModal({ isOpen: false, rowId: '', rowLevel: '' });
+  };
+
+  // removed addNewLevel (replaced with Select Effect trigger)
+
+  // join 관계 설정/해제를 처리하는 함수
+  const handleJoinRelationship = (sourceRow: FaultTreeRow, newLinkType: FaultTreeLinkType, newJoinLevel: string | null) => {
+    const rowsToUpdate: FaultTreeRow[] = [];
+    
+    // 새로운 join 관계 설정
+    if (newLinkType === 'join' && newJoinLevel) {
+      const targetRow = rows.find(r => r.level === newJoinLevel);
+      if (targetRow && targetRow.id !== sourceRow.id) {
+        console.log(`Setting up bidirectional join: ${sourceRow.level} <-> ${targetRow.level}`);
+        
+        // 대상 행을 join으로 설정
+        const targetNext: FaultTreeRow = { 
+          ...targetRow, 
+          linkType: 'join', 
+          joinLevel: sourceRow.level,
+          updatedAt: new Date().toISOString() 
+        };
+        rowsToUpdate.push(targetNext);
+      }
+    }
+    
+    // 기존 join 관계 해제
+    if (sourceRow.linkType === 'join' && sourceRow.joinLevel && 
+        (newLinkType !== 'join' || newJoinLevel !== sourceRow.joinLevel)) {
+      const prevTargetRow = rows.find(r => r.level === sourceRow.joinLevel);
+      if (prevTargetRow && prevTargetRow.linkType === 'join' && prevTargetRow.joinLevel === sourceRow.level) {
+        console.log(`Clearing bidirectional join: ${sourceRow.level} -X- ${prevTargetRow.level}`);
+        
+        // 이전 대상 행을 end로 설정
+        const prevTargetNext: FaultTreeRow = { 
+          ...prevTargetRow, 
+          linkType: 'end', 
+          joinLevel: null,
+          updatedAt: new Date().toISOString() 
+        };
+        rowsToUpdate.push(prevTargetNext);
+      }
+    }
+    
+    return rowsToUpdate;
+  };
+
+  const updateRow = (id: string, patch: Partial<FaultTreeRow>) => {
+    const target = rows.find(r => r.id === id);
+    if (!target) return;
+    
+    // LEVEL 수정 중인지 확인
+    const isLevelChange = patch.level !== undefined && patch.level !== target.level;
+    
+    // 변경할 모든 행들을 수집
+    const rowsToUpdate: FaultTreeRow[] = [];
+    
+    // 메인 행 업데이트
+    const next: FaultTreeRow = { ...target, ...patch, updatedAt: new Date().toISOString() };
+    rowsToUpdate.push(next);
+    
+    // join 관계 처리
+    const joinUpdates = handleJoinRelationship(
+      target, 
+      patch.linkType || target.linkType, 
+      (patch.joinLevel !== undefined ? patch.joinLevel : target.joinLevel) || null
+    );
+    rowsToUpdate.push(...joinUpdates);
+    
+    console.log(`Updating ${rowsToUpdate.length} rows:`, rowsToUpdate.map(r => ({ id: r.id, level: r.level, linkType: r.linkType, joinLevel: r.joinLevel })));
+    
+    // 모든 변경사항을 한 번에 저장
+    rowsToUpdate.forEach(row => upsertFaultTreeRow(row));
+    
+    // LEVEL이 변경된 경우 다이어그램 업데이트 지연
+    if (isLevelChange) {
+      // 기존 타이머가 있다면 취소
+      if (levelUpdateTimeout) {
+        clearTimeout(levelUpdateTimeout);
+      }
+      
+      // 즉시 테이블 상태 업데이트
+      const updatedRows = getFaultTreeRowsByRisk(riskId);
+      setRows(updatedRows);
+      
+      // 1초 후 다이어그램 업데이트 (사용자가 수정을 완료할 때까지)
+      const timeout = setTimeout(() => {
+        const finalRows = getFaultTreeRowsByRisk(riskId);
+        setRows(finalRows);
+        setLevelUpdateTimeout(null);
+      }, 1000);
+      
+      setLevelUpdateTimeout(timeout);
+    } else {
+      // LEVEL이 아닌 다른 필드 변경 시 즉시 업데이트
+      const updatedRows = getFaultTreeRowsByRisk(riskId);
+      setRows(updatedRows);
+    }
+  };
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
   };
 
   return (
-    <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
-      <div className="px-3 py-2 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+    <div className={`w-full h-full flex flex-col bg-slate-800 ${maxHeightClass}`}>
+      <div className="px-4 py-3 border-b border-slate-700 bg-slate-900 flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-semibold text-gray-800">Fault Tree Analysis Table</h3>
-          <p className="text-[11px] text-gray-500">Potential Effect 기반으로 계층 구성</p>
+          <h3 className="text-sm font-semibold text-slate-200">Fault Tree Analysis Table</h3>
+          <p className="text-[11px] text-slate-400">Define Level / Problems / LinkType / Join Level. Rows are saved locally.</p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] text-gray-600">Effects:</span>
-          <div className="flex items-center gap-2">
-            <input
-              value={effectSearch}
-              onChange={(e) => setEffectSearch(e.target.value)}
-              placeholder="Search effects..."
-              className="px-2 py-1 text-xs border border-gray-300 rounded w-56"
-            />
-            <div className="relative">
-              <div className="absolute z-10 bg-white border border-gray-200 rounded shadow max-h-40 overflow-auto w-64">
-                {filteredEffectOptions.map(opt => (
-                  <label key={opt.value} className="flex items-center gap-2 px-2 py-1 text-sm hover:bg-gray-50 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      className="form-checkbox h-4 w-4"
-                      checked={selectedEffects.includes(opt.value)}
-                      onChange={() => {
-                        setSelectedEffects(prev => prev.includes(opt.value) ? prev.filter(v => v !== opt.value) : [...prev, opt.value]);
-                      }}
-                    />
-                    <span className="truncate" title={opt.label}>{opt.label}</span>
-                  </label>
-                ))}
-                {filteredEffectOptions.length === 0 && (
-                  <div className="px-2 py-2 text-xs text-gray-500">No effects</div>
-                )}
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-1 max-w-[320px]">
-              {selectedEffects.map(effect => (
-                <span key={effect} className="px-2 py-0.5 text-[11px] bg-blue-100 text-blue-700 rounded inline-flex items-center gap-1">
-                  {effect}
-                  <button
-                    className="text-blue-700 hover:text-blue-900"
-                    onClick={() => setSelectedEffects(prev => prev.filter(v => v !== effect))}
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
+        <Button
+          variant="success"
+          size="sm"
+          onClick={onOpenEffectPicker}
+        >
+          Select Effect
+        </Button>
       </div>
-      <div className={`overflow-x-auto overflow-y-auto ${maxHeightClass ? maxHeightClass : 'max-h-[50vh]'}`}>
-        <table className="min-w-full">
-          <thead className="bg-gray-100 sticky top-0 z-10">
+      <div className="flex-1 overflow-auto">
+        <table className="w-full text-sm">
+          <thead className="sticky top-0 bg-slate-900 text-slate-300">
             <tr>
-              <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 border-b border-gray-200 w-8">
-                <input
-                  type="checkbox"
-                  className="form-checkbox h-4 w-4"
-                  checked={allVisibleSelected}
-                  onChange={toggleSelectAllVisible}
+              <th className="w-10 px-3 py-2 text-left">
+                <input 
+                  type="checkbox" 
+                  className="accent-emerald-500"
+                  checked={isAllSelected}
+                  ref={(input) => {
+                    if (input) input.indeterminate = isIndeterminate;
+                  }}
+                  onChange={toggleSelectAll}
                 />
               </th>
               {columns.map(col => (
-                <th key={String(col.key)} className="px-3 py-2 text-left text-xs font-semibold text-gray-600 border-b border-gray-200">
-                  {col.label}
-                </th>
+                <th key={col.key} className={`${col.width} px-3 py-2 text-left font-medium`}>{col.label}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {sortedRows.map(row => (
-              <tr key={row.key} className="odd:bg-white even:bg-gray-50 hover:bg-blue-50">
-                <td className="px-3 py-1.5 text-sm text-gray-800">
-                  {row.type === 'failure' ? (
-                    <input
-                      type="checkbox"
-                      className="form-checkbox h-4 w-4"
-                      checked={row.fmId ? selectedIds.has(row.fmId) : false}
-                      onChange={() => row.fmId && toggleRow(row.fmId)}
-                    />
-                  ) : null}
-                </td>
-                <td className="px-3 py-1.5 text-sm text-gray-800 whitespace-nowrap">{row.level}</td>
-                <td className="px-3 py-1.5 text-sm text-gray-800 max-w-md truncate" title={row.itemLabel}>{row.itemLabel}</td>
-                {/* Link Type (failure row만 활성) */}
-                <td className="px-3 py-1.5 text-sm text-gray-800 min-w-[120px]">
-                  {row.type === 'failure' && row.fmId ? (
-                    <Dropdown
-                      options={[
-                        { value: 'end', label: 'end' },
-                        { value: 'or', label: 'or' },
-                        { value: 'and', label: 'and' },
-                        { value: 'join', label: 'join' }
-                      ] as unknown as { value: string; label: string }[]}
-                      value={(config?.links?.[row.fmId]?.type || 'end') as string}
-                      onChange={(v) => {
-                        const nextType = v as FaultTreeLinkType;
-                        if (nextType === 'end') {
-                          setLink(row.fmId!, { type: 'end', refItemId: undefined });
-                        } else {
-                          setLink(row.fmId!, { type: nextType });
-                        }
-                      }}
-                      className="w-28"
-                    />
-                  ) : (
-                    <span className="text-gray-400 text-xs">-</span>
-                  )}
-                </td>
-                {/* Link Ref (failure row만 활성) */}
-                <td className="px-3 py-1.5 text-sm text-gray-800 min-w-[180px]">
-                  {row.type === 'failure' && row.fmId ? (
-                    <Dropdown
-                      options={(itemIdToTargets[row.fmId] || []) as unknown as { value: string; label: string }[]}
-                      value={(config?.links?.[row.fmId]?.refItemId || '') as string}
-                      onChange={(v) => {
-                        const currentType = (config?.links?.[row.fmId!]?.type || 'end') as FaultTreeLinkType;
-                        if (currentType === 'end') {
-                          return;
-                        }
-                        setLink(row.fmId!, { refItemId: v });
-                      }}
-                      className="w-48"
-                    />
-                  ) : (
-                    <span className="text-gray-400 text-xs">-</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-            {rows.length === 0 && (
+            {rows.length === 0 ? (
               <tr>
-                <td className="px-4 py-6 text-sm text-gray-500 text-center" colSpan={columns.length + 1}>
-                  표시할 데이터가 없습니다. Effect를 선택하거나 FMEA 레코드를 추가하세요.
+                <td colSpan={columns.length + 1} className="px-3 py-8 text-center text-slate-400">
+                  <div className="flex flex-col items-center space-y-2">
+                    <svg className="w-8 h-8 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                    </svg>
+                    <p className="text-sm font-medium">Add items here</p>
+                    <p className="text-xs text-slate-500">Click the button below to add your first level</p>
+                  </div>
                 </td>
               </tr>
+            ) : (
+              rows.map(row => (
+                <React.Fragment key={row.id}>
+                  <tr className={`border-t border-slate-700 hover:bg-slate-700/20 transition-colors ${selectedIds.includes(row.id) ? 'bg-emerald-600/20 border-emerald-500/30' : ''}`}>
+                    <td className="px-3 py-2 align-top text-center">
+                      <input 
+                        type="checkbox" 
+                        className="accent-emerald-500 w-4 h-4" 
+                        checked={selectedIds.includes(row.id)} 
+                        onChange={() => toggleSelect(row.id)} 
+                      />
+                    </td>
+                    <td className="px-3 py-2 align-top">
+                      <div className="space-y-2">
+                        <input 
+                          value={row.level} 
+                          onChange={(e) => updateRow(row.id, { level: e.target.value })} 
+                          className="w-16 px-2 py-1 rounded bg-slate-700 text-white outline-none focus:ring-2 ring-emerald-500 border border-slate-600 transition-all" 
+                        />
+                        
+                        <div className="flex gap-1 justify-center">
+                          <button 
+                            onClick={() => addLowerLevel(row.level)}
+                            className="p-1 text-xs bg-slate-600 hover:bg-slate-500 text-slate-300 rounded transition-colors"
+                            title="Add Lower Level"
+                          >
+                            ↵
+                          </button>
+                          <button 
+                            onClick={() => deleteRow(row.id)}
+                            className="p-1 text-xs bg-red-600 hover:bg-red-500 text-white rounded transition-colors"
+                            title="Delete Row"
+                          >
+                            🗑️
+                          </button>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-3 py-2 align-top">
+                      <input 
+                        value={row.problem} 
+                        onChange={(e) => updateRow(row.id, { problem: e.target.value })} 
+                        className="w-full px-2 py-1 rounded bg-slate-700 text-white outline-none focus:ring-2 ring-emerald-500 border border-slate-600 transition-all" 
+                        placeholder="Enter problem description"
+                      />
+                    </td>
+                    <td className="px-3 py-2 align-top">
+                      <div className="space-y-2">
+                        <select 
+                          value={row.linkType} 
+                          onChange={(e) => updateRow(row.id, { linkType: e.target.value as FaultTreeLinkType })} 
+                          className="w-full px-2 py-1 rounded bg-slate-700 text-white outline-none focus:ring-2 ring-emerald-500 border border-slate-600 transition-all"
+                        >
+                          <option value="end">End</option>
+                          <option value="and">AND</option>
+                          <option value="or">OR</option>
+                          <option value="join">Join</option>
+                        </select>
+                        
+                        {row.linkType === 'join' && (
+                          <select 
+                            value={row.joinLevel || ''} 
+                            onChange={(e) => updateRow(row.id, { joinLevel: e.target.value || null })} 
+                            className="w-20 px-2 py-1 rounded bg-slate-700 text-white outline-none focus:ring-2 ring-emerald-500 border border-slate-600 transition-all"
+                          >
+                            <option value="">Select level</option>
+                            {rows.filter(r => r.id !== row.id).map(r => (
+                              <option key={r.id} value={r.level}>{r.level}</option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                </React.Fragment>
+              ))
             )}
           </tbody>
         </table>
       </div>
+      
+      {/* + ADD NEW LEVEL 버튼 */}
+      <div className="px-4 py-2 border-t border-slate-700 bg-slate-800 text-xs text-slate-400">
+        <div className="flex items-center justify-between">
+          <span>
+            {selectedIds.length > 0 ? `${selectedIds.length} of ${rows.length} items selected` : `${rows.length} total items`}
+          </span>
+          {selectedIds.length > 0 && (
+            <button 
+              onClick={() => setSelectedIds([])}
+              className="text-emerald-400 hover:text-emerald-300 transition-colors"
+            >
+              Clear Selection
+            </button>
+          )}
+        </div>
+      </div>
+
+      <DeleteConfirmModal
+        isOpen={deleteModal.isOpen}
+        onConfirm={handleConfirmDelete}
+        onCancel={handleCancelDelete}
+        itemName={`Level ${deleteModal.rowLevel} and all its sub-levels`}
+        title="Delete Fault Tree Level"
+      />
     </div>
   );
 };
 
 export default FaultTreeAnalysisTable;
-
-
