@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import {
   FiCpu,
   FiCheck,
-  FiCopy,
   FiPlus,
   FiRefreshCw,
   FiStar,
@@ -74,7 +73,11 @@ const extractPrefixNumber = (name: string): string | null => {
  */
 const applyPrefix = (baseName: string, suggestion: string) => {
   const prefix = extractPrefixNumber(baseName);
-  return prefix ? `${prefix} - ${suggestion}` : suggestion;
+  
+  // suggestion에서 기존 prefix 제거 (중복 방지)
+  const cleaned = suggestion.replace(/^\s*[\d.]+\s*-\s*/, "").trim();
+  
+  return prefix ? `${prefix} - ${cleaned}` : cleaned;
 };
 
 /**
@@ -89,18 +92,28 @@ const getNextPrefix = (
   isChild: boolean
 ): string => {
   if (isChild && parentName) {
-    // 부모 prefix + .N
-    const parentPrefix = extractPrefixNumber(parentName) || "0";
-    // 자식들 중 가장 큰 번호 찾기
+    // 부모 prefix + .N (Steps용)
+    const parentPrefix = extractPrefixNumber(parentName) || "1";
+    
+    // 자식들 중 가장 큰 번호 찾기 (기존 목업 데이터 고려)
     const childNumbers = siblings
       .map((s) => extractPrefixNumber(s.name))
       .filter(Boolean)
-      .map((p) => parseInt(p!.split(".").pop()!, 10));
+      .map((p) => {
+        const parts = p!.split(".");
+        // 2단계 접두사인 경우 (1.1, 1.2 등) 마지막 숫자 사용
+        return parseInt(parts[parts.length - 1], 10);
+      });
 
-    const next = childNumbers.length > 0 ? Math.max(...childNumbers) + 1 : 1;
+    // 기존 목업 데이터의 최대 번호를 고려하여 다음 번호 생성
+    const maxExistingNumber = childNumbers.length > 0 ? Math.max(...childNumbers) : 0;
+    
+    // 목업 데이터가 있는 경우, 기존 최대 번호보다 큰 번호로 시작
+    // 예: 기존에 1.1, 1.2가 있으면 1.3부터 시작
+    const next = maxExistingNumber + 1;
     return `${parentPrefix}.${next}`;
   } else {
-    // 형제들 중 가장 큰 최상위 번호
+    // 형제들 중 가장 큰 최상위 번호 (Major Process용)
     const nums = siblings
       .map((s) => extractPrefixNumber(s.name))
       .filter(Boolean)
@@ -112,21 +125,19 @@ const getNextPrefix = (
 
 /** 메이저 제목 제안 기본 휴리스틱 백업 */
 const fallbackTitles = (title: string): string[] => {
-  const base = title.replace(/^\s*[\d.]+\s*-\s*/, "").trim();
   return [
-    `Risk of ${base} during patient identification`,
-    `${base} in registration workflow`,
-    `Prevention of ${base} across intake process`,
+    `Risk of ${title} during patient identification`,
+    `${title} in registration workflow`,
+    `Prevention of ${title} across intake process`,
   ];
 };
 
 /** 하위 Step 제안 기본 백업 */
-const fallbackSteps = (majorTitle: string): string[] => {
-  const base = majorTitle.replace(/^\s*[\d.]+\s*-\s*/, "").trim();
+const fallbackSteps = (): string[] => {
   return [
-    `Capture patient identifiers at triage (${base})`,
-    `Validate identifiers against master index (${base})`,
-    `Confirm identifiers with patient/wristband (${base})`,
+    `Capture patient identifiers at triage`,
+    `Validate identifiers against master index`,
+    `Confirm identifiers with patient/wristband`,
   ];
 };
 
@@ -171,13 +182,13 @@ const MajorProcessSuggestionModal: React.FC<MajorProcessSuggestionModalProps> = 
             );
             setChildStepSugs(
               r.childSuggestions?.slice(0, 3) ??
-                fallbackSteps(target.name).slice(0, 3)
+                fallbackSteps().slice(0, 3)
             );
             setLoading(false);
           }).catch(() => {
             // API 실패 시 fallback 사용
             setTitleSugs(fallbackTitles(target.name).slice(0, 3));
-            setChildStepSugs(fallbackSteps(target.name).slice(0, 3));
+            setChildStepSugs(fallbackSteps().slice(0, 3));
             setLoading(false);
           });
         } else {
@@ -188,19 +199,19 @@ const MajorProcessSuggestionModal: React.FC<MajorProcessSuggestionModalProps> = 
           );
           setChildStepSugs(
             result.childSuggestions?.slice(0, 3) ??
-              fallbackSteps(target.name).slice(0, 3)
+              fallbackSteps().slice(0, 3)
           );
           setLoading(false);
         }
       } else {
         // 백업 휴리스틱
         setTitleSugs(fallbackTitles(target.name).slice(0, 3));
-        setChildStepSugs(fallbackSteps(target.name).slice(0, 3));
+        setChildStepSugs(fallbackSteps().slice(0, 3));
         setLoading(false);
       }
     } catch {
       setTitleSugs(fallbackTitles(target.name).slice(0, 3));
-      setChildStepSugs(fallbackSteps(target.name).slice(0, 3));
+      setChildStepSugs(fallbackSteps().slice(0, 3));
       setLoading(false);
     }
   };
@@ -215,44 +226,30 @@ const MajorProcessSuggestionModal: React.FC<MajorProcessSuggestionModalProps> = 
   // A/C: 제목을 즉시 변경
   const applyTitleNow = (suggestion: string) => {
     try {
-      updateFlatItem(target.id, {
-        name: applyPrefix(target.name, suggestion),
+      const newName = applyPrefix(target.name, suggestion);
+      console.log('🔄 제목 변경:', { from: target.name, to: newName });
+      
+      const updatedItem = updateFlatItem(target.id, {
+        name: newName,
         updatedAt: new Date().toISOString(),
       });
-      onAfterApply?.({ expandId: target.parentId ?? target.id });
-      onClose();
+      
+      if (updatedItem) {
+        console.log('✅ 제목 변경 완료:', updatedItem);
+        // 즉시 UI 반영을 위한 이벤트 발생
+        window.dispatchEvent(new CustomEvent('flatItemUpdated', { 
+          detail: { itemId: target.id, updatedItem } 
+        }));
+        onAfterApply?.({ expandId: target.parentId ?? target.id });
+        onClose();
+      } else {
+        console.error('❌ 제목 변경 실패: 아이템을 찾을 수 없음');
+      }
     } catch (error) {
       console.error('Failed to update item:', error);
     }
   };
 
-  // A/C: 같은 계층(형제)으로 추가 (번호 프리픽스 자동 계산)
-  const addSiblingWithTitle = (suggestion: string) => {
-    try {
-      const siblingParentId = target.parentId; // 같은 부모 유지
-      const level = target.level; // 같은 레벨
-      
-      // 형제 노드들의 prefix 자동 계산
-      const flatItems = getFlatItemsForRiskGroup(riskGroupId);
-      const siblings = flatItems.filter(
-        (item) => item.parentId === target.parentId && item.level === target.level
-      );
-      
-      const prefix = getNextPrefix(siblings, null, false);
-      const newName = `${prefix} - ${suggestion}`;
-      
-      addFlatItem(
-        riskGroupId,
-        siblingParentId,
-        newName,
-        true, // 메이저는 보통 폴더 형태로 관리되므로 true 권장
-        level
-      );
-      onAfterApply?.({ expandId: target.parentId ?? target.id });
-    } catch (error) {
-      console.error('Failed to add sibling item:', error);
-    }
-  };
 
   // B: 하위 Step 추가 (번호 프리픽스 자동 계산)
   const addChildStep = (suggestion: string) => {
@@ -263,17 +260,36 @@ const MajorProcessSuggestionModal: React.FC<MajorProcessSuggestionModalProps> = 
         (item: any) => item.parentId === target.id && item.level === target.level + 1
       );
       
-      const prefix = getNextPrefix(children, target.name, true);
+      // 부모의 순수한 접두사만 사용 (중복 방지)
+      const parentPrefix = extractPrefixNumber(target.name) || "1";
+      const childNumbers = children
+        .map((s) => extractPrefixNumber(s.name))
+        .filter(Boolean)
+        .map((p) => parseInt(p!.split(".").pop()!, 10));
+      
+      const next = childNumbers.length > 0 ? Math.max(...childNumbers) + 1 : 1;
+      const prefix = `${parentPrefix}.${next}`;
       const newName = `${prefix} - ${suggestion}`;
       
-      addFlatItem(
+      console.log('🔄 하위 Step 추가:', { suggestion, newName, parentId: target.id });
+      
+      const newItem = addFlatItem(
         riskGroupId,
         target.id,
         newName,
-        true,
-        target.level + 1
+        true
       );
-      onAfterApply?.({ expandId: target.id });
+      
+      if (newItem) {
+        console.log('✅ 하위 Step 추가 완료:', newItem);
+        // 즉시 UI 반영을 위한 이벤트 발생
+        window.dispatchEvent(new CustomEvent('flatItemAdded', { 
+          detail: { newItem, parentId: target.id } 
+        }));
+        onAfterApply?.({ expandId: target.id });
+      } else {
+        console.error('❌ 하위 Step 추가 실패');
+      }
     } catch (error) {
       console.error('Failed to add child step:', error);
     }

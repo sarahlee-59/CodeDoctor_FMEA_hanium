@@ -1,8 +1,6 @@
 import type { AIPredictionResult } from '../../entities/aiPrediction';
 
-// 🎯 AI 예측 프롬프트 생성기
 export class PromptGenerator {
-  // 🎯 여러 예시 생성 프롬프트 (데이터셋 기반)
   static generateMultipleExamplesPrompt(
     stepName: string,
     stepDescription: string,
@@ -10,7 +8,7 @@ export class PromptGenerator {
     selectedContent?: string
   ): string {
     const datasetExamples = dataset
-      .slice(0, 5) // 최대 5개 예시만 사용
+      .slice(0, 5)
       .map((item, index) => `
 Example ${index + 1}:
 - Failure Mode: ${item.failureModes}
@@ -26,84 +24,82 @@ Example ${index + 1}:
 
     const contentContext = selectedContent ? `\n선택된 콘텐츠 정보:\n${selectedContent}` : '';
 
-    return `다음은 의료 장비 FMEA 분석을 위한 단계입니다:
+    return `The following is a step for medical equipment FMEA analysis:
 
 Step: ${stepName}
 Description: ${stepDescription}${contentContext}
 
-기존 FMEA 데이터셋 예시:
+Existing FMEA dataset examples:
 ${datasetExamples}
 
-위의 예시들을 참고하여, 주어진 Step에 대해 정확히 3개의 실패 모드 예시를 생성해주세요.
+Please generate exactly 3 failure mode examples for the given Step, referencing the above examples.
 
-응답은 반드시 다음 JSON 형식으로 제공해주세요:
+Please respond in the following JSON format:
 [
   {
-    "failureModes": "실패 모드 설명",
-    "causes": "실패 원인",
-    "effects": "실패 효과",
-    "occurrence": 1-10 사이의 숫자,
-    "severity": 1-10 사이의 숫자,
-    "detection": 1-10 사이의 숫자,
+    "failureModes": "Failure mode description",
+    "causes": "Failure causes",
+    "effects": "Failure effects",
+    "occurrence": Number between 1-10,
+    "severity": Number between 1-10,
+    "detection": Number between 1-10,
     "rpn": occurrence * severity * detection,
-    "rank": 1-10 사이의 숫자,
-    "notes": "추가 참고사항"
+    "rank": Number between 1-10,
+    "notes": "Additional notes"
   }
 ]
 
-정확히 3개의 예시를 JSON 배열로 제공해주세요.`;
+Please provide exactly 3 examples as a JSON array.`;
   }
 
-  // 🎯 일반 예측 프롬프트 (데이터셋 없음)
   static generateGeneralPrompt(
     stepName: string,
     stepDescription: string,
     selectedContent?: string
   ): string {
-    const contentContext = selectedContent ? `\n선택된 콘텐츠 정보:\n${selectedContent}` : '';
+    const contentContext = selectedContent ? `\nSelected content information:\n${selectedContent}` : '';
 
-    return `다음은 의료 장비 FMEA 분석을 위한 단계입니다:
+    return `The following is a step for medical equipment FMEA analysis:
 
 Step: ${stepName}
 Description: ${stepDescription}${contentContext}
 
-이 Step에 대해 정확히 3개의 실패 모드 예시를 생성해주세요.
+Please generate exactly 3 failure mode examples for this Step.
 
-응답은 반드시 다음 JSON 형식으로 제공해주세요:
+Please respond in the following JSON format:
 [
   {
-    "failureModes": "실패 모드 설명",
-    "causes": "실패 원인",
-    "effects": "실패 효과",
-    "occurrence": 1-10 사이의 숫자,
-    "severity": 1-10 사이의 숫자,
-    "detection": 1-10 사이의 숫자,
+    "failureModes": "Failure mode description",
+    "causes": "Failure causes",
+    "effects": "Failure effects",
+    "occurrence": Number between 1-10,
+    "severity": Number between 1-10,
+    "detection": Number between 1-10,
     "rpn": occurrence * severity * detection,
-    "rank": 1-10 사이의 숫자,
-    "notes": "추가 참고사항"
+    "rank": Number between 1-10,
+    "notes": "Additional notes"
   }
 ]
 
-정확히 3개의 예시를 JSON 배열로 제공해주세요.`;
+Please provide exactly 3 examples as a JSON array.`;
   }
 
-  // 🎯 단일 예시 생성 프롬프트
   static generateSingleExamplePrompt(
     stepName: string,
     stepDescription: string,
     dataset?: AIPredictionResult[],
     selectedContent?: string
   ): string {
-    const contentContext = selectedContent ? `\n선택된 콘텐츠 정보:\n${selectedContent}` : '';
+    const contentContext = selectedContent ? `\nSelected content information:\n${selectedContent}` : '';
 
     if (dataset && dataset.length > 0) {
       const datasetExample = dataset[0];
-      return `다음은 의료 장비 FMEA 분석을 위한 단계입니다:
+      return `The following is a step for medical equipment FMEA analysis:
 
 Step: ${stepName}
 Description: ${stepDescription}${contentContext}
 
-기존 FMEA 데이터 예시:
+Existing FMEA data example:
 - Failure Mode: ${datasetExample.failureModes}
 - Causes: ${datasetExample.causes}
 - Effects: ${datasetExample.effects}
@@ -114,39 +110,39 @@ Description: ${stepDescription}${contentContext}
 - Rank: ${datasetExample.rank}
 - Notes: ${datasetExample.notes}
 
-위의 예시를 참고하여, 주어진 Step에 대해 1개의 실패 모드를 생성해주세요.
+Please generate 1 failure mode for the given Step, referencing the above example.
 
-응답은 반드시 다음 JSON 형식으로 제공해주세요:
+Please respond in the following JSON format:
 {
-  "failureModes": "실패 모드 설명",
-  "causes": "실패 원인",
-  "effects": "실패 효과",
-  "occurrence": 1-10 사이의 숫자,
-  "severity": 1-10 사이의 숫자,
-  "detection": 1-10 사이의 숫자,
+  "failureModes": "Failure mode description",
+  "causes": "Failure causes",
+  "effects": "Failure effects",
+  "occurrence": Number between 1-10,
+  "severity": Number between 1-10,
+  "detection": Number between 1-10,
   "rpn": occurrence * severity * detection,
-  "rank": 1-10 사이의 숫자,
-  "notes": "추가 참고사항"
+  "rank": Number between 1-10,
+  "notes": "Additional notes"
 }`;
     } else {
-      return `다음은 의료 장비 FMEA 분석을 위한 단계입니다:
+      return `The following is a step for medical equipment FMEA analysis:
 
 Step: ${stepName}
 Description: ${stepDescription}${contentContext}
 
-이 Step에 대해 1개의 실패 모드를 생성해주세요.
+Please generate 1 failure mode for this Step.
 
-응답은 반드시 다음 JSON 형식으로 제공해주세요:
+Please respond in the following JSON format:
 {
-  "failureModes": "실패 모드 설명",
-  "causes": "실패 원인",
-  "effects": "실패 효과",
-  "occurrence": 1-10 사이의 숫자,
-  "severity": 1-10 사이의 숫자,
-  "detection": 1-10 사이의 숫자,
+  "failureModes": "Failure mode description",
+  "causes": "Failure causes",
+  "effects": "Failure effects",
+  "occurrence": Number between 1-10,
+  "severity": Number between 1-10,
+  "detection": Number between 1-10,
   "rpn": occurrence * severity * detection,
-  "rank": 1-10 사이의 숫자,
-  "notes": "추가 참고사항"
+  "rank": Number between 1-10,
+  "notes": "Additional notes"
 }`;
     }
   }

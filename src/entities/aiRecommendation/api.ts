@@ -1,4 +1,3 @@
-import { getCurrentTimestamp } from '../../shared/utils/formatDate';
 import type { 
   FailureModeRecommendation, 
   FailureModeRecommendationRequest, 
@@ -85,14 +84,36 @@ export async function processAISuggestionRequest(
   try {
     // AI 제안 로직 구현
     const { fetchGeminiPrediction } = await import('../../shared/utils/fetchPrediction');
-    const { createSimplePrompt } = await import('../../shared/lib/prompts');
     
-    // 프롬프트 생성
-    const prompt = createSimplePrompt('generation', {
-      type: request.type,
-      name: request.originalTitle,
-      description: request.context
-    });
+    // Major Process 제안을 위한 특화된 프롬프트 생성
+    const prompt = `You are an expert in healthcare FMEA analysis. Generate 3 alternative Major Process titles for the given context.
+
+CURRENT TITLE: "${request.originalTitle}"
+CONTEXT: ${request.context}
+
+REQUIREMENTS:
+- Generate 3 different, specific Major Process titles
+- Each title should be 3-8 words long
+- Focus on healthcare/medical terminology
+- Make titles actionable and clear
+- Avoid generic terms like "Enhanced", "Improved", "Optimized"
+
+EXAMPLES OF GOOD TITLES:
+- "Patient Identity Verification and Validation"
+- "Electronic Health Record Data Entry and Review" 
+- "Medication Administration Safety Checks"
+- "Clinical Decision Support System Integration"
+- "Patient Safety Monitoring and Assessment"
+
+CRITICAL: Respond with ONLY valid JSON. No markdown, no code blocks, no extra text.
+
+{
+  "titles": [
+    {"title": "Specific Major Process Title 1", "reason": "Why this title is appropriate"},
+    {"title": "Specific Major Process Title 2", "reason": "Why this title is appropriate"},
+    {"title": "Specific Major Process Title 3", "reason": "Why this title is appropriate"}
+  ]
+}`;
     
     // AI API 호출
     const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
@@ -109,19 +130,114 @@ export async function processAISuggestionRequest(
       request.maxTokens || 1000
     );
     
-    // 응답 파싱 (간단한 제안 생성)
-    const suggestions: AISuggestion[] = [
-      {
-        id: `suggestion_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-        type: request.type,
-        originalTitle: request.originalTitle,
-        suggestedTitle: response.trim(),
-        candidates: [response.trim()],
-        confidence: 0.8,
-        reasoning: 'AI 기반 제안',
-        suggestedAt: Date.now()
+    // 응답 파싱 (JSON 구조 처리)
+    const parseAIResponse = (raw: string): string[] => {
+      console.log('🔍 AI 원본 응답:', raw);
+      
+      try {
+        // 코드블록/여분 텍스트 제거 → 중괄호 블록만 추출
+        let cleaned = raw
+          .replace(/```json/gi, '')
+          .replace(/```/g, '')
+          .trim();
+
+        // JSON 부분만 추출 (더 강력한 정규식)
+        const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          cleaned = jsonMatch[0];
+        }
+
+        console.log('🔍 정리된 JSON:', cleaned);
+
+        // JSON 완성도 검사 및 수정
+        if (!cleaned.startsWith('{')) {
+          cleaned = '{' + cleaned;
+        }
+        if (!cleaned.endsWith('}')) {
+          cleaned = cleaned + '}';
+        }
+
+        // 불완전한 JSON 수정 시도
+        if (cleaned.includes('"titles"') && !cleaned.includes(']')) {
+          cleaned = cleaned.replace(/"titles":\s*\[([^]]*)/, '"titles": [$1]');
+        }
+
+        console.log('🔍 수정된 JSON:', cleaned);
+
+        const j = JSON.parse(cleaned);
+        console.log('🔍 파싱된 객체:', j);
+        
+        // 다양한 JSON 구조 지원
+        if (j.titles && Array.isArray(j.titles)) {
+          const titles = j.titles.map((t: any) => typeof t === 'string' ? t : t.title || t.suggestion || '');
+          console.log('🔍 titles 추출:', titles);
+          return titles;
+        } else if (j.key_proposals && Array.isArray(j.key_proposals)) {
+          console.log('🔍 key_proposals 추출:', j.key_proposals);
+          return j.key_proposals;
+        } else if (j.suggestions && Array.isArray(j.suggestions)) {
+          const suggestions = j.suggestions.map((s: any) => typeof s === 'string' ? s : s.title || s.suggestion || '');
+          console.log('🔍 suggestions 추출:', suggestions);
+          return suggestions;
+        } else if (Array.isArray(j)) {
+          const arrayResult = j.map((item: any) => typeof item === 'string' ? item : item.title || item.suggestion || '');
+          console.log('🔍 배열 추출:', arrayResult);
+          return arrayResult;
+        }
+        
+        console.log('🔍 JSON 구조를 찾을 수 없음, fallback 실행');
+        // JSON이 아닌 경우 줄 단위로 파싱
+        const fallbackTitles = raw
+          .split(/\r?\n/)
+          .map((s: string) => s.replace(/^\d+[\.\)]\s*/, '').trim())
+          .filter(Boolean)
+          .slice(0, 3);
+        
+        // fallback도 비어있으면 기본 제안 생성
+        if (fallbackTitles.length === 0) {
+          return [
+            `Patient Data Verification and Validation`,
+            `Electronic Health Record Management`,
+            `Clinical Data Quality Assurance`
+          ];
+        }
+        
+        return fallbackTitles;
+      } catch (e) {
+        console.error("JSON 파싱 실패, fallback 실행:", e);
+        console.log('🔍 원본 응답:', raw);
+        
+        // fallback: 줄 단위에서 추출
+        const fallbackTitles = raw
+          .split(/\r?\n/)
+          .map((s: string) => s.replace(/^\d+[\.\)]\s*/, '').trim())
+          .filter(Boolean)
+          .slice(0, 3);
+        
+        // fallback도 비어있으면 기본 제안 생성
+        if (fallbackTitles.length === 0) {
+          return [
+            `Patient Data Verification and Validation`,
+            `Electronic Health Record Management`,
+            `Clinical Data Quality Assurance`
+          ];
+        }
+        
+        return fallbackTitles;
       }
-    ];
+    };
+
+    const parsedTitles = parseAIResponse(response);
+    const suggestions: AISuggestion[] = parsedTitles.slice(0, 3).map((title, index) => ({
+      id: `suggestion_${Date.now()}_${index}`,
+      type: request.type,
+      originalTitle: request.originalTitle,
+      suggestedTitle: title,
+      candidates: [title],
+      confidence: 0.8,
+      reasoning: 'AI 기반 제안',
+      suggestedAt: Date.now()
+    }));
     
     return {
       suggestions,

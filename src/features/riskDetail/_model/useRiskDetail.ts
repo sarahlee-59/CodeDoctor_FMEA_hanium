@@ -102,6 +102,42 @@ export function useRiskDetail(riskGroupId: number | null): UseRiskDetailReturn {
     }
   }, [riskGroupId]);
 
+  // 🎯 FlatItem 변경 이벤트 리스너 추가
+  useEffect(() => {
+    if (!riskGroupId) return;
+
+    const handleFlatItemUpdated = () => {
+      console.log('🔄 FlatItem 업데이트 이벤트 수신 - 데이터 새로고침');
+      const items = getFlatItemsForRiskGroup(riskGroupId);
+      setFlatItems(items);
+    };
+
+    const handleFlatItemAdded = () => {
+      console.log('🔄 FlatItem 추가 이벤트 수신 - 데이터 새로고침');
+      const items = getFlatItemsForRiskGroup(riskGroupId);
+      setFlatItems(items);
+    };
+
+    // 삭제 이벤트 핸들러
+    const handleFlatItemDeleted = () => {
+      if (!riskGroupId) return;
+      const items = getFlatItemsForRiskGroup(riskGroupId);
+      setFlatItems(items);
+    };
+
+    // 이벤트 리스너 등록
+    window.addEventListener('flatItemUpdated', handleFlatItemUpdated);
+    window.addEventListener('flatItemAdded', handleFlatItemAdded);
+    window.addEventListener('flatItemDeleted', handleFlatItemDeleted);
+
+    // 정리 함수
+    return () => {
+      window.removeEventListener('flatItemUpdated', handleFlatItemUpdated);
+      window.removeEventListener('flatItemAdded', handleFlatItemAdded);
+      window.removeEventListener('flatItemDeleted', handleFlatItemDeleted);
+    };
+  }, [riskGroupId]);
+
   const updateRiskGroupInfo = (updatedData: Partial<RiskGroup>) => {
     if (!riskGroup || !riskGroup.id) return;
     

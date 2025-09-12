@@ -1,11 +1,8 @@
 import type { AIPredictionResult } from '../../entities/aiPrediction';
 
-// 🎯 AI 예측 결과 파싱 유틸리티
 export class PredictionParser {
-  // 🎯 여러 예시 응답 파싱 (JSON 배열)
   static parseMultipleFMEAResponse(response: string): AIPredictionResult[] {
     try {
-      // 1. 정상 JSON 배열 케이스
       const cleanResponse = response.trim();
       if (cleanResponse.startsWith('[') && cleanResponse.endsWith(']')) {
         const parsed = JSON.parse(cleanResponse);
@@ -14,7 +11,6 @@ export class PredictionParser {
         }
       }
 
-      // 2. 불완전 JSON 객체들 추출
       const objectMatches = response.match(/\{[^{}]*\}/g);
       if (objectMatches) {
         return objectMatches
@@ -28,11 +24,10 @@ export class PredictionParser {
           .filter(Boolean) as AIPredictionResult[];
       }
 
-      // 3. 텍스트 섹션 분할 시도
       const sections = response.split(/(?:Example|예시)\s*\d+:/i);
       if (sections.length > 1) {
         return sections
-          .slice(1) // 첫 번째 빈 섹션 제외
+          .slice(1)
           .map(section => this.parseSectionToResult(section))
           .filter(Boolean) as AIPredictionResult[];
       }
@@ -44,18 +39,15 @@ export class PredictionParser {
     }
   }
 
-  // 🎯 단일 예시 응답 파싱 (JSON 객체)
   static parseSingleFMEAResponse(response: string): AIPredictionResult | null {
     try {
       const cleanResponse = response.trim();
       
-      // JSON 객체 파싱 시도
       if (cleanResponse.startsWith('{') && cleanResponse.endsWith('}')) {
         const parsed = JSON.parse(cleanResponse);
         return this.validateAndTransformResult(parsed);
       }
 
-      // 텍스트에서 키-값 쌍 추출
       return this.parseTextToResult(cleanResponse);
     } catch (error) {
       console.error('단일 AI 응답 파싱 오류:', error);
@@ -168,7 +160,7 @@ export async function fetchGeminiPrediction(
   model: string = 'gemini-1.5-flash',
   responseFormat: 'text' | 'json' = 'text',
   temperature: number = 0.7,
-  maxTokens: number = 2048
+  maxTokens: number = 1024  // 토큰 수를 절반으로 줄임
 ): Promise<string> {
   console.log(`🔄 ${model} 모델로 AI 요청 중...`);
   
@@ -184,8 +176,8 @@ export async function fetchGeminiPrediction(
         contents: [{
           parts: [{
             text: responseFormat === 'json' 
-              ? `${prompt}\n\n⚠️ Important: Please respond in the following format. Include understanding review before JSON and detailed Notes after JSON.\n\n## User Question Understanding and Analysis Start\n\nI will analyze the content you provided and proceed with ${prompt.includes('outline') ? 'outline quality issue' : 'FMEA analysis'}.\n\n## FMEA Analysis Result\n\n{\n  "stepNumber": "1.1",\n  "majorProcesses": "Data Quality Management",\n  "step": "Structure Naming and Label Validation",\n  "substep": "Outline Quality Verification",\n  "potentialFailureModes": "Poorly Drawn Outlines",\n  "potentialCausesOfFailure": "Inadequate software/hardware, unskilled workers, time constraints, improper review procedures, data inconsistency",\n  "potentialEffectsOfFailure": "Measurement errors, visual understanding degradation, subsequent work delays, incorrect treatment plan establishment",\n  "avgO": 4,\n  "avgS": 7,\n  "avgD": 3,\n  "avgRPN": 84,\n  "rankNumber": 1,\n  "notes": "Analysis of potential error modes in the outline drawing process. Focus on data quality and system stability to improve user experience and minimize error occurrence. Continuous improvement through regular review and updates is necessary, and team member education and awareness enhancement are also important factors.",\n  "mitigationPlan": [\n    {\n      "action": "High-Resolution Display and Latest Drawing Tools Usage",\n      "responsible": "IT Department",\n      "timeline": "1 month",\n      "details": "Replace low-resolution displays with high-resolution ones and upgrade outdated drawing tools to the latest version to improve outline drawing quality.",\n      "priority": "High",\n      "estimatedCost": "Medium",\n      "successMetrics": "20% improvement in outline quality score, increased user satisfaction"\n    },\n    {\n      "action": "Worker Training on Outline Drawing",\n      "responsible": "Training Team",\n      "timeline": "2 weeks",\n      "details": "Develop systematic training programs on outline drawing techniques, quality standards, and review methods, and implement them for all relevant workers.",\n      "priority": "High",\n      "estimatedCost": "Low",\n      "successMetrics": "100% training completion rate, 90%+ compliance with outline quality standards"\n    },\n    {\n      "action": "Thorough Review Procedure Preparation and Implementation",\n      "responsible": "Quality Management Team",\n      "timeline": "1 month",\n      "details": "Establish multi-stage review processes to verify and correct outline quality, and introduce automated quality inspection tools.",\n      "priority": "Medium",\n      "estimatedCost": "Medium",\n      "successMetrics": "95% review process compliance, 30% improvement in error detection rate"\n    },\n    {\n      "action": "Data Source Management and Consistency Maintenance",\n      "responsible": "Data Management Team",\n      "timeline": "1 month",\n      "details": "Standardize data sources used for outline drawing and establish data quality validation systems to maintain consistency.",\n      "priority": "Medium",\n      "estimatedCost": "Medium",\n      "successMetrics": "95%+ data consistency, 80% reduction in duplicate data"\n    }\n  ]\n}\n\n## Additional Considerations\n\nThe above analysis results are in the same format as the actual database storage. stepNumber is set in connection with existing processes, and avgO (occurrence), avgS (severity), avgD (detection) are evaluated on a 1-10 scale. avgRPN is automatically calculated, and rankNumber indicates priority.\n\n⚠️ Mitigation plans must be written in detail:\n- action: Specific and actionable measures\n- responsible: Clear designation of responsible person\n- timeline: Realistic completion deadline\n- details: Specific execution methods and detailed content of measures\n- priority: Priority (High/Medium/Low)\n- estimatedCost: Estimated cost (High/Medium/Low)\n- successMetrics: Success indicators and measurement methods\n\nAdjustments may be necessary based on the characteristics and environment of the actual project."`
-              : prompt
+              ? `${prompt}\n\n⚠️ 중요: 응답은 반드시 JSON 형식으로만 제공하고, 상세한 설명은 생략해주세요. 각 필드는 간결하게 작성해주세요.\n\nReturn STRICT JSON ONLY. Do NOT include \\\`\\\`\\\`json, markdown, or any text. Output must start with "{" and end with "}".`
+              : `${prompt}\n\n⚠️ 중요: 간결하고 핵심적인 내용만 제공해주세요. 상세한 설명은 생략하고 요점만 정리해주세요.`
           }]
         }],
         generationConfig: {

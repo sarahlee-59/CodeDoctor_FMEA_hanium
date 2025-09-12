@@ -7,6 +7,7 @@ import {
 } from '../../../../entities/flatItem';
 import type { FlatItem } from '../../../../entities/flatItem';
 import type { TreeNodeData } from '../_types/types';
+import { applyConsistentPrefixToFlatItems } from '../../../../shared/utils/prefixManager';
 
 interface UseRiskDataFlowProps {
   riskGroupId: number;
@@ -21,24 +22,24 @@ interface UseRiskDataFlowReturn {
   handleDataUpdate: () => void;
 }
 
-// ? ÀÚµ¿ ¹øÈ£ ºÎ¿© ÇÔ¼ö (nameÀº ¼öÁ¤ÇÏÁö ¾Ê°í order¸¸ °ü¸®, Level 1ºÎÅÍ´Â °èÃþÀû ¹øÈ£ »ý¼º)
+// ? ï¿½Úµï¿½ ï¿½ï¿½È£ ï¿½Î¿ï¿½ ï¿½Ô¼ï¿½ (nameï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ê°ï¿½ orderï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½, Level 1ï¿½ï¿½ï¿½Í´ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½È£ ï¿½ï¿½ï¿½ï¿½)
 const assignAutoNumbers = (nodes: TreeNodeData[], parentNumber: string = ''): TreeNodeData[] => {
   return nodes.map((node, index) => {
     if (!node.isFolder) {
       return {
         ...node,
-        order: index, // ? order¸¸ ¾÷µ¥ÀÌÆ®
+        order: index, // ? orderï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®
         children: node.children && node.children.length > 0 
           ? assignAutoNumbers(node.children, parentNumber)
           : []
       };
     }
     
-    // ? Level 0 (Major Process): ¹è¿­ ÀÎµ¦½º ±â¹Ý
+    // ? Level 0 (Major Process): ï¿½è¿­ ï¿½Îµï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½
     if (node.level === 0) {
       const updatedNode = {
         ...node,
-        order: index, // ? ¹è¿­ ÀÎµ¦½º¸¦ order·Î ¼³Á¤
+        order: index, // ? ï¿½è¿­ ï¿½Îµï¿½ï¿½ï¿½ï¿½ï¿½ orderï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
         children: node.children && node.children.length > 0 
           ? assignAutoNumbers(node.children, String(index + 1))
           : []
@@ -46,19 +47,19 @@ const assignAutoNumbers = (nodes: TreeNodeData[], parentNumber: string = ''): Tr
       return updatedNode;
     }
     
-    // ? Level 1+ (Step, Failure Mode): °èÃþÀû ¹øÈ£ »ý¼º
+    // ? Level 1+ (Step, Failure Mode): ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½È£ ï¿½ï¿½ï¿½ï¿½
     let currentNumber: string;
     if (node.level === 1) {
-      // Level 1: "ºÎ¸ð¹øÈ£.ÀÎµ¦½º" ÇüÅÂ
-      currentNumber = `${parentNumber}.${index + 1}`; // ¿¹: "1.1", "1.2"
+      // Level 1: "ï¿½Î¸ï¿½ï¿½È£.ï¿½Îµï¿½ï¿½ï¿½" ï¿½ï¿½ï¿½ï¿½
+      currentNumber = `${parentNumber}.${index + 1}`; // ï¿½ï¿½: "1.1", "1.2"
     } else {
-      // Level 2+: "ºÎ¸ð¹øÈ£.ÀÎµ¦½º" ÇüÅÂ
-      currentNumber = `${parentNumber}.${index + 1}`; // ¿¹: "1.1.1", "1.1.2"
+      // Level 2+: "ï¿½Î¸ï¿½ï¿½È£.ï¿½Îµï¿½ï¿½ï¿½" ï¿½ï¿½ï¿½ï¿½
+      currentNumber = `${parentNumber}.${index + 1}`; // ï¿½ï¿½: "1.1.1", "1.1.2"
     }
     
     const updatedNode = {
       ...node,
-      order: index, // ? ¹è¿­ ÀÎµ¦½º¸¦ order·Î ¼³Á¤
+      order: index, // ? ï¿½è¿­ ï¿½Îµï¿½ï¿½ï¿½ï¿½ï¿½ orderï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
       children: node.children && node.children.length > 0 
         ? assignAutoNumbers(node.children, currentNumber)
         : []
@@ -68,7 +69,7 @@ const assignAutoNumbers = (nodes: TreeNodeData[], parentNumber: string = ''): Tr
   });
 };
 
-// ? FlatItemÀ» TreeNodeData·Î º¯È¯ÇÏ´Â ÇÔ¼ö
+// ? FlatItemï¿½ï¿½ TreeNodeDataï¿½ï¿½ ï¿½ï¿½È¯ï¿½Ï´ï¿½ ï¿½Ô¼ï¿½
 const convertFlatItemsToTreeData = (flatItems: FlatItem[]): TreeNodeData[] => {
   const itemMap = new Map<string, TreeNodeData>();
   
@@ -83,7 +84,7 @@ const convertFlatItemsToTreeData = (flatItems: FlatItem[]): TreeNodeData[] => {
     });
   });
   
-  // ºÎ¸ð-ÀÚ½Ä °ü°è ¼³Á¤
+  // ï¿½Î¸ï¿½-ï¿½Ú½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
   const rootNodes: TreeNodeData[] = [];
   
   flatItems.forEach(item => {
@@ -104,7 +105,7 @@ const convertFlatItemsToTreeData = (flatItems: FlatItem[]): TreeNodeData[] => {
   return rootNodes;
 };
 
-// ? TreeNodeData¸¦ FlatItemÀ¸·Î º¯È¯ÇÏ´Â ÇÔ¼ö
+// ? TreeNodeDataï¿½ï¿½ FlatItemï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½È¯ï¿½Ï´ï¿½ ï¿½Ô¼ï¿½
 const convertTreeDataToFlatItems = (treeData: TreeNodeData[], riskGroupId: number): FlatItem[] => {
   const flatItems: FlatItem[] = [];
   
@@ -147,20 +148,26 @@ export const useRiskDataFlow = ({ riskGroupId, flatItems: propFlatItems }: UseRi
     setDataRefreshTrigger(prev => prev + 1);
   };
 
-  // ? FlatItem µ¥ÀÌÅÍ ·Îµå - useEffect·Î ½Ç½Ã°£ ¾÷µ¥ÀÌÆ®
+  // ? FlatItem ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Îµï¿½ - useEffectï¿½ï¿½ ï¿½Ç½Ã°ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®
   useEffect(() => {
     const loadFlatItems = () => {
       let storedFlatItems = getFlatItemsForRiskGroup(riskGroupId);
       
-      // propFlatItems°¡ ÀÖÀ¸¸é »ç¿ë, ¾øÀ¸¸é ÀúÀåµÈ µ¥ÀÌÅÍ »ç¿ë
+      // propFlatItemsï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½, ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½
       if (propFlatItems && propFlatItems.length > 0) {
-        setFlatItems(propFlatItems);
+        // ðŸŽ¯ ì ‘ë‘ì‚¬ ì¼ê´€ì„± ì ìš©
+        console.log('ðŸ”§ useRiskDataFlow: propFlatItemsì— ì ‘ë‘ì‚¬ ì¼ê´€ì„± ì ìš©');
+        const consistentFlatItems = applyConsistentPrefixToFlatItems(propFlatItems);
+        setFlatItems(consistentFlatItems);
       } else if (storedFlatItems.length > 0) {
-        const treeData = convertFlatItemsToTreeData(storedFlatItems);
-        const numberedTreeData = assignAutoNumbers(treeData);
-        const numberedFlatItems = convertTreeDataToFlatItems(numberedTreeData, riskGroupId);
+        // ðŸŽ¯ ì €ìž¥ëœ ë°ì´í„°ì—ë„ ì ‘ë‘ì‚¬ ì¼ê´€ì„± ì ìš©
+        console.log('ðŸ”§ useRiskDataFlow: storedFlatItemsì— ì ‘ë‘ì‚¬ ì¼ê´€ì„± ì ìš©');
+        const consistentStoredItems = applyConsistentPrefixToFlatItems(storedFlatItems);
+        const treeData = convertFlatItemsToTreeData(consistentStoredItems);
+        // ðŸŽ¯ assignAutoNumbers í˜¸ì¶œ ì œê±° - ì ‘ë‘ì‚¬ ì¼ê´€ì„±ë§Œ ì ìš©
+        const flatItems = convertTreeDataToFlatItems(treeData, riskGroupId);
         
-        setFlatItems(numberedFlatItems);
+        setFlatItems(flatItems);
       } else {
         setFlatItems([]);
       }
@@ -169,15 +176,35 @@ export const useRiskDataFlow = ({ riskGroupId, flatItems: propFlatItems }: UseRi
     loadFlatItems();
   }, [riskGroupId, propFlatItems, dataRefreshTrigger]);
 
-  // ? µ¥ÀÌÅÍ ¾÷µ¥ÀÌÆ® ÄÝ¹é ÇÔ¼ö - RT-Update »óÅÂ¿¡ µû¶ó Á¦¾î
+  // ? ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ® ï¿½Ý¹ï¿½ ï¿½Ô¼ï¿½ - RT-Update ï¿½ï¿½ï¿½Â¿ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
   const handleDataUpdate = () => {
     if (rtUpdateEnabled) {
-      console.log('? TreeView¿¡¼­ µ¥ÀÌÅÍ º¯°æµÊ - ProcessFlowChart ½Ç½Ã°£ »õ·Î°íÄ§');
+      console.log('? TreeViewï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ - ProcessFlowChart ï¿½Ç½Ã°ï¿½ ï¿½ï¿½ï¿½Î°ï¿½Ä§');
       refreshData();
     } else {
-      console.log('?? RT-Update ºñÈ°¼ºÈ­ - ½Ç½Ã°£ »õ·Î°íÄ§ °Ç³Ê¶Ù±â');
+      console.log('?? RT-Update ï¿½ï¿½È°ï¿½ï¿½È­ - ï¿½Ç½Ã°ï¿½ ï¿½ï¿½ï¿½Î°ï¿½Ä§ ï¿½Ç³Ê¶Ù±ï¿½');
     }
   };
+
+  // ðŸŽ¯ ì‚­ì œ ì´ë²¤íŠ¸ ë¦¬ìŠ¤ë„ˆ ì¶”ê°€
+  useEffect(() => {
+    const handleFlatItemDeleted = (event: CustomEvent) => {
+      const { deletedItemId, riskGroupId: eventRiskGroupId } = event.detail;
+      console.log('ðŸ—‘ï¸ useRiskDataFlowì—ì„œ ì‚­ì œ ì´ë²¤íŠ¸ ìˆ˜ì‹ :', { deletedItemId, eventRiskGroupId });
+      
+      // í˜„ìž¬ riskGroupIdì™€ ì¼ì¹˜í•˜ëŠ” ê²½ìš°ì—ë§Œ ì²˜ë¦¬
+      if (eventRiskGroupId && eventRiskGroupId === riskGroupId) {
+        console.log('ðŸ—‘ï¸ useRiskDataFlowì—ì„œ ë°ì´í„° ìƒˆë¡œê³ ì¹¨');
+        refreshData();
+      }
+    };
+
+    window.addEventListener('flatItemDeleted', handleFlatItemDeleted as EventListener);
+    
+    return () => {
+      window.removeEventListener('flatItemDeleted', handleFlatItemDeleted as EventListener);
+    };
+  }, [riskGroupId, refreshData]);
 
   return {
     flatItems,
