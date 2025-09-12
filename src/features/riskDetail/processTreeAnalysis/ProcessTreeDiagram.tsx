@@ -11,62 +11,43 @@ import { useProcessTreeExport } from './hooks/useProcessTreeExport';
 import { type ProcessTreeNode } from './managers/ProcessTreeManager';
 import { useProcessTreeConfig } from './processTreeStorage';
 
-// 게이트 타입 결정을 위한 상수 및 유틸 (모듈 스코프)
-const GATE_THRESHOLDS = {
-  HIGH_RPN: 150,
-  LOW_RPN: 50,
-  HIGH_SEVERITY: 8,
-  MIN_FAILURE_MODES: 1
-} as const;
 
-// RPN 색상 분류 상수 (노드 색상 전용)
+// RPN 색상 분류 상수 (노드 색상 전용) - Report 기준에 맞춰 단순화 (<=50: Low, >50: High)
 const RPN_RISK_THRESHOLDS = {
-  LOW: 60,   // RPN < 60 → Low Risk
-  HIGH: 150  // RPN < 150 → Medium Risk, 150 이상 → High Risk
+  LOW_MAX: 50
 } as const;
 
-type RiskCategory = 'low_risk' | 'medium_risk' | 'high_risk';
+type RiskCategory = 'Acceptable_Risk' | 'NonAcceptable_Risk';
 
 const getRiskCategory = (node: ProcessTreeNode): RiskCategory | null => {
   if (node.type !== 'failure-mode') return null;
   const rpn = typeof node.rpn === 'number' ? node.rpn : null;
   if (rpn === null) return null;
-  if (rpn < RPN_RISK_THRESHOLDS.LOW) return 'low_risk';
-  if (rpn < RPN_RISK_THRESHOLDS.HIGH) return 'medium_risk';
-  return 'high_risk';
+  if (rpn <= RPN_RISK_THRESHOLDS.LOW_MAX) return 'Acceptable_Risk';
+  return 'NonAcceptable_Risk';
 };
 
 const getNodeStrokeColor = (node: ProcessTreeNode): string => {
   const category = getRiskCategory(node);
   switch (category) {
-    case 'low_risk':
+    case 'Acceptable_Risk':
       return '#22c55e'; // green-500
-    case 'medium_risk':
-      return '#eab308'; // yellow-500
-    case 'high_risk':
+    case 'NonAcceptable_Risk':
       return '#ef4444'; // red-500
     default:
       return '#333333';
   }
 };
 
-const analyzeFailureModes = (failureModes: FlatItemWithFMEA[]) => {
-  const totalRPN = failureModes.reduce((sum, fm) => sum + (fm.fmeaData?.avgRPN || 0), 0);
-  const avgRPN = failureModes.length > 0 ? totalRPN / failureModes.length : 0;
-  const highRPNCount = failureModes.filter(fm => (fm.fmeaData?.avgRPN || 0) > GATE_THRESHOLDS.HIGH_RPN).length;
-  const highSeverityCount = failureModes.filter(fm => (fm.fmeaData?.avgS || 0) >= GATE_THRESHOLDS.HIGH_SEVERITY).length;
-  return { avgRPN, highRPNCount, highSeverityCount };
+
+const areAllAcceptableFailureModes = (failureModes: FlatItemWithFMEA[]): boolean => {
+  // 모든 실패 모드가 Acceptable_Risk (RPN ≤ 50) 인 경우만 AND 게이트
+  return failureModes.length > 0 && failureModes.every(fm => (fm.fmeaData?.avgRPN || 0) <= RPN_RISK_THRESHOLDS.LOW_MAX);
 };
 
-const areAllLowRiskFailureModes = (failureModes: FlatItemWithFMEA[]): boolean => {
-  const { avgRPN, highSeverityCount } = analyzeFailureModes(failureModes);
-  return avgRPN < GATE_THRESHOLDS.LOW_RPN && highSeverityCount === 0;
-};
-
-const isLowRiskFailureMode = (fm: FlatItemWithFMEA): boolean => {
+const isAcceptableFailureMode = (fm: FlatItemWithFMEA): boolean => {
   const rpn = fm.fmeaData?.avgRPN || 0;
-  const severity = fm.fmeaData?.avgS || 0;
-  return rpn < GATE_THRESHOLDS.LOW_RPN && severity < GATE_THRESHOLDS.HIGH_SEVERITY;
+  return rpn <= RPN_RISK_THRESHOLDS.LOW_MAX;
 };
 
 // FlatItem을 확장하여 fmeaData 속성 추가
@@ -123,8 +104,12 @@ const ProcessTreeDiagram: React.FC<ProcessTreeDiagramProps> = ({ riskGroupId, fi
     }
   };
 
-  // 라벨 줄바꿈 (SVG 전용 렌더링을 위한 간이 래핑)
+  // 라벨 줄바꿈 (SVG 전용 렌더링을 위한 간이 래핑) + 캐싱
+  const labelWrapCacheRef = useRef<Map<string, string[]>>(new Map());
   const wrapLabelLines = (text: string, maxWidthPx: number, fontSize = 12): string[] => {
+    const cacheKey = `${text}__${maxWidthPx}__${fontSize}`;
+    const cached = labelWrapCacheRef.current.get(cacheKey);
+    if (cached) return cached;
     if (!text || text.trim().length === 0) return [''];
     
     const charWidth = fontSize * 0.6;
@@ -154,7 +139,9 @@ const ProcessTreeDiagram: React.FC<ProcessTreeDiagramProps> = ({ riskGroupId, fi
     if (current) lines.push(current);
     
     // 최소 1줄 보장
-    return lines.length > 0 ? lines : [text];
+    const result = lines.length > 0 ? lines : [text];
+    labelWrapCacheRef.current.set(cacheKey, result);
+    return result;
   };
 
 
@@ -205,7 +192,7 @@ const ProcessTreeDiagram: React.FC<ProcessTreeDiagramProps> = ({ riskGroupId, fi
     // Top Event (최상위 이벤트)
     const topEvent: ProcessTreeNode = {
       id: 'top-event',
-      name: finalGoal || 'System Failure',
+      name: finalGoal || 'Default Top Event',
       type: 'top-event',
       level: 0,
       children: []
@@ -300,7 +287,7 @@ const ProcessTreeDiagram: React.FC<ProcessTreeDiagramProps> = ({ riskGroupId, fi
 
         // Step 노드 생성 (링크 그룹이 있든 없든 동일하게 생성)
         let stepGateType: 'and-gate' | 'or-gate' = 'or-gate';
-        const allLow = areAllLowRiskFailureModes(failureModes) && failureModes.length >= 2;
+        const allLow = areAllAcceptableFailureModes(failureModes) && failureModes.length >= 2;
         stepGateType = allLow ? 'and-gate' : 'or-gate';
         const stepCfg = config?.steps?.[step.id];
         if (stepCfg?.gateTypeOverride) stepGateType = stepCfg.gateTypeOverride;
@@ -382,7 +369,7 @@ const ProcessTreeDiagram: React.FC<ProcessTreeDiagramProps> = ({ riskGroupId, fi
             });
         } else {
           // 3) 링크 설정이 없으면 기존 로직 유지 (저위험 묶음 포함)
-          const lowGroupBase = failureModes.filter(isLowRiskFailureMode);
+          const lowGroupBase = failureModes.filter(isAcceptableFailureMode);
           const manualClusterIds = (config?.steps?.[step.id]?.andClusterItemIds || []);
           const lowGroupIds = new Set<string>([...lowGroupBase.map(f => f.id), ...manualClusterIds]);
           const lowGroup = failureModes.filter(fm => lowGroupIds.has(fm.id));
@@ -484,12 +471,16 @@ const ProcessTreeDiagram: React.FC<ProcessTreeDiagramProps> = ({ riskGroupId, fi
       return 80; // failure-mode 또는 top-event (간격 증가)
     };
     
-         // 먼저 모든 노드의 높이를 계산 (텍스트 길이에 따른 동적 높이)
+     // 먼저 모든 노드의 높이를 계산 (텍스트 길이에 따른 동적 높이) + 캐싱
+     const heightCacheRef = new WeakMap<ProcessTreeNode, number>();
      const calculateNodeHeight = (node: ProcessTreeNode): number => {
+       const cached = heightCacheRef.get(node);
+       if (cached !== undefined) return cached;
        const lines = wrapLabelLines(node.name, nodeWidth - 16, 12);
        const baseHeight = Math.max(50, lines.length * 16 + 20); // 줄 수에 따른 높이
       
       if (node.children.length === 0) {
+        heightCacheRef.set(node, baseHeight);
         return baseHeight;
       }
       
@@ -499,7 +490,9 @@ const ProcessTreeDiagram: React.FC<ProcessTreeDiagramProps> = ({ riskGroupId, fi
       const baseSpacing = getBaseSpacing(node);
       const totalSpacing = (node.children.length - 1) * baseSpacing;
       
-      return Math.max(baseHeight, totalChildrenHeight + totalSpacing);
+      const computed = Math.max(baseHeight, totalChildrenHeight + totalSpacing);
+      heightCacheRef.set(node, computed);
+      return computed;
     };
     
     const calculateNodePositions = (node: ProcessTreeNode, level: number, startY: number, availableHeight: number): ProcessTreeNode => {
@@ -583,23 +576,55 @@ const ProcessTreeDiagram: React.FC<ProcessTreeDiagramProps> = ({ riskGroupId, fi
     }
   };
 
+  // requestAnimationFrame 기반 스로틀 적용
+  const rafIdRef = useRef<number | null>(null);
   const handleMouseMove = (e: React.MouseEvent) => {
-    if (isDragging) {
+    if (!isDragging) return;
+    if (rafIdRef.current !== null) return;
+    rafIdRef.current = requestAnimationFrame(() => {
+      rafIdRef.current = null;
       setPan({
         x: e.clientX - dragStart.x,
         y: e.clientY - dragStart.y
       });
-    }
+    });
   };
 
   const handleMouseUp = () => {
     setIsDragging(false);
   };
 
+  // 문서 레벨 이벤트 리스너로 드래그 종료 안정화
+  useEffect(() => {
+    const handleDocumentMouseUp = () => {
+      setIsDragging(false);
+    };
+
+    const handleDocumentMouseLeave = () => {
+      setIsDragging(false);
+    };
+
+    if (isDragging) {
+      document.addEventListener('mouseup', handleDocumentMouseUp);
+      document.addEventListener('mouseleave', handleDocumentMouseLeave);
+    }
+
+    return () => {
+      document.removeEventListener('mouseup', handleDocumentMouseUp);
+      document.removeEventListener('mouseleave', handleDocumentMouseLeave);
+    };
+  }, [isDragging]);
+
   const handleWheel = (e: React.WheelEvent) => {
+    if (disableWheelZoom) return;
+    
     e.preventDefault();
     const delta = e.deltaY > 0 ? 0.9 : 1.1;
-    setScale(prev => Math.max(MIN_SCALE, Math.min(MAX_SCALE, prev * delta)));
+    if (rafIdRef.current !== null) return;
+    rafIdRef.current = requestAnimationFrame(() => {
+      rafIdRef.current = null;
+      setScale(prev => Math.max(MIN_SCALE, Math.min(MAX_SCALE, prev * delta)));
+    });
   };
 
 
@@ -657,6 +682,8 @@ const ProcessTreeDiagram: React.FC<ProcessTreeDiagramProps> = ({ riskGroupId, fi
 
     // OR/AND 게이트용 간선 중앙 배치 심볼 렌더링
   const renderGateNodes = (node: ProcessTreeNode) => {
+    // 게이트 심볼은 게이트 노드(and/or)에서만 렌더링
+    if (node.type !== 'and-gate' && node.type !== 'or-gate') return null;
     if (!node.children || node.children.length === 0) return null;
 
     return node.children.map(child => {
@@ -849,7 +876,7 @@ const ProcessTreeDiagram: React.FC<ProcessTreeDiagramProps> = ({ riskGroupId, fi
              </filter>
            </defs>
 
-          <g transform={`translate(${pan.x}, ${pan.y}) scale(${scale})`}>
+          <g transform={`scale(${scale}) translate(${pan.x}, ${pan.y})`}>
             {/* 연결선 그리기 */}
             {allNodes.map(node => (
               <g key={`connections-${node.id}`}>

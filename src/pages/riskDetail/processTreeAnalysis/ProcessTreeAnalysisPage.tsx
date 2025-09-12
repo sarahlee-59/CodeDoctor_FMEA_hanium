@@ -226,15 +226,11 @@ export default function ProcessTreeAnalysisPage() {
               <div className="flex flex-wrap gap-4 text-xs text-slate-300">
                 <div className="flex items-center">
                   <div className="w-3 h-3 bg-green-500 rounded mr-2"></div>
-                  <span>Low Risk</span>
-                </div>
-                <div className="flex items-center">
-                  <div className="w-3 h-3 bg-yellow-500 rounded mr-2"></div>
-                  <span>Medium Risk</span>
+                  <span>Low Risk (RPN ≤ 50)</span>
                 </div>
                 <div className="flex items-center">
                   <div className="w-3 h-3 bg-red-500 rounded mr-2"></div>
-                  <span>High Risk</span>
+                  <span>High Risk (RPN {'>'} 50)</span>
                 </div>
               </div>
             </div>
