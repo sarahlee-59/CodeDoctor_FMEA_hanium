@@ -104,17 +104,23 @@ export default function FaultTreeAnalysisPage() {
     // Analysis 버튼을 누를 때만 선택된 항목들을 다이어그램에 전달
     setDiagramSelectedIds(localSelectedIds);
     console.log('Analyzing selected items:', localSelectedIds);
+    // 분석 후 자동으로 체크 해제
+    setLocalSelectedIds([]);
   };
 
-  const handleAddEffect = (effect: string) => {
-    if (!parsedRiskGroupId) return;
-    // 1) 데이터 수집
-    const fmeaItems = searchFMEAByEffect(parsedRiskGroupId, effect);
+  const handleAddEffect = (effects: string[]) => {
+    if (!parsedRiskGroupId || effects.length === 0) return;
+    
+    // 1) 중복 제거 및 정규화: 같은 내용의 effect들을 하나로 통합
+    const uniqueEffects = [...new Set(effects)];
+    const primaryEffect = uniqueEffects[0]; // 첫 번째 effect를 대표로 사용
+    
+    // 2) 데이터 수집 - 모든 중복된 effect들에 대한 데이터를 통합
+    const allFmeaItems = uniqueEffects.flatMap(effect => searchFMEAByEffect(parsedRiskGroupId, effect));
     const flatItems = getFlatItemsForRiskGroup(parsedRiskGroupId);
     const flatById = new Map(flatItems.map(fi => [fi.id, fi] as const));
 
-    // 2) 현재 존재하는 헤드 레벨 파악: 가장 큰 맨 앞자리 숫자 + 1
-    //    테이블은 로컬 스토리지에 있으므로, rows를 직접 읽어오지 않고 다이어그램/테이블에서 즉시 반영되도록 추가만 수행
+    // 3) 현재 존재하는 헤드 레벨 파악: 가장 큰 맨 앞자리 숫자 + 1
     const existing = ((): number => {
       try {
         const raw = localStorage.getItem('fault_tree_rows_v1');
@@ -129,33 +135,57 @@ export default function FaultTreeAnalysisPage() {
     })();
     const headIndex = existing + 1;
 
-    // 3) 헤드(headIndex)
-    createFaultTreeRow(parsedRiskGroupId, { level: String(headIndex), problem: effect, linkType: 'or', order: 0 });
+    // 4) 헤드 노드 생성 (중복된 effect 개수 정보 포함)
+    const effectDescription = uniqueEffects.length > 1 
+      ? `${primaryEffect} (${uniqueEffects.length} instances)`
+      : primaryEffect;
+    createFaultTreeRow(parsedRiskGroupId, { 
+      level: String(headIndex), 
+      problem: effectDescription, 
+      linkType: 'or', 
+      order: 0 
+    });
 
-    // 4) 스텝 그룹핑 (1.x)
-    type StepGroup = { stepId: string; stepName: string; fmItems: typeof fmeaItems };
+    // 5) 스텝 그룹핑 - 모든 중복된 effect들의 데이터를 통합하여 처리
+    type StepGroup = { stepId: string; stepName: string; fmItems: typeof allFmeaItems };
     const groupsMap = new Map<string, StepGroup>();
-    fmeaItems.forEach(fi => {
+    
+    allFmeaItems.forEach(fi => {
       const fm = flatById.get(fi.flatItemId);
       if (!fm || !fm.parentId) return;
       const step = flatById.get(fm.parentId);
       if (!step) return;
+      
       const g = groupsMap.get(step.id) || { stepId: step.id, stepName: step.name, fmItems: [] };
-      g.fmItems = [...g.fmItems, fi];
+      // 중복된 실패모드 제거 (같은 flatItemId를 가진 경우)
+      if (!g.fmItems.some(existing => existing.flatItemId === fi.flatItemId)) {
+        g.fmItems.push(fi);
+      }
       groupsMap.set(step.id, g);
     });
 
     const stepGroups = Array.from(groupsMap.values());
 
-    // 5) 각 스텝과 실패모드 추가 (H.x, H.x.y)
+    // 6) 각 스텝과 실패모드 추가 (H.x, H.x.y)
     stepGroups.forEach((grp, sIdx) => {
       const stepLevel = `${headIndex}.${sIdx + 1}`;
-      createFaultTreeRow(parsedRiskGroupId, { level: stepLevel, problem: grp.stepName, linkType: 'or', order: sIdx + 1 });
+      createFaultTreeRow(parsedRiskGroupId, { 
+        level: stepLevel, 
+        problem: grp.stepName, 
+        linkType: 'or', 
+        order: sIdx + 1 
+      });
+      
       grp.fmItems.forEach((fi, fmIdx) => {
         const fm = flatById.get(fi.flatItemId);
         const name = fm?.name || fi.potentialFailureModes || `FM-${fmIdx + 1}`;
         const fmLevel = `${stepLevel}.${fmIdx + 1}`;
-        createFaultTreeRow(parsedRiskGroupId, { level: fmLevel, problem: name, linkType: 'end', order: fmIdx });
+        createFaultTreeRow(parsedRiskGroupId, { 
+          level: fmLevel, 
+          problem: name, 
+          linkType: 'end', 
+          order: fmIdx 
+        });
       });
     });
 
