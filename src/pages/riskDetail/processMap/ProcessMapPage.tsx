@@ -7,6 +7,7 @@ import RiskFlowChartView from '../../../features/riskDetail/processMap/RiskFlowC
 import { useRiskDataFlow } from '../../../features/riskDetail/processMap/hooks/useRiskDataFlow';
 import PropertySettingModal from '../../../features/riskGroup/ui/PropertySettingModal';
 import LevelTagManagementModal from '../../../shared/ui/LevelTagManagementModal';
+import { applyConsistentPrefixToFlatItems } from '../../../shared/utils/prefixManager';
 import Layout from '../../../app/layout';
 import Toolbar from '../../../widgets/Toolbar';
 import AIChatbotFloatingButton from '../../../widgets/AIChatbotFloatingButton';
@@ -207,13 +208,14 @@ export default function ProcessMapPage() {
                {/* Flow Visualization View - 60% */}
                <div className="w-3/5">
                  <RiskFlowChartView 
-                   flatItems={flatItems}
+                   flatItems={flowFlatItems}
                    selectedRisk={riskGroup.name}
                    finalGoal={'Successful Treatment'}
                    selectedItem={selectedItem}
                    onItemSelect={setSelectedItem}
                    rtUpdateEnabled={rtUpdateEnabled}
                    onRtUpdateToggle={handleRtUpdateToggle}
+                   riskGroupId={riskGroupId}
                  />
                </div>
              </div>

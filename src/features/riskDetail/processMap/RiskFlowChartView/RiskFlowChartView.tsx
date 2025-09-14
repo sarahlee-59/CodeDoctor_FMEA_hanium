@@ -43,6 +43,7 @@ interface RiskFlowChartViewProps {
   onItemSelect?: (item: SelectedItem | null) => void;
   rtUpdateEnabled?: boolean;
   onRtUpdateToggle?: (enabled: boolean) => void;
+  riskGroupId?: number;
 }
 
 
@@ -670,7 +671,8 @@ const RiskFlowChartViewInner: React.FC<RiskFlowChartViewProps> = ({
   selectedItem, 
   onItemSelect,
   rtUpdateEnabled = true, // 🎯 기본값: 활성화
-  onRtUpdateToggle
+  onRtUpdateToggle,
+  riskGroupId
 }) => {
   const reactFlowInstance = useReactFlow();
   const [expandedProcesses, setExpandedProcesses] = useState<Set<number>>(new Set());
@@ -690,6 +692,97 @@ const RiskFlowChartViewInner: React.FC<RiskFlowChartViewProps> = ({
       setFrozenFlatItems(flatItems);
     }
   }, [rtUpdateEnabled, flatItems]);
+
+  // 🎯 flatItems 변경 시 노드와 엣지 업데이트
+  React.useEffect(() => {
+    if (rtUpdateEnabled) {
+      const { initialNodes: newNodes, initialEdges: newEdges } = prepareFishboneFlowData(
+        flatItems, 
+        expandedProcesses, 
+        expandedSteps, 
+        isLocked, 
+        finalGoal
+      );
+      
+      setNodes(newNodes);
+      setEdges(newEdges);
+      
+      console.log('🔄 Flow Visualization 데이터 업데이트:', {
+        nodesCount: newNodes.length,
+        edgesCount: newEdges.length,
+        flatItemsCount: flatItems.length,
+        flatItems: flatItems.map(item => ({ id: item.id, name: item.name, level: item.level }))
+      });
+    }
+  }, [flatItems, expandedProcesses, expandedSteps, isLocked, finalGoal, rtUpdateEnabled]);
+
+  // 🎯 삭제 이벤트 리스너 추가
+  React.useEffect(() => {
+    const handleFlatItemDeleted = (event: CustomEvent) => {
+      const { deletedItemId, riskGroupId: eventRiskGroupId } = event.detail;
+      console.log('🗑️ Flow Visualization에서 삭제 이벤트 수신:', { deletedItemId, eventRiskGroupId });
+      
+      // 현재 riskGroupId와 일치하는 경우에만 처리
+      if (eventRiskGroupId && eventRiskGroupId === riskGroupId) {
+        // 노드와 엣지에서 삭제된 아이템 제거
+        setNodes(prevNodes => {
+          const filteredNodes = prevNodes.filter(node => {
+            // 노드 ID가 삭제된 아이템 ID와 정확히 일치하거나 포함되지 않는 경우만 유지
+            return !node.id.includes(deletedItemId) && 
+                   !node.data?.itemId?.includes(deletedItemId);
+          });
+          console.log('🗑️ Flow Visualization 노드 필터링:', {
+            originalCount: prevNodes.length,
+            filteredCount: filteredNodes.length,
+            deletedItemId
+          });
+          return filteredNodes;
+        });
+        
+        setEdges(prevEdges => {
+          const filteredEdges = prevEdges.filter(edge => 
+            !edge.id.includes(deletedItemId) && 
+            !edge.source.includes(deletedItemId) && 
+            !edge.target.includes(deletedItemId)
+          );
+          console.log('🗑️ Flow Visualization 엣지 필터링:', {
+            originalCount: prevEdges.length,
+            filteredCount: filteredEdges.length,
+            deletedItemId
+          });
+          return filteredEdges;
+        });
+        
+        console.log('🗑️ Flow Visualization에서 노드/엣지 제거 완료');
+        
+        // 🎯 추가: flatItems 기반으로 전체 데이터 재구성 (더 확실한 업데이트)
+        setTimeout(() => {
+          const { initialNodes: newNodes, initialEdges: newEdges } = prepareFishboneFlowData(
+            flatItems, 
+            expandedProcesses, 
+            expandedSteps, 
+            isLocked, 
+            finalGoal
+          );
+          
+          setNodes(newNodes);
+          setEdges(newEdges);
+          
+          console.log('🔄 Flow Visualization 삭제 후 전체 재구성:', {
+            nodesCount: newNodes.length,
+            edgesCount: newEdges.length,
+            flatItemsCount: flatItems.length
+          });
+        }, 100);
+      }
+    };
+
+    window.addEventListener('flatItemDeleted', handleFlatItemDeleted as EventListener);
+    
+    return () => {
+      window.removeEventListener('flatItemDeleted', handleFlatItemDeleted as EventListener);
+    };
+  }, [riskGroupId]);
 
   const { initialNodes, initialEdges } = useMemo(() => {
     return prepareFishboneFlowData(activeFlatItems, expandedProcesses, expandedSteps, isLocked, finalGoal);

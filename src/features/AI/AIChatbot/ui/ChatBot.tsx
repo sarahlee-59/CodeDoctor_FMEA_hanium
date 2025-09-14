@@ -13,11 +13,9 @@ import DBAddModal from './DBAddModal';
 import SettingsModal from '../../AISetting/ui/SettingsModal';
 
 
-// 🚀 FMEA JSON 응답을 표로 렌더링하는 컴포넌트
 const FMEATableRenderer: React.FC<{ data: any; onAddToDatabase?: (data: any) => void }> = ({ data, onAddToDatabase }) => {
   if (!data) return null;
 
-  // 🎯 데이터베이스 저장 핸들러
   const handleAddToDatabase = () => {
     if (onAddToDatabase) {
       onAddToDatabase(data);
@@ -26,7 +24,6 @@ const FMEATableRenderer: React.FC<{ data: any; onAddToDatabase?: (data: any) => 
 
   return (
     <div className="space-y-4">
-      {/* Basic Information */}
       {(data.stepNumber || data.majorProcesses || data.step || data.substep) && (
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
           <h3 className="text-lg font-semibold text-blue-900 mb-2">
@@ -49,7 +46,6 @@ const FMEATableRenderer: React.FC<{ data: any; onAddToDatabase?: (data: any) => 
         </div>
       )}
 
-      {/* Failure Mode */}
       {data.potentialFailureModes && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-3">
           <h4 className="text-md font-semibold text-red-900 mb-2">⚠️ Potential Failure Mode</h4>

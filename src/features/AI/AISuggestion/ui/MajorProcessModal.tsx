@@ -9,10 +9,7 @@ interface MajorProcessModalProps {
   isOpen: boolean;
   onClose: () => void;
 
-  /** 저장 콜백. 새로운 Major Process 제목을 받아서 처리합니다. */
   onApply: (newTitle: string) => void;
-
-  /** 데이터셋 가져올 때 사용할 riskGroupId */
   riskGroupId: number;
 }
 
@@ -26,7 +23,6 @@ const MajorProcessModal: React.FC<MajorProcessModalProps> = ({
   const [error, setError] = useState('');
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
 
-  // 업로드 데이터셋
   const [dataset, setDataset] = useState<any[]>([]);
   
   useEffect(() => {
@@ -94,7 +90,10 @@ Examples of good Major Process titles:
 - "Medication Administration Safety Checks"
 - "Clinical Decision Support System Integration"
 
-Return STRICT JSON ONLY:
+Return JSON only. 
+Do NOT include \`\`\`json or \`\`\` code fences. 
+The response must start with "{" and end with "}".
+
 {
   "titles": [
     {"title": "...", "reason": "..."},
@@ -102,30 +101,30 @@ Return STRICT JSON ONLY:
     {"title": "...", "reason": "..."}
   ]
 }
-No markdown, no extra text.
 `.trim();
   };
 
-  // 간단 파서: JSON 우선, 실패 시 라인 기반 추출
+  // 강화된 파서: JSON 우선, 실패 시 라인 기반 추출
   const parseResponse = (raw: string): Suggestion[] => {
     try {
-      // 🟢 코드블록 제거 (```json, ```, ``` 등)
+      // 코드블록/여분 텍스트 제거 → 중괄호 블록만 추출
       const cleaned = raw
         .replace(/```json/gi, '')
         .replace(/```/g, '')
+        .replace(/^[^{]*({[\s\S]*})[^}]*$/m, '$1') // JSON만 추출
         .trim();
 
       const j = JSON.parse(cleaned);
-      const arr = Array.isArray(j?.titles) ? j.titles : [];
+      const arr = Array.isArray(j?.titles) ? j.titles : (j?.process?.suggestions || []);
       return arr
         .slice(0, 3)
         .map((x: any) => ({
-          title: typeof x === 'string' ? x : x?.title ?? '',
-          reason: typeof x === 'string' ? undefined : x?.reason ?? undefined,
+          title: typeof x === 'string' ? x : x?.title || x?.suggestion || '',
+          reason: x?.reason,
         }))
         .filter((s: any) => s.title);
-    } catch {
-      // fallback: 줄 단위에서 추출
+    } catch (e) {
+      console.error("JSON 파싱 실패, fallback 실행:", e);
       return raw
         .split(/\r?\n/)
         .map((s: string) => s.replace(/^\d+\s*[\.\)]\s*/, '').trim())

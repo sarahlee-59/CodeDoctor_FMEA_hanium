@@ -74,7 +74,11 @@ const extractPrefixNumber = (name: string): string | null => {
  */
 const applyPrefix = (baseName: string, suggestion: string) => {
   const prefix = extractPrefixNumber(baseName);
-  return prefix ? `${prefix} - ${suggestion}` : suggestion;
+  
+  // suggestion에서 기존 prefix 제거 (중복 방지)
+  const cleaned = suggestion.replace(/^\s*[\d.]+\s*-\s*/, "").trim();
+  
+  return prefix ? `${prefix} - ${cleaned}` : cleaned;
 };
 
 /**
@@ -84,18 +88,43 @@ const applyPrefix = (baseName: string, suggestion: string) => {
  */
   const getNextPrefix = (
     siblings: { name: string }[],
-    parentName: string | null
+    parentName: string | null,
+    isChild: boolean = false
   ): string => {
-    // 부모 prefix + .N
-    const parentPrefix = extractPrefixNumber(parentName || "") || "0";
-    // 자식들 중 가장 큰 번호 찾기
-    const childNumbers = siblings
-      .map((s) => extractPrefixNumber(s.name))
-      .filter(Boolean)
-      .map((p) => parseInt(p!.split(".").pop()!, 10));
+    if (isChild && parentName) {
+      // 부모 prefix + .N (Failure Mode용)
+      const parentPrefix = extractPrefixNumber(parentName) || "1";
+      
+      // 자식들 중 가장 큰 번호 찾기 (기존 목업 데이터 고려)
+      const childNumbers = siblings
+        .map((s) => extractPrefixNumber(s.name))
+        .filter(Boolean)
+        .map((p) => {
+          const parts = p!.split(".");
+          // 3단계 접두사인 경우 (1.1.1, 1.1.2 등) 마지막 숫자 사용
+          if (parts.length >= 3) {
+            return parseInt(parts[parts.length - 1], 10);
+          }
+          // 2단계 접두사인 경우 (1.1, 1.2 등) 마지막 숫자 사용
+          return parseInt(parts[parts.length - 1], 10);
+        });
 
-    const next = childNumbers.length > 0 ? Math.max(...childNumbers) + 1 : 1;
-    return `${parentPrefix}.${next}`;
+      // 기존 목업 데이터의 최대 번호를 고려하여 다음 번호 생성
+      const maxExistingNumber = childNumbers.length > 0 ? Math.max(...childNumbers) : 0;
+      
+      // 목업 데이터가 있는 경우, 기존 최대 번호보다 큰 번호로 시작
+      // 예: 기존에 1.1.1, 1.1.2가 있으면 1.1.3부터 시작
+      const next = maxExistingNumber + 1;
+      return `${parentPrefix}.${next}`;
+    } else {
+      // 형제들 중 가장 큰 최상위 번호 (Major Process용)
+      const nums = siblings
+        .map((s) => extractPrefixNumber(s.name))
+        .filter(Boolean)
+        .map((p) => parseInt(p!.split(".")[0], 10));
+      const next = nums.length > 0 ? Math.max(...nums) + 1 : 1;
+      return `${next}`;
+    }
   };
 
 /** 실패모드(사람이 놓치기 쉬운, 비정형·잠복 오류 중심) 기본 휴리스틱 백업 */
@@ -251,12 +280,25 @@ const StepModal: React.FC<StepModalProps> = ({
   // A/C: 제목을 즉시 변경
   const applyTitleNow = (suggestion: string) => {
     try {
-      updateFlatItem(target.id, {
-        name: applyPrefix(target.name, suggestion),
+      const newName = applyPrefix(target.name, suggestion);
+      console.log('🔄 Step 제목 변경:', { from: target.name, to: newName });
+      
+      const updatedItem = updateFlatItem(target.id, {
+        name: newName,
         updatedAt: new Date().toISOString(),
       });
-      onAfterApply?.({ expandId: target.parentId ?? target.id });
-      onClose();
+      
+      if (updatedItem) {
+        console.log('✅ Step 제목 변경 완료:', updatedItem);
+        // 즉시 UI 반영을 위한 이벤트 발생
+        window.dispatchEvent(new CustomEvent('flatItemUpdated', { 
+          detail: { itemId: target.id, updatedItem } 
+        }));
+        onAfterApply?.({ expandId: target.parentId ?? target.id });
+        onClose();
+      } else {
+        console.error('❌ Step 제목 변경 실패: 아이템을 찾을 수 없음');
+      }
     } catch (error) {
       console.error('Failed to update item:', error);
     }
@@ -271,11 +313,23 @@ const StepModal: React.FC<StepModalProps> = ({
         (item: any) => item.parentId === target.id && item.level === target.level + 1
       );
       
-      const prefix = getNextPrefix(children, target.name);
+      const prefix = getNextPrefix(children, target.name, true);
       const newName = `${prefix} - ${suggestion}`;
       
-      addFlatItem(riskGroupId, target.id, newName, false, target.level + 1);
-      onAfterApply?.({ expandId: target.id });
+      console.log('🔄 Failure Mode 추가:', { suggestion, newName, parentId: target.id });
+      
+      const newItem = addFlatItem(riskGroupId, target.id, newName, false, target.level + 1);
+      
+      if (newItem) {
+        console.log('✅ Failure Mode 추가 완료:', newItem);
+        // 즉시 UI 반영을 위한 이벤트 발생
+        window.dispatchEvent(new CustomEvent('flatItemAdded', { 
+          detail: { newItem, parentId: target.id } 
+        }));
+        onAfterApply?.({ expandId: target.id });
+      } else {
+        console.error('❌ Failure Mode 추가 실패');
+      }
     } catch (error) {
       console.error('Failed to add failure mode:', error);
     }
@@ -312,30 +366,39 @@ const StepModal: React.FC<StepModalProps> = ({
       {items.map((s, i) => (
         <li
           key={`${s}-${i}`}
-          className="flex items-start justify-between gap-3 rounded-lg bg-slate-700/60 p-3"
+          className="group rounded-lg bg-slate-700/60 p-3 hover:bg-slate-700/80 transition-colors"
         >
-          <div className="text-slate-100 flex-1 min-w-0 pr-2">
-            <div className="break-words">{s}</div>
-          </div>
-          <div className="shrink-0 flex items-center gap-2">
-            {onApplyNow && (
-              <button
-                className="px-3 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-sm inline-flex items-center gap-1 active:scale-95"
-                onClick={() => onApplyNow(s)}
-                title={applyLabel}
-              >
-                <FiCheck /> {applyLabel}
-              </button>
-            )}
-            {onAddChild && (
-              <button
-                className="px-3 py-1 rounded-lg bg-blue-600 text-white hover:bg-blue-700 text-sm inline-flex items-center gap-1 active:scale-95"
-                onClick={() => onAddChild(s)}
-                title={addChildLabel}
-              >
-                <FiPlus /> {addChildLabel}
-              </button>
-            )}
+          <div className="flex items-start justify-between gap-3">
+            {/* 제목 영역 - 버튼처럼 보이도록 스타일링 */}
+            <div className="flex-1 min-w-0 pr-2">
+              <div className="text-slate-100 font-medium text-sm break-words leading-relaxed">
+                {s}
+              </div>
+            </div>
+            
+            {/* 액션 버튼들 */}
+            <div className="shrink-0 flex items-center gap-2">
+              {onApplyNow && (
+                <button
+                  className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-sm inline-flex items-center gap-1.5 active:scale-95 transition-all duration-200 shadow-sm hover:shadow-md"
+                  onClick={() => onApplyNow(s)}
+                  title={applyLabel}
+                >
+                  <FiCheck className="w-3 h-3" /> 
+                  <span>{applyLabel}</span>
+                </button>
+              )}
+              {onAddChild && (
+                <button
+                  className="px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 text-sm inline-flex items-center gap-1.5 active:scale-95 transition-all duration-200 shadow-sm hover:shadow-md"
+                  onClick={() => onAddChild(s)}
+                  title={addChildLabel}
+                >
+                  <FiPlus className="w-3 h-3" /> 
+                  <span>{addChildLabel}</span>
+                </button>
+              )}
+            </div>
           </div>
         </li>
       ))}

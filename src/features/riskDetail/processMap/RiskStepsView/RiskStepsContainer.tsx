@@ -13,8 +13,9 @@ import { RiskStepEditManager, type EditManagerCallbacks } from '../managers/Risk
 import { useRiskStepSearchManager } from '../managers/RiskStepSearchManager';
 import { useRiskStepTreeDataManager } from '../managers/RiskStepTreeDataManager';
 import { getFMEAItemById } from '../../../../entities/fmeaData';
-import { addFlatItem } from '../../../../entities/flatItem/api';
+import { addFlatItem, getFlatItemsForRiskGroup, deleteFlatItem } from '../../../../entities/flatItem/api';
 import { MajorProcessModal } from '../../../../features/AI/AISuggestion';
+import { applyConsistentPrefixToFlatItems } from '../../../../shared/utils/prefixManager';
 
 const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({ 
   flatItems, 
@@ -28,6 +29,11 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
 }) => {
   // Core state
   const [data, setData] = useState<RiskStepNode[]>([]);
+  
+  // data가 유효한지 확인하는 헬퍼 함수
+  const isValidData = (data: any): data is RiskStepNode[] => {
+    return Array.isArray(data) && data.length >= 0;
+  };
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [, forceUpdate] = useState(0); // 강제 리렌더링용
@@ -162,13 +168,29 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
         }));
       };
       
-      // FlatItem에서도 삭제
-      treeDataManager.deleteNode(nodeId);
+      // FlatItem에서도 삭제 (자식 노드들도 재귀적으로 삭제)
+      deleteFlatItem(nodeId);
       
       const newData = deleteNodeFromTree(data);
       const numberedData = treeDataManager.assignAutoNumbers(newData);
       setData(numberedData);
       treeDataManager.saveTreeData(numberedData);
+      
+      // 삭제 이벤트 발생 (Flow Visualization에 즉시 반영)
+      window.dispatchEvent(new CustomEvent('flatItemDeleted', {
+        detail: {
+          deletedItemId: nodeId,
+          riskGroupId: riskGroupId
+        }
+      }));
+      
+      // 🎯 삭제 후 데이터 다시 로드하여 UI에 반영
+      if (riskGroupId) {
+        const items = getFlatItemsForRiskGroup(riskGroupId);
+        const consistentFlatItems = applyConsistentPrefixToFlatItems(items);
+        const treeData = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
+        setData(treeData);
+      }
       
       // ? 노드 삭제 후 ProcessFlowChart에 즉시 반영
       if (onDataUpdate) {
@@ -268,26 +290,62 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       if (loadResult.success && loadResult.data && Array.isArray(loadResult.data) && loadResult.data.length > 0) {
         console.log('✅ localStorage에서 데이터 로드 성공:', loadResult.data.length, '개 항목');
         console.log('🔍 로드된 데이터:', loadResult.data);
-        // 저장된 데이터를 불러올 때도 자동 번호 부여 적용
-        const numberedData = treeDataManager.assignAutoNumbers(loadResult.data);
-        console.log('✅ 자동 번호 부여 완료:', numberedData.length, '개 항목');
-        setData(numberedData);
-        // 번호가 업데이트된 데이터를 다시 저장
-        treeDataManager.saveTreeData(numberedData);
+        
+        // 🎯 localStorage 데이터에도 접두사 일관성 적용
+        console.log('🔧 localStorage 데이터에 접두사 일관성 적용 시작...');
+        try {
+          // TreeData를 FlatItems로 변환
+          const flatItemsFromTree = treeDataManager.convertTreeDataToFlatItems(loadResult.data);
+          console.log('🔧 TreeData → FlatItems 변환 완료:', flatItemsFromTree.length, '개 항목');
+          
+          // 접두사 일관성 적용
+          const consistentFlatItems = applyConsistentPrefixToFlatItems(flatItemsFromTree);
+          console.log('✅ localStorage 데이터 접두사 일관성 적용 완료:', consistentFlatItems.length, '개 항목');
+          
+          // 다시 TreeData로 변환
+          const conversionResult = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
+          if (conversionResult.success && conversionResult.data) {
+            console.log('✅ 일관성 적용된 TreeData 변환 완료:', conversionResult.data.length, '개 항목');
+            setData(conversionResult.data);
+            treeDataManager.saveTreeData(conversionResult.data);
+          } else {
+            console.warn('❌ TreeData 변환 실패, 원본 데이터 사용');
+            setData(loadResult.data);
+          }
+        } catch (error) {
+          console.error('❌ localStorage 데이터 접두사 일관성 적용 실패:', error);
+          setData(loadResult.data);
+        }
       } else {
         console.log('🔍 flatItems에서 데이터 변환 시도...');
         console.log('🔍 flatItems 데이터:', flatItems);
-        // Use flatItems directly
-        const conversionResult = treeDataManager.convertFlatItemsToTreeData(flatItems);
+        
+        // 🎯 접두사 일관성 적용
+        console.log('🔧 접두사 일관성 적용 시작...', { flatItemsLength: flatItems.length });
+        console.log('🔧 원본 flatItems:', flatItems);
+        
+        let consistentFlatItems;
+        try {
+          consistentFlatItems = applyConsistentPrefixToFlatItems(flatItems);
+          console.log('✅ 접두사 일관성 적용 완료:', consistentFlatItems.length, '개 항목');
+          console.log('🔍 일관성 적용된 데이터:', consistentFlatItems);
+        } catch (error) {
+          console.error('❌ 접두사 일관성 적용 실패:', error);
+          console.log('🔧 원본 flatItems로 계속 진행:', flatItems);
+          consistentFlatItems = flatItems; // fallback to original
+        }
+        
+        // Use consistent flatItems
+        const conversionResult = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
         console.log('🔍 TreeData 변환 결과:', conversionResult);
         
         if (conversionResult.success && conversionResult.data && Array.isArray(conversionResult.data)) {
           console.log('✅ flatItems에서 데이터 변환 성공:', conversionResult.data.length, '개 항목');
           console.log('🔍 변환된 TreeData:', conversionResult.data);
-          const numberedData = treeDataManager.assignAutoNumbers(conversionResult.data);
-          console.log('✅ 자동 번호 부여 완료:', numberedData.length, '개 항목');
-          setData(numberedData);
-          treeDataManager.saveTreeData(numberedData);
+          // 🎯 assignAutoNumbers 호출 제거 - 접두사 일관성만 적용
+          console.log('✅ 접두사 일관성 적용 완료 - assignAutoNumbers 생략');
+          setData(conversionResult.data);
+          treeDataManager.saveTreeData(conversionResult.data);
         } else {
           console.warn('❌ 데이터 변환 실패 또는 유효하지 않은 데이터:', conversionResult);
           setData([]);
@@ -332,8 +390,8 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
 
   // ✅ 개선: useMemo 사용으로 불필요한 재계산 방지
   const filteredData = useMemo(() => {
-    if (!Array.isArray(data)) {
-      console.warn('data가 배열이 아닙니다:', data);
+    if (!isValidData(data)) {
+      console.warn('data가 유효하지 않습니다:', data);
       return [];
     }
     
@@ -358,6 +416,11 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
 
   // ✅ 개선: 단순화된 검색 확장 상태 처리
   useEffect(() => {
+    // data가 유효하지 않으면 실행하지 않음
+    if (!isValidData(data)) {
+      return;
+    }
+    
     console.log('? 검색 확장 상태 변경 처리:', {
       term: searchTerm,
       isSearching: isSearching,
@@ -377,6 +440,11 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       const editingNodeParentIds = new Set<string>();
       if (editingState.editingNodeId) {
         const findParentIds = (nodes: RiskStepNode[], targetId: string, parentIds: string[] = []): string[] => {
+          // nodes가 유효하지 않으면 빈 배열 반환
+          if (!isValidData(nodes)) {
+            return [];
+          }
+          
           for (const node of nodes) {
             if (node.id === targetId) {
               return parentIds;
@@ -389,7 +457,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
           return [];
         };
         
-        const parentIds = findParentIds(data, editingState.editingNodeId);
+        const parentIds = findParentIds(isValidData(data) ? data : [], editingState.editingNodeId);
         parentIds.forEach(id => editingNodeParentIds.add(id));
       }
       
@@ -913,6 +981,10 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
               searchTerm={searchTerm}
               isSearchMode={searchManager.isSearchActive()}
               onNavigateToNode={(nodeId: string) => {
+                if (!isValidData(data)) {
+                  console.warn('data가 유효하지 않아서 네비게이션을 수행할 수 없습니다');
+                  return;
+                }
                 const result = searchManager.navigateToNode(nodeId, data);
                 if (result.success) {
                   const newExpandedIds = new Set([...searchManager.getOriginalExpandedIds(), ...result.parentIds]);
@@ -1087,14 +1159,52 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
           onApply={(newTitle: string) => {
             if (!riskGroupId) return;
             try {
+              // 기존 Major Process들의 최대 번호 찾기
+              const existingMajorProcesses = data.filter(item => item.isFolder && !item.parentId);
+              const maxNumber = existingMajorProcesses.reduce((max, item) => {
+                const match = item.name.match(/^(\d+)\s*-\s*/);
+                if (match) {
+                  const num = parseInt(match[1], 10);
+                  return Math.max(max, num);
+                }
+                return max;
+              }, 0);
+              
+              // 다음 번호로 접두사 생성
+              const nextNumber = maxNumber + 1;
+              const prefixedTitle = `${nextNumber} - ${newTitle}`;
+              
               // 새 Major Process 추가 (level 0, isFolder: true)
               addFlatItem(
                 riskGroupId,
                 null, // parentId는 null (최상위)
-                newTitle,
+                prefixedTitle,
                 true // isFolder
               );
-              console.log('새 Major Process 추가됨:', newTitle);
+              
+              console.log('새 Major Process 추가됨:', prefixedTitle);
+              
+              // 즉시 UI 업데이트를 위한 이벤트 발생
+              window.dispatchEvent(new CustomEvent('flatItemAdded', {
+                detail: {
+                  newItem: {
+                    id: `temp_${Date.now()}`,
+                    name: prefixedTitle,
+                    isFolder: true,
+                    parentId: null
+                  },
+                  parentId: null
+                }
+              }));
+              
+              // 데이터 다시 로드하여 UI에 반영
+              if (riskGroupId) {
+                const items = getFlatItemsForRiskGroup(riskGroupId);
+                const consistentFlatItems = applyConsistentPrefixToFlatItems(items);
+                const treeData = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
+                setData(treeData);
+              }
+              
               if (onDataUpdate) {
                 onDataUpdate();
               }
