@@ -345,11 +345,13 @@ export default function RiskGroupListPage() {
                             #{group.id}
                           </div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm font-medium text-slate-100">{group.name}</div>
+                        <td className="px-6 py-4">
+                          <div className="text-sm font-medium text-slate-100 max-w-48 truncate" title={group.name}>
+                            {group.name}
+                          </div>
                         </td>
                         <td className="px-6 py-4">
-                          <div className="text-sm text-slate-300 max-w-xs truncate">
+                          <div className="text-sm text-slate-300 max-w-xs truncate" title={group.description || '-'}>
                             {group.description || '-'}
                           </div>
                         </td>
