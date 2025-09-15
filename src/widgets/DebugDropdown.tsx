@@ -16,7 +16,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
   const [showDevtools, setShowDevtools] = useState(false);
   
   const handleClearLocalStorage = () => {
-    if (window.confirm('정말로 모든 로컬 스토리지 데이터를 초기화하시겠습니까?\n이 작업은 되돌릴 수 없습니다.')) {
+    if (window.confirm('Are you sure you want to clear all local storage data?\nThis action cannot be undone.')) {
       try {
         // 모든 로컬 스토리지 키 삭제
         localStorage.clear();
@@ -24,14 +24,14 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
         // 페이지 새로고침
         window.location.reload();
       } catch (error) {
-        console.error('로컬 스토리지 초기화 중 오류 발생:', error);
-        alert('로컬 스토리지 초기화 중 오류가 발생했습니다.');
+        console.error('Error occurred while clearing local storage:', error);
+        alert('An error occurred while clearing local storage.');
       }
     }
   };
 
   const handleClearRiskData = () => {
-    if (window.confirm('Risk 관련 데이터만 초기화하시겠습니까?')) {
+    if (window.confirm('Do you want to clear only Risk-related data?')) {
       try {
         // Risk 관련 키들만 삭제
         const riskKeys = [
@@ -48,11 +48,11 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
           localStorage.removeItem(key);
         });
         
-        alert('Risk 데이터가 초기화되었습니다. 페이지를 새로고침합니다.');
+        alert('Risk data has been cleared. Refreshing the page.');
         window.location.reload();
       } catch (error) {
-        console.error('Risk 데이터 초기화 중 오류 발생:', error);
-        alert('Risk 데이터 초기화 중 오류가 발생했습니다.');
+        console.error('Error occurred while clearing Risk data:', error);
+        alert('An error occurred while clearing Risk data.');
       }
     }
   };
@@ -65,11 +65,11 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
         keys: Object.keys(localStorage)
       };
       
-      console.log('🔍 로컬 스토리지 정보:', storageInfo);
-      alert(`로컬 스토리지 정보가 콘솔에 출력되었습니다.\n총 키 수: ${storageInfo.totalKeys}\n총 크기: ${(storageInfo.totalSize / 1024).toFixed(2)}KB`);
+      console.log('🔍 Local Storage Info:', storageInfo);
+      alert(`Local storage info has been logged to console.\nTotal keys: ${storageInfo.totalKeys}\nTotal size: ${(storageInfo.totalSize / 1024).toFixed(2)}KB`);
     } catch (error) {
-      console.error('스토리지 정보 조회 중 오류 발생:', error);
-      alert('스토리지 정보 조회 중 오류가 발생했습니다.');
+      console.error('Error occurred while retrieving storage info:', error);
+      alert('An error occurred while retrieving storage info.');
     }
   };
 
@@ -81,7 +81,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
       const riskGroupMatch = currentPath.match(/\/riskGroup\/(\d+)/);
       
       if (!riskGroupMatch) {
-        alert('Risk Group 페이지에서만 사용할 수 있습니다.');
+        alert('This feature is only available on Risk Group pages.');
         return;
       }
       
@@ -92,7 +92,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
       const riskGroupItems = flatItems.filter((item: any) => item.riskGroupId === riskGroupId);
       
       if (riskGroupItems.length === 0) {
-        alert('내보낼 데이터가 없습니다.');
+        alert('No data to export.');
         return;
       }
       
@@ -110,10 +110,10 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
       link.click();
       document.body.removeChild(link);
       
-      alert('CSV 파일이 성공적으로 내보내졌습니다.');
+      alert('CSV file exported successfully.');
     } catch (error) {
-      console.error('CSV 내보내기 중 오류 발생:', error);
-      alert('CSV 내보내기 중 오류가 발생했습니다.');
+      console.error('Error occurred during CSV export:', error);
+      alert('An error occurred during CSV export.');
     }
   };
 
@@ -123,7 +123,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
       const riskGroupMatch = currentPath.match(/\/riskGroup\/(\d+)/);
       
       if (!riskGroupMatch) {
-        alert('Risk Group 페이지에서만 사용할 수 있습니다.');
+        alert('This feature is only available on Risk Group pages.');
         return;
       }
       
@@ -132,7 +132,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
       const riskGroupItems = flatItems.filter((item: any) => item.riskGroupId === riskGroupId);
       
       if (riskGroupItems.length === 0) {
-        alert('내보낼 데이터가 없습니다.');
+        alert('No data to export.');
         return;
       }
       
@@ -150,10 +150,10 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
       link.click();
       document.body.removeChild(link);
       
-      alert('MySQL 파일이 성공적으로 내보내졌습니다.');
+      alert('MySQL file exported successfully.');
     } catch (error) {
-      console.error('MySQL 내보내기 중 오류 발생:', error);
-      alert('MySQL 내보내기 중 오류가 발생했습니다.');
+      console.error('Error occurred during MySQL export:', error);
+      alert('An error occurred during MySQL export.');
     }
   };
 
@@ -163,7 +163,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
       const riskGroupMatch = currentPath.match(/\/riskGroup\/(\d+)/);
       
       if (!riskGroupMatch) {
-        alert('Risk Group 페이지에서만 사용할 수 있습니다.');
+        alert('This feature is only available on Risk Group pages.');
         return;
       }
       
@@ -172,7 +172,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
       const riskGroupItems = flatItems.filter((item: any) => item.riskGroupId === riskGroupId);
       
       if (riskGroupItems.length === 0) {
-        alert('내보낼 데이터가 없습니다.');
+        alert('No data to export.');
         return;
       }
       
@@ -188,10 +188,10 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
       link.click();
       document.body.removeChild(link);
       
-      alert('JSON 파일이 성공적으로 내보내졌습니다.');
+      alert('JSON file exported successfully.');
     } catch (error) {
-      console.error('JSON 내보내기 중 오류 발생:', error);
-      alert('JSON 내보내기 중 오류가 발생했습니다.');
+      console.error('Error occurred during JSON export:', error);
+      alert('An error occurred during JSON export.');
     }
   };
 
@@ -211,7 +211,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
             const importedData = JSON.parse(e.target.result);
             
             if (!Array.isArray(importedData)) {
-              alert('올바른 JSON 형식이 아닙니다.');
+              alert('Invalid JSON format.');
               return;
             }
             
@@ -221,11 +221,11 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
             
             localStorage.setItem('flatItems', JSON.stringify(updatedFlatItems));
             
-            alert('JSON 파일이 성공적으로 가져와졌습니다. 페이지를 새로고침합니다.');
+            alert('JSON file imported successfully. Refreshing the page.');
             window.location.reload();
           } catch (error) {
-            console.error('JSON 파싱 중 오류 발생:', error);
-            alert('JSON 파일 파싱 중 오류가 발생했습니다.');
+            console.error('Error occurred during JSON parsing:', error);
+            alert('An error occurred during JSON file parsing.');
           }
         };
         
@@ -234,8 +234,8 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
       
       input.click();
     } catch (error) {
-      console.error('JSON 가져오기 중 오류 발생:', error);
-      alert('JSON 가져오기 중 오류가 발생했습니다.');
+      console.error('Error occurred during JSON import:', error);
+      alert('An error occurred during JSON import.');
     }
   };
 
@@ -299,7 +299,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
         {/* 헤더 */}
         <div className="flex items-center p-4 border-b border-gray-200">
           <FiDatabase className="w-4 h-4 mr-2 text-gray-600" />
-          <h3 className="text-sm font-medium text-gray-900">디버깅 도구</h3>
+          <h3 className="text-sm font-medium text-gray-900">Debug Tools</h3>
         </div>
 
         {/* 메뉴 아이템들 */}
@@ -310,7 +310,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
             className="w-full px-4 py-3 text-left hover:bg-gray-50 cursor-pointer transition-colors flex items-center text-sm text-gray-700"
           >
             <FiInfo className="w-4 h-4 mr-3 text-blue-500 flex-shrink-0" />
-            <span>스토리지 정보 보기</span>
+            <span>View Storage Info</span>
           </button>
           
           {/* 구분선 */}
@@ -318,7 +318,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
           
           {/* 데이터 내보내기 섹션 */}
           <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">
-            데이터 내보내기
+            Data Export
           </div>
           
           <button
@@ -326,7 +326,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
             className="w-full px-4 py-3 text-left hover:bg-gray-50 cursor-pointer transition-colors flex items-center text-sm text-gray-700"
           >
             <FiDownload className="w-4 h-4 mr-3 text-green-500 flex-shrink-0" />
-            <span>CSV 내보내기</span>
+            <span>Export CSV</span>
           </button>
           
           <button
@@ -334,7 +334,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
             className="w-full px-4 py-3 text-left hover:bg-gray-50 cursor-pointer transition-colors flex items-center text-sm text-gray-700"
           >
             <FiDownload className="w-4 h-4 mr-3 text-blue-500 flex-shrink-0" />
-            <span>MySQL 내보내기</span>
+            <span>Export MySQL</span>
           </button>
           
           <button
@@ -342,7 +342,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
             className="w-full px-4 py-3 text-left hover:bg-gray-50 cursor-pointer transition-colors flex items-center text-sm text-gray-700"
           >
             <FiDownload className="w-4 h-4 mr-3 text-purple-500 flex-shrink-0" />
-            <span>JSON 내보내기</span>
+            <span>Export JSON</span>
           </button>
           
           {/* 구분선 */}
@@ -350,7 +350,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
           
           {/* 데이터 가져오기 섹션 */}
           <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">
-            데이터 가져오기
+            Data Import
           </div>
           
           <button
@@ -358,7 +358,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
             className="w-full px-4 py-3 text-left hover:bg-gray-50 cursor-pointer transition-colors flex items-center text-sm text-gray-700"
           >
             <FiUpload className="w-4 h-4 mr-3 text-orange-500 flex-shrink-0" />
-            <span>JSON 가져오기</span>
+            <span>Import JSON</span>
           </button>
           
           {/* 구분선 */}
@@ -366,7 +366,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
           
           {/* 관리 도구 섹션 */}
           <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">
-            관리 도구
+            Management Tools
           </div>
           
           {/* Risk 데이터만 초기화 */}
@@ -375,7 +375,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
             className="w-full px-4 py-3 text-left hover:bg-gray-50 cursor-pointer transition-colors flex items-center text-sm text-gray-700"
           >
             <FiRefreshCw className="w-4 h-4 mr-3 text-yellow-500 flex-shrink-0" />
-            <span>Risk 데이터 초기화</span>
+            <span>Reset Risk Data</span>
           </button>
           
           {/* React Query Devtools */}
@@ -384,7 +384,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
             className="w-full px-4 py-3 text-left hover:bg-gray-50 cursor-pointer transition-colors flex items-center text-sm text-gray-700"
           >
             <FiCode className="w-4 h-4 mr-3 text-green-500 flex-shrink-0" />
-            <span>React Query Devtools {showDevtools ? '(닫기)' : '(열기)'}</span>
+            <span>React Query Devtools {showDevtools ? '(Close)' : '(Open)'}</span>
           </button>
           
           {/* 구분선 */}
@@ -396,7 +396,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
             className="w-full px-4 py-3 text-left hover:bg-red-50 cursor-pointer transition-colors flex items-center text-sm text-red-600"
           >
             <FiTrash2 className="w-4 h-4 mr-3 flex-shrink-0" />
-            <span>전체 로컬 스토리지 초기화</span>
+            <span>Clear All Local Storage</span>
           </button>
         </div>
       </div>

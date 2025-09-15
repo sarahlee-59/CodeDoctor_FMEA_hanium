@@ -65,7 +65,7 @@ const AISettingsDropdown: React.FC<AISettingsDropdownProps> = ({ isOpen, onClose
       <div className="flex items-center justify-between p-4 border-b border-slate-600">
         <div className="flex items-center gap-2">
           <FiCpu className="w-5 h-5 text-blue-400" />
-          <h3 className="text-lg font-semibold text-white">AI 설정</h3>
+          <h3 className="text-lg font-semibold text-white">AI Settings</h3>
         </div>
         <button
           onClick={onClose}
@@ -80,7 +80,7 @@ const AISettingsDropdown: React.FC<AISettingsDropdownProps> = ({ isOpen, onClose
         {/* AI 모델 선택 */}
         <div>
           <label className="block text-sm font-medium text-gray-300 mb-2">
-            AI 모델
+            AI Model
           </label>
           <select
             value={localSettings.modelName || 'gemini-2.0-flash'}
@@ -95,7 +95,7 @@ const AISettingsDropdown: React.FC<AISettingsDropdownProps> = ({ isOpen, onClose
         {/* 창의성 설정 (Temperature) */}
         <div>
           <label className="block text-sm font-medium text-gray-300 mb-2">
-            창의성 (Temperature): {localSettings.temperature || 0.7}
+            Creativity (Temperature): {localSettings.temperature || 0.7}
           </label>
           <input
             type="range"
@@ -107,15 +107,15 @@ const AISettingsDropdown: React.FC<AISettingsDropdownProps> = ({ isOpen, onClose
             className="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer slider"
           />
           <div className="flex justify-between text-xs text-gray-400 mt-1">
-            <span>보수적</span>
-            <span>창의적</span>
+            <span>Conservative</span>
+            <span>Creative</span>
           </div>
         </div>
 
         {/* 최대 토큰 수 */}
         <div>
           <label className="block text-sm font-medium text-gray-300 mb-2">
-            최대 토큰 수
+            Max Tokens
           </label>
           <input
             type="number"
@@ -138,11 +138,11 @@ const AISettingsDropdown: React.FC<AISettingsDropdownProps> = ({ isOpen, onClose
               className="w-4 h-4 text-blue-600 bg-slate-700 border-slate-600 rounded focus:ring-blue-500"
             />
             <span className="text-sm font-medium text-gray-300">
-              데이터 비식별화
+              Data De-identification
             </span>
           </label>
           <p className="text-xs text-gray-400 mt-1">
-            민감한 정보를 자동으로 제거합니다
+            Automatically remove sensitive information
           </p>
         </div>
 
@@ -151,7 +151,7 @@ const AISettingsDropdown: React.FC<AISettingsDropdownProps> = ({ isOpen, onClose
           <div className="flex items-center gap-2">
             <div className={`w-2 h-2 rounded-full ${import.meta.env.VITE_GEMINI_API_KEY ? 'bg-green-500' : 'bg-red-500'}`}></div>
             <span className="text-sm text-gray-300">
-              {import.meta.env.VITE_GEMINI_API_KEY ? 'API 키 설정됨' : 'API 키 미설정'}
+              {import.meta.env.VITE_GEMINI_API_KEY ? 'API Key Set' : 'API Key Not Set'}
             </span>
           </div>
         </div>
@@ -165,14 +165,14 @@ const AISettingsDropdown: React.FC<AISettingsDropdownProps> = ({ isOpen, onClose
           className="flex items-center gap-2 px-3 py-2 text-gray-400 hover:text-white transition-colors"
         >
           <FiRefreshCw className="w-4 h-4" />
-          <span className="text-sm">초기화</span>
+          <span className="text-sm">Reset</span>
         </button>
         <button
           onClick={handleSave}
           className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
         >
           <FiSave className="w-4 h-4" />
-          <span className="text-sm">저장</span>
+          <span className="text-sm">Save</span>
         </button>
       </div>
     </div>
