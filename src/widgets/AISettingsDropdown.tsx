@@ -67,12 +67,6 @@ const AISettingsDropdown: React.FC<AISettingsDropdownProps> = ({ isOpen, onClose
           <FiCpu className="w-5 h-5 text-blue-400" />
           <h3 className="text-lg font-semibold text-white">AI Settings</h3>
         </div>
-        <button
-          onClick={onClose}
-          className="text-gray-400 hover:text-white transition-colors"
-        >
-          <FiX className="w-5 h-5" />
-        </button>
       </div>
 
       {/* 설정 내용 */}

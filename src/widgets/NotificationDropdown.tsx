@@ -85,7 +85,10 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onC
     >
       {/* 헤더 */}
       <div className="flex items-center justify-between p-4 border-b border-slate-600">
-        <h3 className="text-lg font-semibold text-white">Notifications</h3>
+        <div className="flex items-center gap-2">
+          <FiBell className="w-5 h-5 text-blue-400" />
+          <h3 className="text-lg font-semibold text-white">Notifications</h3>
+        </div>
         <button
           onClick={() => refetch()}
           className="text-xs text-blue-400 hover:text-blue-300 transition-colors"

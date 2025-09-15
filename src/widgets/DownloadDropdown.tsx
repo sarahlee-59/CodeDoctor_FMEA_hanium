@@ -128,7 +128,10 @@ const DownloadDropdown: React.FC<DownloadDropdownProps> = ({ isOpen, onClose, is
     >
       {/* 헤더 */}
       <div className="flex items-center justify-between p-4 border-b border-slate-600">
-        <h3 className="text-lg font-semibold text-white">Download History</h3>
+        <div className="flex items-center gap-2">
+          <FiDownload className="w-5 h-5 text-blue-400" />
+          <h3 className="text-lg font-semibold text-white">Download History</h3>
+        </div>
         <button
           onClick={handleClearHistory}
           className="text-xs text-gray-400 hover:text-white transition-colors"

@@ -1,4 +1,5 @@
 import React from 'react';
+import { FiSettings } from 'react-icons/fi';
 
 interface SettingsDropdownProps {
   isOpen: boolean;
@@ -8,7 +9,7 @@ interface SettingsDropdownProps {
 
 const SettingsDropdown: React.FC<SettingsDropdownProps> = ({ isOpen, onClose, isClosing = false }) => {
   const [theme, setTheme] = React.useState('dark');
-  const [language, setLanguage] = React.useState('ko');
+  const [language, setLanguage] = React.useState('en');
   const [autoSave, setAutoSave] = React.useState(true);
   const [notifications, setNotifications] = React.useState(true);
 
@@ -25,7 +26,10 @@ const SettingsDropdown: React.FC<SettingsDropdownProps> = ({ isOpen, onClose, is
     >
       {/* 헤더 */}
       <div className="flex items-center justify-between p-4 border-b border-slate-600">
-        <h3 className="text-lg font-semibold text-white">Settings</h3>
+        <div className="flex items-center gap-2">
+          <FiSettings className="w-5 h-5 text-blue-400" />
+          <h3 className="text-lg font-semibold text-white">Settings</h3>
+        </div>
       </div>
 
       {/* 설정 목록 */}
@@ -154,7 +158,7 @@ const SettingsDropdown: React.FC<SettingsDropdownProps> = ({ isOpen, onClose, is
           onClick={() => {
             // 설정 초기화
             setTheme('dark');
-            setLanguage('ko');
+            setLanguage('en');
             setAutoSave(true);
             setNotifications(true);
           }}
