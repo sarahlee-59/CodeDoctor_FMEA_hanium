@@ -9,17 +9,17 @@ export const loginHandler = http.post('/api/auth/login', async ({ request }) => 
     const body = await request.json() as { username: string; password: string };
     const { username, password } = body;
 
-    // 간단한 검증 (실제로는 더 복잡한 검증이 필요)
-    if (username && password) {
+    // superadmin만 허용, 비밀번호는 자유
+    if (username === 'superadmin' && password) {
       // 성공 응답
       return HttpResponse.json({
         success: true,
-        message: '로그인 성공',
+        message: 'Login successful',
         data: {
           user: {
             id: 1,
-            username: username,
-            name: username, // 🎯 하드코딩된 "CodeDoctor User" 제거, 실제 유저명 사용
+            username: 'superadmin',
+            name: 'Super Admin',
             role: 'admin'
           },
           token: 'mock-jwt-token-' + Date.now(),
@@ -30,14 +30,14 @@ export const loginHandler = http.post('/api/auth/login', async ({ request }) => 
       // 실패 응답
       return HttpResponse.json({
         success: false,
-        message: '아이디와 비밀번호를 입력해주세요.',
+        message: 'Please enter superadmin as username and any password.',
         data: null
       }, { status: 400 })
     }
   } catch (error) {
     return HttpResponse.json({
       success: false,
-      message: '서버 오류가 발생했습니다.',
+      message: 'Server error occurred.',
       data: null
     }, { status: 500 })
   }
