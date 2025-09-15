@@ -289,7 +289,7 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
   return (
     <>
       <div 
-        className={`absolute right-0 mt-3 w-64 bg-white rounded-lg shadow-lg z-50 border border-gray-200 transform origin-top-right ${
+        className={`absolute right-0 mt-3 w-64 bg-slate-800 rounded-lg shadow-xl z-50 border border-slate-600 transform origin-top-right ${
           isClosing ? 'animate-fadeOutScale' : ''
         }`}
         style={{
@@ -297,9 +297,9 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
         }}
       >
         {/* 헤더 */}
-        <div className="flex items-center p-4 border-b border-gray-200">
-          <FiDatabase className="w-4 h-4 mr-2 text-gray-600" />
-          <h3 className="text-sm font-medium text-gray-900">Debug Tools</h3>
+        <div className="flex items-center p-4 border-b border-slate-600">
+          <FiDatabase className="w-4 h-4 mr-2 text-blue-400" />
+          <h3 className="text-lg font-semibold text-white">Debug Tools</h3>
         </div>
 
         {/* 메뉴 아이템들 */}
@@ -307,93 +307,93 @@ const DebugDropdown: React.FC<DebugDropdownProps> = ({
           {/* 스토리지 정보 보기 */}
           <button
             onClick={handleShowStorageInfo}
-            className="w-full px-4 py-3 text-left hover:bg-gray-50 cursor-pointer transition-colors flex items-center text-sm text-gray-700"
+            className="w-full px-4 py-3 text-left hover:bg-slate-700 cursor-pointer transition-colors flex items-center text-sm text-gray-300"
           >
-            <FiInfo className="w-4 h-4 mr-3 text-blue-500 flex-shrink-0" />
+            <FiInfo className="w-4 h-4 mr-3 text-blue-400 flex-shrink-0" />
             <span>View Storage Info</span>
           </button>
           
           {/* 구분선 */}
-          <div className="border-t border-gray-100 my-2"></div>
+          <div className="border-t border-slate-600 my-2"></div>
           
           {/* 데이터 내보내기 섹션 */}
-          <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <div className="px-4 py-2 text-xs font-semibold text-gray-400 uppercase tracking-wide">
             Data Export
           </div>
           
           <button
             onClick={handleExportCSV}
-            className="w-full px-4 py-3 text-left hover:bg-gray-50 cursor-pointer transition-colors flex items-center text-sm text-gray-700"
+            className="w-full px-4 py-3 text-left hover:bg-slate-700 cursor-pointer transition-colors flex items-center text-sm text-gray-300"
           >
-            <FiDownload className="w-4 h-4 mr-3 text-green-500 flex-shrink-0" />
+            <FiDownload className="w-4 h-4 mr-3 text-green-400 flex-shrink-0" />
             <span>Export CSV</span>
           </button>
           
           <button
             onClick={handleExportMySQL}
-            className="w-full px-4 py-3 text-left hover:bg-gray-50 cursor-pointer transition-colors flex items-center text-sm text-gray-700"
+            className="w-full px-4 py-3 text-left hover:bg-slate-700 cursor-pointer transition-colors flex items-center text-sm text-gray-300"
           >
-            <FiDownload className="w-4 h-4 mr-3 text-blue-500 flex-shrink-0" />
+            <FiDownload className="w-4 h-4 mr-3 text-blue-400 flex-shrink-0" />
             <span>Export MySQL</span>
           </button>
           
           <button
             onClick={handleExportJSON}
-            className="w-full px-4 py-3 text-left hover:bg-gray-50 cursor-pointer transition-colors flex items-center text-sm text-gray-700"
+            className="w-full px-4 py-3 text-left hover:bg-slate-700 cursor-pointer transition-colors flex items-center text-sm text-gray-300"
           >
-            <FiDownload className="w-4 h-4 mr-3 text-purple-500 flex-shrink-0" />
+            <FiDownload className="w-4 h-4 mr-3 text-purple-400 flex-shrink-0" />
             <span>Export JSON</span>
           </button>
           
           {/* 구분선 */}
-          <div className="border-t border-gray-100 my-2"></div>
+          <div className="border-t border-slate-600 my-2"></div>
           
           {/* 데이터 가져오기 섹션 */}
-          <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <div className="px-4 py-2 text-xs font-semibold text-gray-400 uppercase tracking-wide">
             Data Import
           </div>
           
           <button
             onClick={handleImportJSON}
-            className="w-full px-4 py-3 text-left hover:bg-gray-50 cursor-pointer transition-colors flex items-center text-sm text-gray-700"
+            className="w-full px-4 py-3 text-left hover:bg-slate-700 cursor-pointer transition-colors flex items-center text-sm text-gray-300"
           >
-            <FiUpload className="w-4 h-4 mr-3 text-orange-500 flex-shrink-0" />
+            <FiUpload className="w-4 h-4 mr-3 text-orange-400 flex-shrink-0" />
             <span>Import JSON</span>
           </button>
           
           {/* 구분선 */}
-          <div className="border-t border-gray-100 my-2"></div>
+          <div className="border-t border-slate-600 my-2"></div>
           
           {/* 관리 도구 섹션 */}
-          <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <div className="px-4 py-2 text-xs font-semibold text-gray-400 uppercase tracking-wide">
             Management Tools
           </div>
           
           {/* Risk 데이터만 초기화 */}
           <button
             onClick={handleClearRiskData}
-            className="w-full px-4 py-3 text-left hover:bg-gray-50 cursor-pointer transition-colors flex items-center text-sm text-gray-700"
+            className="w-full px-4 py-3 text-left hover:bg-slate-700 cursor-pointer transition-colors flex items-center text-sm text-gray-300"
           >
-            <FiRefreshCw className="w-4 h-4 mr-3 text-yellow-500 flex-shrink-0" />
+            <FiRefreshCw className="w-4 h-4 mr-3 text-yellow-400 flex-shrink-0" />
             <span>Reset Risk Data</span>
           </button>
           
           {/* React Query Devtools */}
           <button
             onClick={() => setShowDevtools(!showDevtools)}
-            className="w-full px-4 py-3 text-left hover:bg-gray-50 cursor-pointer transition-colors flex items-center text-sm text-gray-700"
+            className="w-full px-4 py-3 text-left hover:bg-slate-700 cursor-pointer transition-colors flex items-center text-sm text-gray-300"
           >
-            <FiCode className="w-4 h-4 mr-3 text-green-500 flex-shrink-0" />
+            <FiCode className="w-4 h-4 mr-3 text-green-400 flex-shrink-0" />
             <span>React Query Devtools {showDevtools ? '(Close)' : '(Open)'}</span>
           </button>
           
           {/* 구분선 */}
-          <div className="border-t border-gray-100 my-2"></div>
+          <div className="border-t border-slate-600 my-2"></div>
           
           {/* 전체 초기화 */}
           <button
             onClick={handleClearLocalStorage}
-            className="w-full px-4 py-3 text-left hover:bg-red-50 cursor-pointer transition-colors flex items-center text-sm text-red-600"
+            className="w-full px-4 py-3 text-left hover:bg-red-900/20 cursor-pointer transition-colors flex items-center text-sm text-red-400"
           >
             <FiTrash2 className="w-4 h-4 mr-3 flex-shrink-0" />
             <span>Clear All Local Storage</span>
