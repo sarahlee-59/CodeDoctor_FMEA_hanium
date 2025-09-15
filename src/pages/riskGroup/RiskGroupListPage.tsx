@@ -49,8 +49,8 @@ export default function RiskGroupListPage() {
   // 🎯 페이지 로드 시 환영 토스트 표시 및 데이터 강제 로드
   useEffect(() => {
     if (user) {
-      const userName = user.name || user.username || '사용자';
-      showToast(`환영합니다, ${userName}님!`, 'success');
+      const userName = user.name || user.username || 'User';
+      showToast(`Welcome, ${userName}!`, 'success');
       
       // 🎯 로그인 후 데이터 강제 로드 (한 번만 실행)
       setTimeout(() => {
