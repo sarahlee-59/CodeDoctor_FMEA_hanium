@@ -27,17 +27,17 @@ export default function LoginForm() {
         // TanStack Query cache에 사용자 정보 저장
         queryClient.setQueryData(['notifications', 'count'], 0);
         
-        // 🎯 로그인 성공 토스트 표시
-        showToast('로그인에 성공했습니다!', 'success');
+        // 🎯 Show login success toast
+        showToast('Login successful!', 'success');
         
         // /riskGroup 페이지로 리다이렉트
         navigate('/riskGroup', { replace: true });
       } else {
-        setError('로그인에 실패했습니다.');
+        setError('Login failed.');
       }
     } catch (error) {
       console.error('Login error:', error);
-      setError('로그인 중 오류가 발생했습니다.');
+      setError('An error occurred during login.');
     } finally {
       setIsLoading(false);
     }
@@ -59,7 +59,7 @@ export default function LoginForm() {
         <div className="space-y-4">
           <div>
             <label htmlFor="username" className="block text-sm font-medium text-white">
-              아이디
+              Username
             </label>
             <input
               id="username"
@@ -69,13 +69,13 @@ export default function LoginForm() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               className="mt-1 block w-full px-3 py-2 border border-slate-600 rounded-md shadow-sm bg-slate-800 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              placeholder="아이디를 입력하세요"
+              placeholder="Username"
             />
           </div>
 
           <div>
             <label htmlFor="password" className="block text-sm font-medium text-white">
-              비밀번호
+              Password
             </label>
             <input
               id="password"
@@ -85,7 +85,7 @@ export default function LoginForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="mt-1 block w-full px-3 py-2 border border-slate-600 rounded-md shadow-sm bg-slate-800 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              placeholder={import.meta.env.DEV ? '비밀번호를 입력하세요' : '••••••••'}
+              placeholder={import.meta.env.DEV ? 'Password' : '••••••••'}
               autoComplete={import.meta.env.DEV ? 'off' : 'current-password'}
             />
           </div>
@@ -100,7 +100,7 @@ export default function LoginForm() {
               className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-slate-600 rounded bg-slate-800"
             />
             <label htmlFor="remember-me" className="ml-2 block text-sm text-slate-300">
-              로그인 상태 유지
+              Remember me
             </label>
           </div>
         </div>
@@ -117,10 +117,10 @@ export default function LoginForm() {
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
               </svg>
-                로그인 중...
+                Logging in...
               </>
             ) : (
-              '로그인'
+              'Login'
             )}
           </button>
         </div>

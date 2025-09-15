@@ -22,7 +22,7 @@ export default function LoginPage() {
           backgroundAttachment: 'fixed'
         }}
       >
-        {/* ¾îµÎ¿î ¿À¹ö·¹ÀÌ (30%) */}
+        {/* ï¿½ï¿½Î¿ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ (30%) */}
         <div 
           className="absolute inset-0 bg-black opacity-30 pointer-events-none"
           style={{ zIndex: 0 }}
@@ -31,7 +31,7 @@ export default function LoginPage() {
         <div className="max-w-md w-full space-y-8 p-8 transform -translate-y-[5%] border border-slate-600 rounded-lg bg-slate-800/50 backdrop-blur-sm relative" style={{ zIndex: 1 }}>
           <div className="text-center">
             <h2 className="text-3xl font-bold text-white">
-              CodeDoctor FMEA
+              SafeRT FMEA Service
             </h2>
           </div>
           <LoginForm />
