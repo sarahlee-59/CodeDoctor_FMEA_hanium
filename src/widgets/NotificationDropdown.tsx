@@ -32,9 +32,9 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onC
       }
       
       // 알림 클릭 시 처리 로직
-      console.log('알림 클릭됨:', notification);
+      console.log('Notification clicked:', notification);
     } catch (error) {
-      console.error('알림 읽음 처리 실패:', error);
+      console.error('Failed to mark notification as read:', error);
     }
   };
 
@@ -42,7 +42,7 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onC
     try {
       await markAllAsRead();
     } catch (error) {
-      console.error('모든 알림 읽음 처리 실패:', error);
+      console.error('Failed to mark all notifications as read:', error);
     }
   };
 
@@ -51,9 +51,9 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onC
     const now = new Date();
     const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60));
     
-    if (diffInMinutes < 1) return '방금 전';
-    if (diffInMinutes < 60) return `${diffInMinutes}분 전`;
-    if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)}시간 전`;
+    if (diffInMinutes < 1) return 'Just now';
+    if (diffInMinutes < 60) return `${diffInMinutes} minutes ago`;
+    if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)} hours ago`;
     return date.toLocaleDateString();
   };
 
@@ -85,12 +85,15 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onC
     >
       {/* 헤더 */}
       <div className="flex items-center justify-between p-4 border-b border-slate-600">
-        <h3 className="text-lg font-semibold text-white">알림</h3>
+        <div className="flex items-center gap-2">
+          <FiBell className="w-5 h-5 text-blue-400" />
+          <h3 className="text-lg font-semibold text-white">Notifications</h3>
+        </div>
         <button
           onClick={() => refetch()}
           className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
         >
-          새로고침
+          Refresh
         </button>
       </div>
 
@@ -99,16 +102,16 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onC
         {isLoading ? (
           <div className="p-4 text-center text-gray-400">
             <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-500 mx-auto"></div>
-            <p className="mt-2 text-sm">알림을 불러오는 중...</p>
+            <p className="mt-2 text-sm">Loading notifications...</p>
           </div>
         ) : error ? (
           <div className="p-4 text-center text-red-400">
-            <p className="text-sm">알림을 불러올 수 없습니다.</p>
+            <p className="text-sm">Failed to load notifications.</p>
           </div>
         ) : notifications.length === 0 ? (
           <div className="p-8 text-center text-gray-400">
             <FiBell className="w-12 h-12 mx-auto mb-3 text-gray-500" />
-            <p className="text-sm">알림이 없습니다</p>
+            <p className="text-sm">No notifications</p>
           </div>
         ) : (
           <div>
@@ -156,7 +159,7 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onC
             onClick={handleMarkAllAsRead}
             className="w-full text-xs text-blue-400 hover:text-blue-300 text-center transition-colors"
           >
-            모든 알림 읽음 처리
+            Mark all as read
           </button>
         </div>
       )}

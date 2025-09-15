@@ -84,11 +84,11 @@ const DownloadDropdown: React.FC<DownloadDropdownProps> = ({ isOpen, onClose, is
   const getStatusText = (status: DownloadRecord['status']) => {
     switch (status) {
       case 'completed':
-        return '완료';
+        return 'Completed';
       case 'failed':
-        return '실패';
+        return 'Failed';
       case 'downloading':
-        return '다운로드 중...';
+        return 'Downloading...';
       default:
         return '';
     }
@@ -99,19 +99,19 @@ const DownloadDropdown: React.FC<DownloadDropdownProps> = ({ isOpen, onClose, is
     const now = new Date();
     const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60));
     
-    if (diffInMinutes < 1) return '방금 전';
-    if (diffInMinutes < 60) return `${diffInMinutes}분 전`;
-    if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)}시간 전`;
+    if (diffInMinutes < 1) return 'Just now';
+    if (diffInMinutes < 60) return `${diffInMinutes} minutes ago`;
+    if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)} hours ago`;
     return date.toLocaleDateString();
   };
 
   const handleDownloadAgain = (record: DownloadRecord) => {
-    console.log('다시 다운로드:', record.fileName);
+    console.log('Download again:', record.fileName);
     // 실제 다운로드 로직 구현
   };
 
   const handleClearHistory = () => {
-    console.log('다운로드 기록 삭제');
+    console.log('Clear download history');
     // 실제 기록 삭제 로직 구현
   };
 
@@ -128,12 +128,15 @@ const DownloadDropdown: React.FC<DownloadDropdownProps> = ({ isOpen, onClose, is
     >
       {/* 헤더 */}
       <div className="flex items-center justify-between p-4 border-b border-slate-600">
-        <h3 className="text-lg font-semibold text-white">다운로드 기록</h3>
+        <div className="flex items-center gap-2">
+          <FiDownload className="w-5 h-5 text-blue-400" />
+          <h3 className="text-lg font-semibold text-white">Download History</h3>
+        </div>
         <button
           onClick={handleClearHistory}
           className="text-xs text-gray-400 hover:text-white transition-colors"
         >
-          기록 삭제
+          Clear History
         </button>
       </div>
 
@@ -142,7 +145,7 @@ const DownloadDropdown: React.FC<DownloadDropdownProps> = ({ isOpen, onClose, is
         {downloadRecords.length === 0 ? (
           <div className="p-8 text-center text-gray-400">
             <FiDownload className="w-12 h-12 mx-auto mb-3 text-gray-500" />
-            <p className="text-sm">다운로드 기록이 없습니다</p>
+            <p className="text-sm">No download history</p>
           </div>
         ) : (
           <div>
@@ -180,7 +183,7 @@ const DownloadDropdown: React.FC<DownloadDropdownProps> = ({ isOpen, onClose, is
                           onClick={() => handleDownloadAgain(record)}
                           className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
                         >
-                          다시 다운로드
+                          Download Again
                         </button>
                       )}
                     </div>
@@ -197,11 +200,11 @@ const DownloadDropdown: React.FC<DownloadDropdownProps> = ({ isOpen, onClose, is
         <div className="p-3 border-t border-gray-200">
           <button
             onClick={() => {
-              console.log('모든 다운로드 기록 보기');
+              console.log('View all download history');
             }}
             className="w-full text-xs text-blue-600 hover:text-blue-800 text-center"
           >
-            모든 다운로드 기록 보기
+            View All Download History
           </button>
         </div>
       )}

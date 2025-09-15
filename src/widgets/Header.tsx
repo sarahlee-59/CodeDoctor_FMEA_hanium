@@ -263,7 +263,7 @@ const Header: React.FC<HeaderProps> = ({
     
     // 로그인 페이지로 리다이렉트
     navigate('/', { replace: true });
-    showToast('성공적으로 로그아웃 되었습니다.', 'success');
+    showToast('Successfully logged out.', 'success');
   };
   
   // 외부 클릭 시 드롭다운 닫기
@@ -328,27 +328,6 @@ const Header: React.FC<HeaderProps> = ({
     }
   }, [userDropdownOpen]);
 
-  // 로그아웃 드롭다운 애니메이션 효과
-  useEffect(() => {
-    if (logoutDropdownOpen && logoutRef.current) {
-      const messageElement = logoutRef.current.querySelector('.logout-message');
-      const buttonElement = logoutRef.current.querySelector('.logout-button');
-      
-      // 메시지 먼저 나타나기
-      if (messageElement) {
-        setTimeout(() => {
-          (messageElement as HTMLElement).style.animation = 'slideInDown 0.3s ease-out forwards';
-        }, 100);
-      }
-      
-      // 버튼은 메시지 다음에 나타나기
-      if (buttonElement) {
-        setTimeout(() => {
-          (buttonElement as HTMLElement).style.animation = 'slideInUp 0.3s ease-out forwards';
-        }, 300);
-      }
-    }
-  }, [logoutDropdownOpen]);
 
   const handleUserClick = () => {
     if (userDropdownOpen) {
@@ -475,7 +454,7 @@ const Header: React.FC<HeaderProps> = ({
                   <FiUser className="w-5 h-5" />
                 </div>
                 <div className="text-sm">
-                  <div className="text-gray-400">로그인을 해 주세요</div>
+                  <div className="text-gray-400">Please log in</div>
                 </div>
               </div>
             ) : (
@@ -492,27 +471,13 @@ const Header: React.FC<HeaderProps> = ({
                     </div>
                     <div className="text-sm text-left">
                       <div className="font-medium leading-tight">
-                        {userLoading ? '로딩 중...' : (currentUser?.level || '사용자 정보 없음')}
+                        {userLoading ? 'Loading...' : (currentUser?.level || 'No user info')}
                       </div>
                       <div className="text-gray-400 leading-tight">
-                        {userLoading ? '...' : (currentUser?.username || '정보 없음')}
+                        {userLoading ? '...' : (currentUser?.username || 'No info')}
                       </div>
                     </div>
                   </button>
-                  {/* 드롭다운 메뉴 - 클릭 방식 */}
-                  {(userDropdownOpen || userDropdownClosing) && (
-                    <div 
-                      ref={userDropdownRef}
-                      className={`absolute right-0 mt-3 w-48 bg-white rounded-lg shadow-lg z-50 py-2 text-sm text-gray-800 transform origin-top-right border border-gray-200 ${
-                        userDropdownClosing ? 'animate-fadeOutScale' : ''
-                      }`}
-                      style={{
-                        animation: userDropdownClosing ? 'fadeOutScale 0.2s ease-out forwards' : 'fadeInScale 0.15s ease-out'
-                      }}
-                    >
-                      <div className="dropdown-item px-4 py-2 hover:bg-gray-100 cursor-pointer transition-colors">내 정보</div>
-                    </div>
-                  )}
                 </div>
 
                 {/* 알림 아이콘 */}
@@ -639,21 +604,18 @@ const Header: React.FC<HeaderProps> = ({
                   {(logoutDropdownOpen || logoutDropdownClosing) && (
                     <div 
                       ref={logoutRef}
-                      className={`absolute right-0 mt-3 w-48 bg-white rounded-lg shadow-lg z-50 py-3 text-sm text-gray-800 transform origin-top-right border border-gray-200 ${
+                      className={`absolute right-0 mt-3 w-48 bg-slate-800 rounded-lg shadow-xl z-50 py-2 text-sm text-white transform origin-top-right border border-slate-600 ${
                         logoutDropdownClosing ? 'animate-fadeOutScale' : ''
                       }`}
                       style={{
                         animation: logoutDropdownClosing ? 'fadeOutScale 0.2s ease-out forwards' : 'fadeInScale 0.15s ease-out'
                       }}
                     >
-                      <div className="logout-message px-4 py-2 text-center text-gray-600 border-b border-gray-100 opacity-0">
-                        로그아웃 하시겠습니까?
-                      </div>
                       <div 
                         onClick={handleLogoutConfirmClick}
-                        className="logout-button px-4 py-2 hover:bg-red-50 cursor-pointer flex items-center justify-center transition-colors text-red-600 font-medium opacity-0"
+                        className="px-4 py-2 hover:bg-slate-700 cursor-pointer flex items-center justify-center transition-colors text-red-400 font-medium"
                       >
-                        로그아웃
+                        Logout
                       </div>
                     </div>
                   )}

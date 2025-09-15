@@ -1,4 +1,4 @@
-# CodeDoctor FMEA - 고급 위험 분석 시스템
+# safeRT FMEA Service - 고급 위험 분석 시스템
 
 > **FMEA(Failure Mode and Effects Analysis)** 데이터를 시각화하고 분석하는 현대적인 웹 애플리케이션
 

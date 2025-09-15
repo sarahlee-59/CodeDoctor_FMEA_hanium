@@ -14,7 +14,7 @@ const InfoDropdown: React.FC<InfoDropdownProps> = ({ isOpen, onClose, isClosing 
     lastUpdate: '2025.08.03',
     environment: process.env.NODE_ENV === 'development' ? 'Development' : 'Production',
     projectName: 'FMEA Analytics',
-    company: '2025 CodeDoctor'
+    company: '2025 safeRT'
   };
 
   const handleContactSupport = () => {
@@ -24,12 +24,12 @@ const InfoDropdown: React.FC<InfoDropdownProps> = ({ isOpen, onClose, isClosing 
 
   const handleBugReport = () => {
     // 실제 GitHub 저장소로 변경
-    window.open('https://github.com/Floyre/CodeDoctor_FMEA/issues', '_blank');
+    window.open('https://github.com/Floyre/safeRT_FMEA/issues', '_blank');
   };
 
   const handleDocumentation = () => {
     // 실제 문서 링크로 변경
-    window.open('https://github.com/Floyre/CodeDoctor_FMEA/wiki', '_blank');
+    window.open('https://github.com/Floyre/safeRT_FMEA/wiki', '_blank');
   };
 
   if (!isOpen && !isClosing) return null;
@@ -135,7 +135,7 @@ const InfoDropdown: React.FC<InfoDropdownProps> = ({ isOpen, onClose, isClosing 
       {/* 푸터 */}
       <div className="p-3 border-t border-gray-200 bg-gray-50">
         <div className="text-xs text-gray-500 text-center">
-          © 2025 CodeDoctor. All rights reserved.
+          © 2025 safeRT. All rights reserved.
         </div>
       </div>
     </div>

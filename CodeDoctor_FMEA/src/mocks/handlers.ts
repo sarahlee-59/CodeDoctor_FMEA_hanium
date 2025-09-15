@@ -51,7 +51,7 @@ export const userProfileHandler = http.get('/api/user/profile', () => {
       username: 'superadmin',
       name: 'Super Admin',
       level: 'Admin',
-      email: 'admin@codedoctor.com',
+      email: 'admin@safert.com',
       avatar: null,
       lastLogin: '2024-01-15T10:30:00Z'
     }

@@ -14,7 +14,7 @@ const InfoDropdown: React.FC<InfoDropdownProps> = ({ isOpen, onClose, isClosing 
     lastUpdate: '2025.08.03',
     environment: import.meta.env.DEV ? 'Development' : 'Production',
     projectName: 'FMEA Analytics',
-    company: '2025 CodeDoctor'
+    company: '2025 safeRT'
   };
 
   const handleContactSupport = () => {
@@ -24,12 +24,12 @@ const InfoDropdown: React.FC<InfoDropdownProps> = ({ isOpen, onClose, isClosing 
 
   const handleBugReport = () => {
     // 실제 GitHub 저장소로 변경
-    window.open('https://github.com/Floyre/CodeDoctor_FMEA/issues', '_blank');
+    window.open('https://github.com/Floyre/safeRT_FMEA/issues', '_blank');
   };
 
   const handleDocumentation = () => {
     // 실제 문서 링크로 변경
-    window.open('https://github.com/Floyre/CodeDoctor_FMEA/wiki', '_blank');
+    window.open('https://github.com/Floyre/safeRT_FMEA/wiki', '_blank');
   };
 
   if (!isOpen && !isClosing) return null;
@@ -45,26 +45,28 @@ const InfoDropdown: React.FC<InfoDropdownProps> = ({ isOpen, onClose, isClosing 
     >
       {/* 헤더 */}
       <div className="flex items-center justify-between p-4 border-b border-slate-600">
-        <h3 className="text-lg font-semibold text-white">정보 & 지원</h3>
+        <div className="flex items-center gap-2">
+          <FiInfo className="w-5 h-5 text-blue-400" />
+          <h3 className="text-lg font-semibold text-white">Information & Support</h3>
+        </div>
       </div>
 
       {/* 시스템 정보 섹션 */}
       <div className="p-4 border-b border-slate-600">
-        <h4 className="text-sm font-medium text-gray-300 mb-3 flex items-center">
-          <FiInfo className="w-4 h-4 mr-2 text-blue-400" />
-          시스템 정보
+        <h4 className="text-sm font-medium text-gray-300 mb-3">
+          System Information
         </h4>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
-            <span className="text-gray-400">프로젝트</span>
+            <span className="text-gray-400">Project</span>
             <span className="text-white font-medium">{systemInfo.projectName}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-400">버전</span>
+            <span className="text-gray-400">Version</span>
             <span className="text-white font-medium">{systemInfo.version}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-400">환경</span>
+            <span className="text-gray-400">Environment</span>
             <span className={`font-medium ${
               systemInfo.environment === 'Development' ? 'text-yellow-400' : 'text-green-400'
             }`}>
@@ -72,7 +74,7 @@ const InfoDropdown: React.FC<InfoDropdownProps> = ({ isOpen, onClose, isClosing 
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-400">최근 업데이트</span>
+            <span className="text-gray-400">Last Update</span>
             <span className="text-white font-medium">{systemInfo.lastUpdate}</span>
           </div>
         </div>
@@ -80,9 +82,8 @@ const InfoDropdown: React.FC<InfoDropdownProps> = ({ isOpen, onClose, isClosing 
 
       {/* 지원 섹션 */}
       <div className="p-4">
-        <h4 className="text-sm font-medium text-gray-300 mb-3 flex items-center">
-          <FiMessageCircle className="w-4 h-4 mr-2 text-green-400" />
-          지원 & 연락처
+        <h4 className="text-sm font-medium text-gray-300 mb-3">
+          Support & Contact
         </h4>
         <div className="space-y-2">
           {/* 이메일 지원 */}
@@ -93,7 +94,7 @@ const InfoDropdown: React.FC<InfoDropdownProps> = ({ isOpen, onClose, isClosing 
             <div className="flex items-center">
               <FiMail className="w-4 h-4 mr-3 text-blue-400" />
               <div>
-                <div className="font-medium">이메일 지원</div>
+                <div className="font-medium">Email Support</div>
                 <div className="text-xs text-gray-400">cariano0212@gmail.com</div>
               </div>
             </div>
@@ -108,7 +109,7 @@ const InfoDropdown: React.FC<InfoDropdownProps> = ({ isOpen, onClose, isClosing 
             <div className="flex items-center">
               <FiGithub className="w-4 h-4 mr-3 text-gray-400" />
               <div>
-                <div className="font-medium">문서</div>
+                <div className="font-medium">Documentation</div>
                 <div className="text-xs text-gray-400">GitHub Wiki</div>
               </div>
             </div>
@@ -123,8 +124,8 @@ const InfoDropdown: React.FC<InfoDropdownProps> = ({ isOpen, onClose, isClosing 
             <div className="flex items-center">
               <FiAlertTriangle className="w-4 h-4 mr-3 text-red-400" />
               <div>
-                <div className="font-medium">버그 리포트</div>
-                <div className="text-xs text-gray-400">새 이슈 생성</div>
+                <div className="font-medium">Bug Report</div>
+                <div className="text-xs text-gray-400">Create New Issue</div>
               </div>
             </div>
             <FiExternalLink className="w-4 h-4 text-gray-400" />
@@ -135,7 +136,7 @@ const InfoDropdown: React.FC<InfoDropdownProps> = ({ isOpen, onClose, isClosing 
       {/* 푸터 */}
       <div className="p-3 border-t border-slate-600 bg-slate-700">
         <div className="text-xs text-gray-400 text-center">
-          © 2025 CodeDoctor. All rights reserved.
+          © 2025 safeRT. All rights reserved.
         </div>
       </div>
     </div>
