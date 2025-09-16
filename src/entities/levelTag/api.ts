@@ -146,7 +146,6 @@ export function assignDefaultLevelTagsToRiskGroup(riskGroupId: number): void {
       const updatedLevelTags = [...existingLevelTags, ...newLevelTags];
       saveLevelTagsToStorage(updatedLevelTags);
       
-      console.log(`? Risk Group ${riskGroupId}에 기본 LevelTag 자동 할당 완료`);
     }
   } catch (levelTagError) {
     console.warn('LevelTag 자동 할당 실패:', levelTagError);

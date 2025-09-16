@@ -139,8 +139,28 @@ export const riskGroupsHandler = http.get('/api/risk-groups', ({ request }) => {
 // RiskGroup 생성 - addRiskGroup() 함수 사용
 export const createRiskGroupHandler = http.post('/api/risk-groups', async ({ request }) => {
   try {
-    const body = await request.json() as { name: string; description?: string };
-    const { name, description } = body;
+    const body = await request.json() as { 
+      name: string; 
+      description?: string;
+      patientsPerYear?: number;
+      period?: number;
+      currency?: string;
+      nextDueDate?: string;
+      finalGoal?: string;
+      note?: string;
+      version?: number;
+    };
+    const { 
+      name, 
+      description, 
+      patientsPerYear, 
+      period, 
+      currency, 
+      nextDueDate, 
+      finalGoal, 
+      note, 
+      version 
+    } = body;
 
     if (!name) {
       return HttpResponse.json({
@@ -151,13 +171,21 @@ export const createRiskGroupHandler = http.post('/api/risk-groups', async ({ req
     }
 
     // 🎯 수정: addRiskGroup() 함수 사용하여 RiskGroup 테이블에 직접 저장
-    const newRiskGroup = addRiskGroup({
+    const riskGroupData = {
       name,
       description,
       status: 'active',
       createdBy: 'admin',
-      lastModifiedBy: 'admin'
-    });
+      lastModifiedBy: 'admin',
+      patientsPerYear,
+      period,
+      currency,
+      nextDueDate,
+      finalGoal,
+      note,
+      version
+    };
+    const newRiskGroup = addRiskGroup(riskGroupData);
 
     return HttpResponse.json({
       success: true,
@@ -176,7 +204,18 @@ export const createRiskGroupHandler = http.post('/api/risk-groups', async ({ req
 // RiskGroup 수정 - updateRiskGroup() 함수 사용
 export const updateRiskGroupHandler = http.put('/api/risk-groups/:id', async ({ request, params }) => {
   try {
-    const body = await request.json() as { name?: string; description?: string; status?: string };
+    const body = await request.json() as { 
+      name?: string; 
+      description?: string; 
+      status?: string;
+      patientsPerYear?: number;
+      period?: number;
+      currency?: string;
+      nextDueDate?: string;
+      finalGoal?: string;
+      note?: string;
+      version?: number;
+    };
     const { id } = params;
     const riskGroupId = parseInt(id as string);
 
@@ -185,7 +224,14 @@ export const updateRiskGroupHandler = http.put('/api/risk-groups/:id', async ({ 
       name: body.name,
       description: body.description,
       status: body.status,
-      lastModifiedBy: 'admin'
+      lastModifiedBy: 'admin',
+      patientsPerYear: body.patientsPerYear,
+      period: body.period,
+      currency: body.currency,
+      nextDueDate: body.nextDueDate,
+      finalGoal: body.finalGoal,
+      note: body.note,
+      version: body.version
     });
 
     if (!updatedRiskGroup) {

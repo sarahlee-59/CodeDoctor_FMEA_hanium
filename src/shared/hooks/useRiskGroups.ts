@@ -6,9 +6,7 @@ export const useRiskGroups = (page: number = 1, pageSize: number = 10) => {
   return useQuery({
     queryKey: ['riskGroups', page, pageSize],
     queryFn: async () => {
-      console.log('🔄 [USE RISK GROUPS] 데이터 조회 시작:', { page, pageSize });
       const result = await getRiskGroups(page, pageSize);
-      console.log('✅ [USE RISK GROUPS] 데이터 조회 완료:', result);
       return result;
     },
     enabled: true, // 🎯 항상 활성화
@@ -31,14 +29,11 @@ export const useCreateRiskGroup = () => {
 
   return useMutation({
     mutationFn: (data: CreateRiskGroupRequest) => {
-      console.log('🔄 [CREATE RISK GROUP] API 호출 시작:', data);
       return createRiskGroup(data);
     },
     onSuccess: (data) => {
-      console.log('✅ [CREATE RISK GROUP] API 호출 성공:', data);
       // RiskGroup 목록 캐시 무효화
       queryClient.invalidateQueries({ queryKey: ['riskGroups'] });
-      console.log('🔄 [CREATE RISK GROUP] 캐시 무효화 완료');
     },
     onError: (error) => {
       console.error('❌ [CREATE RISK GROUP] API 호출 실패:', error);

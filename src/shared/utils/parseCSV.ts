@@ -36,35 +36,17 @@ const parseCSV = (file: File, riskGroupId?: number): Promise<any[]> => {
 
 // Excel 파일 파싱 함수
 const parseExcel = async (file: File, riskGroupId?: number): Promise<any[]> => {
-  console.log('🔍 [PARSE EXCEL] Excel 파일 파싱 시작');
-  console.log('📁 파일 정보:', { name: file.name, size: file.size, type: file.type });
-  console.log('🆔 Risk Group ID:', riskGroupId);
-  
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
-        console.log('📖 [PARSE EXCEL] FileReader 로드 완료');
         const data = e.target?.result;
         const workbook = XLSX.read(data, { type: 'binary' });
         const sheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[sheetName];
         const rawData = XLSX.utils.sheet_to_json(worksheet);
         
-        console.log('✅ [PARSE EXCEL] Excel 파일 파싱 완료');
-        console.log('📊 시트 정보:', { 
-          sheetName, 
-          totalSheets: workbook.SheetNames.length,
-          rawDataLength: rawData.length 
-        });
-        
-        if (rawData.length > 0) {
-          console.log('📋 첫 번째 행 데이터 샘플:', rawData[0]);
-        }
-        
-        console.log('🔄 [PARSE EXCEL] FMEAItem 변환 시작');
         const fmeaData = mapRawDataToFMEAItems(rawData as CSVRawData[], riskGroupId);
-        console.log('✅ [PARSE EXCEL] FMEAItem 변환 완료, 개수:', fmeaData.length);
         
         resolve(fmeaData);
       } catch (error) {
@@ -103,15 +85,12 @@ interface CSVRawData {
 
 // 🎯 1단계: 원시 데이터를 FMEA 항목으로 매핑
 const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): any[] => {
-  console.log('🔄 [MAP DATA] FMEAItem 매핑 시작');
-  console.log('📊 원시 데이터 개수:', rawData.length);
   
   // 유효한 데이터만 필터링 (step이 있는 항목만)
   const validData = rawData.filter((item: CSVRawData) => 
     item['Step'] && typeof item['Step'] === 'string' && item['Step'].trim()
   );
   
-  console.log('✅ 유효한 데이터 필터링 완료:', validData.length);
   
   // Step # 컬럼 자동 감지
   let stepNumberColumn: string | null = null;
@@ -231,12 +210,6 @@ const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): any
     }))
   ].sort((a, b) => a.order - b.order);
   
-  console.log('🔢 Order 파싱 결과:', {
-    itemsWithOrder: itemsWithOrder.length,
-    itemsWithoutOrder: itemsWithoutOrder.length,
-    maxOrder,
-    nextOrder: nextOrder - 1
-  });
   
   const mappedItems = allItems.map(({ item, order }) => {
     // Major Process 추출 (첫 번째 컬럼에서)
@@ -249,8 +222,6 @@ const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): any
       String(item[majorProcessKey]).replace(/[\r\n\t]+/g, ' ').trim() : 
       'Unnamed Major Process';
     
-    // 🎯 핵심 로그: Major Process 이름에서 인덱스 파싱 결과
-    console.log(`🎯 [Major Process 파싱] "${majorProcess}" → Order: ${order}`);
     
     // Step 추출
     const step = item['Step'] ? 
@@ -345,9 +316,6 @@ const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): any
 
 // 🎯 2단계: FMEA 항목을 FlatItem으로 변환 (FMEAItem은 별도 저장)
 const convertFMEAItemsToFlatItems = (items: any[], riskGroupId: number): FlatItem[] => {
-  console.log('🔄 [CONVERT] FMEAItem → FlatItem 변환 시작');
-  console.log('📊 입력 FMEAItem 개수:', items.length);
-  console.log('🆔 Risk Group ID:', riskGroupId);
   
   const flatItems: FlatItem[] = [];
   
@@ -372,8 +340,6 @@ const convertFMEAItemsToFlatItems = (items: any[], riskGroupId: number): FlatIte
     // 🎯 파싱된 order를 그대로 사용 (시스템은 0부터 시작하므로 -1)
     const parsedOrder = parseInt(items[0].stepNumber) - 1; // "9 - Plan Approval" → 9-1 = 8
     
-    // 🎯 핵심 로그: Major Process FlatItem 생성
-    console.log(`🎯 [FlatItem 생성] "${cleanMajorProcessName}" → 순수 이름: "${cleanName}" → 파싱된 Order: ${items[0].stepNumber} → 시스템 Order: ${parsedOrder}`);
     
     const majorProcessItem: FlatItem = {
       id: generateFolderId(),
@@ -468,48 +434,31 @@ const convertFMEAItemsToFlatItems = (items: any[], riskGroupId: number): FlatIte
     });
   });
   
-  console.log('✅ [CONVERT] FMEAItem → FlatItem 변환 완료');
-  console.log('�� 생성된 FlatItem 개수:', flatItems.length);
-  console.log('📊 FlatItem 구조:');
-  console.log('  - Major Process (level 0):', flatItems.filter(item => item.level === 0).length);
-  console.log('  - Step (level 1):', flatItems.filter(item => item.level === 1).length);
-  console.log('  - Failure Mode (level 2):', flatItems.filter(item => item.level === 2).length);
-  console.log('📊 FMEAItem도 별도로 저장 완료');
   
   return flatItems;
 };
 
 // 🎯 간소화된 파일 파싱 함수
 export const parseFile = async (file: File, riskGroupId?: number): Promise<FlatItem[]> => {
-  console.log('🚀 [PARSE FILE] 파일 파싱 시작');
-  console.log('📁 파일 정보:', { name: file.name, size: file.size, type: file.type });
-  console.log('🆔 Risk Group ID:', riskGroupId);
-  
   try {
     const fileExtension = file.name.split('.').pop()?.toLowerCase();
-    console.log('📋 파일 확장자:', fileExtension);
     
     let fmeaItems: FMEAItem[] = [];
     
     if (fileExtension === 'csv') {
-      console.log('📄 CSV 파일 파싱 시작');
       fmeaItems = await parseCSV(file, riskGroupId);
     } else if (fileExtension === 'xlsx' || fileExtension === 'xls') {
-      console.log('📊 Excel 파일 파싱 시작');
       fmeaItems = await parseExcel(file, riskGroupId);
     } else {
       throw new Error('지원되지 않는 파일 형식입니다. .csv 또는 .xlsx 파일만 업로드해주세요.');
     }
     
-    console.log('✅ 파일 파싱 완료, FMEAItem 개수:', fmeaItems.length);
     
     if (!riskGroupId) {
       throw new Error('Risk Group ID가 필요합니다.');
     }
     
-    console.log('🔄 FlatItem 변환 시작');
     const result = convertFMEAItemsToFlatItems(fmeaItems, riskGroupId);
-    console.log('✅ [PARSE FILE] 전체 파싱 완료, FlatItem 개수:', result.length);
     
     return result;
   } catch (error) {
