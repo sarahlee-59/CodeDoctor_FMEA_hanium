@@ -55,11 +55,8 @@ const FileUploader: React.FC<FileUploaderProps> = ({
       // 🎯 간소화된 플로우: CSV → FMEAItem → FlatItem
       const flatItems = await parseFile(file, riskGroupId);
       
-      // LocalStorage에 저장
-      const allFlatItems = getFlatItemsFromStorage();
-      const otherRiskItems = allFlatItems.filter(item => item.riskGroupId !== riskGroupId);
-      const updatedAllItems = [...otherRiskItems, ...flatItems];
-      saveFlatItemsToStorage(updatedAllItems);
+      // 🚨 중복 저장 제거: FileUploader에서는 저장하지 않고 useRiskGroupImport에서만 저장
+      // LocalStorage 저장은 useRiskGroupImport에서 처리
       
       const nameWithoutExtension = file.name.split('.').slice(0, -1).join('.');
       onDataParsed({

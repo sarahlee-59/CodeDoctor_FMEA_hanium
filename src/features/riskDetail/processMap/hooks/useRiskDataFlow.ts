@@ -22,20 +22,20 @@ interface UseRiskDataFlowReturn {
   handleDataUpdate: () => void;
 }
 
-// ? �ڵ� ��ȣ �ο� �Լ� (name�� �������� �ʰ� order�� ����, Level 1���ʹ� ������ ��ȣ ����)
+// ? 노드 번호 할당 함수 (name을 수정하지 않고 order만 설정, Level 1이하는 자동 번호 할당)
 const assignAutoNumbers = (nodes: TreeNodeData[], parentNumber: string = ''): TreeNodeData[] => {
   return nodes.map((node, index) => {
     if (!node.isFolder) {
       return {
         ...node,
-        order: index, // ? order�� ������Ʈ
+        order: index, // ? order를 인덱스로
         children: node.children && node.children.length > 0 
           ? assignAutoNumbers(node.children, parentNumber)
           : []
       };
     }
     
-    // ? Level 0 (Major Process): �迭 �ε��� ���
+    // ? Level 0 (Major Process): 배열 인덱스 사용
     if (node.level === 0) {
       const updatedNode = {
         ...node,
@@ -47,19 +47,19 @@ const assignAutoNumbers = (nodes: TreeNodeData[], parentNumber: string = ''): Tr
       return updatedNode;
     }
     
-    // ? Level 1+ (Step, Failure Mode): ������ ��ȣ ����
+    // ? Level 1+ (Step, Failure Mode): 부모 번호 사용
     let currentNumber: string;
     if (node.level === 1) {
-      // Level 1: "�θ��ȣ.�ε���" ����
-      currentNumber = `${parentNumber}.${index + 1}`; // ��: "1.1", "1.2"
+      // Level 1: "부모번호.인덱스" 형식
+      currentNumber = `${parentNumber}.${index + 1}`; // 예: "1.1", "1.2"
     } else {
-      // Level 2+: "�θ��ȣ.�ε���" ����
-      currentNumber = `${parentNumber}.${index + 1}`; // ��: "1.1.1", "1.1.2"
+      // Level 2+: "부모번호.인덱스" 형식
+      currentNumber = `${parentNumber}.${index + 1}`; // 예: "1.1.1", "1.1.2"
     }
     
     const updatedNode = {
       ...node,
-      order: index, // ? �迭 �ε����� order�� ����
+      order: index, // ? 배열 인덱스를 order로 설정
       children: node.children && node.children.length > 0 
         ? assignAutoNumbers(node.children, currentNumber)
         : []
@@ -69,7 +69,7 @@ const assignAutoNumbers = (nodes: TreeNodeData[], parentNumber: string = ''): Tr
   });
 };
 
-// ? FlatItem�� TreeNodeData�� ��ȯ�ϴ� �Լ�
+// ? FlatItem을 TreeNodeData로 변환하는 함수
 const convertFlatItemsToTreeData = (flatItems: FlatItem[]): TreeNodeData[] => {
   const itemMap = new Map<string, TreeNodeData>();
   
@@ -84,7 +84,7 @@ const convertFlatItemsToTreeData = (flatItems: FlatItem[]): TreeNodeData[] => {
     });
   });
   
-  // �θ�-�ڽ� ���� ����
+  // 부모-자식 관계 구성
   const rootNodes: TreeNodeData[] = [];
   
   flatItems.forEach(item => {
@@ -105,7 +105,7 @@ const convertFlatItemsToTreeData = (flatItems: FlatItem[]): TreeNodeData[] => {
   return rootNodes;
 };
 
-// ? TreeNodeData�� FlatItem���� ��ȯ�ϴ� �Լ�
+// ? TreeNodeData를 FlatItem으로 변환하는 함수
 const convertTreeDataToFlatItems = (treeData: TreeNodeData[], riskGroupId: number): FlatItem[] => {
   const flatItems: FlatItem[] = [];
   
@@ -148,12 +148,12 @@ export const useRiskDataFlow = ({ riskGroupId, flatItems: propFlatItems }: UseRi
     setDataRefreshTrigger(prev => prev + 1);
   };
 
-  // ? FlatItem ������ �ε� - useEffect�� �ǽð� ������Ʈ
+  // ? FlatItem 데이터 로드 - useEffect로 실시간 업데이트
   useEffect(() => {
     const loadFlatItems = () => {
       let storedFlatItems = getFlatItemsForRiskGroup(riskGroupId);
       
-      // propFlatItems�� ������ ���, ������ ����� ������ ���
+      // propFlatItems가 있는 경우, 새로 전달된 데이터를 사용
       if (propFlatItems && propFlatItems.length > 0) {
         // 🎯 접두사 일관성 적용
         const consistentFlatItems = applyConsistentPrefixToFlatItems(propFlatItems);
@@ -174,13 +174,13 @@ export const useRiskDataFlow = ({ riskGroupId, flatItems: propFlatItems }: UseRi
     loadFlatItems();
   }, [riskGroupId, propFlatItems, dataRefreshTrigger]);
 
-  // ? ������ ������Ʈ �ݹ� �Լ� - RT-Update ���¿� ���� ����
+  // ? 데이터 업데이트 핸들러 - RT-Update 모드에 따라 처리
   const handleDataUpdate = () => {
     if (rtUpdateEnabled) {
-      console.log('? TreeView���� ������ ����� - ProcessFlowChart �ǽð� ���ΰ�ħ');
+      console.log('🔄 TreeView에서 데이터 변경 감지 - ProcessFlowChart 업데이트 트리거');
       refreshData();
     } else {
-      console.log('?? RT-Update ��Ȱ��ȭ - �ǽð� ���ΰ�ħ �ǳʶٱ�');
+      console.log('⏸️ RT-Update 비활성화 - 업데이트 트리거 무시됨');
     }
   };
 

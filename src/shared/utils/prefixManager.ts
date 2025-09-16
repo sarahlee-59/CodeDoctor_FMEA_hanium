@@ -30,7 +30,7 @@ export function extractCleanTitle(title: string): string {
   cleaned = cleaned.replace(/^\s*[\d.]+\.\d+\s*-\s*/, '');
   
   // 패턴 6: "숫자-숫자.숫자-" 제거 (예: "1-1.1-Patient...")
-  cleaned = cleaned.replace(/^\s*\d+-\d+\.\d+-\s*/, '');
+  cleaned = cleaned.replace(/^\s*\d+-\d+\.\d+-\s*/, '');                                                                                                                                                                                                                                                                                  
   
   // 패턴 7: "숫자.숫자-숫자-" 제거 (예: "1.1-1-Patient...")
   cleaned = cleaned.replace(/^\s*\d+\.\d+-\d+-\s*/, '');

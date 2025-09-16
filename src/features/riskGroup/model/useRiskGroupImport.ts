@@ -111,10 +111,12 @@ export const useRiskGroupImport = (): UseRiskGroupImportResult => {
         const existingGroups = getRiskGroupsFromStorage();
         const existingFlatItems = getFlatItemsFromStorage();
 
+        // 🚨 중복 저장 방지: 같은 riskGroupId의 기존 FlatItem 제거
+        const otherRiskItems = existingFlatItems.filter(item => item.riskGroupId !== riskGroupId);
+        
         // 새 데이터 추가
         const updatedGroups = [...existingGroups, riskGroup];
-        const updatedFlatItems = [...existingFlatItems, ...flatItems];
-
+        const updatedFlatItems = [...otherRiskItems, ...flatItems];
 
         // localStorage에 저장
         saveRiskGroupsToStorage(updatedGroups);

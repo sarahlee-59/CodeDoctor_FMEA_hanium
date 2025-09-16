@@ -35,7 +35,7 @@ export class RiskStepTreeDataManager implements BaseManager {
   }
 
   initialize(): void {
-    console.log('RiskStepTreeDataManager 초기화');
+    // 초기화 로직
   }
 
   cleanup(): void {
@@ -141,7 +141,6 @@ export class RiskStepTreeDataManager implements BaseManager {
     console.log('📂 getFlatItemsForRiskGroup 호출 중...');
     const flatItems = getFlatItemsForRiskGroup(this.riskGroupId);
     console.log('📂 getFlatItemsForRiskGroup 결과:', flatItems.length, '개 항목');
-    console.log('📂 flatItems 상세:', flatItems);
     
     const result = this.convertFlatItemsToTreeData(flatItems);
     console.log('🌳 convertFlatItemsToTreeData 결과:', result);

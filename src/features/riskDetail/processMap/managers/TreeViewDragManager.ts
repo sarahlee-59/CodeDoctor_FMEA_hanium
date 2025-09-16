@@ -49,7 +49,7 @@ export class TreeViewDragManager implements BaseManager {
 
   // BaseManager 구현
   initialize(): void {
-    console.log('🎯 TreeViewDragManager 초기화');
+    // 초기화 로직
   }
 
   cleanup(): void {

@@ -22,7 +22,7 @@ export class RiskStepSearchManager implements BaseManager {
   }
 
   initialize(): void {
-    console.log('RiskStepSearchManager 초기화');
+    // 초기화 로직
   }
 
   cleanup(): void {

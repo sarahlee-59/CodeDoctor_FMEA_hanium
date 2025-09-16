@@ -211,29 +211,20 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
   // EditManager를 useRef로 생성
   const editManagerRef = useRef<RiskStepEditManager | null>(null);
   if (!editManagerRef.current) {
-    console.log('? EditManager 생성 중...');
     editManagerRef.current = new RiskStepEditManager(editManagerCallbacks);
-    console.log('? EditManager 생성 완료 (콜백 없이)');
   }
   const editManager = editManagerRef.current;
 
   // 매번 최신 콜백들을 설정
   useEffect(() => {
-    console.log('? editManager 콜백들 재설정 중...');
-    
     // callbacks 업데이트
     editManager.setCallbacks(editManagerCallbacks);
     
     // onStateChange 콜백 업데이트
     editManager.setOnStateChange(() => {
-      console.log('? Edit state changed - 강제 리렌더링 트리거');
-      console.log('? onStateChange 콜백이 실행됨!');
-      
       // ? 강제 리렌더링만 수행 - 확장 상태는 React가 자동으로 유지함
       forceUpdate(prev => prev + 1);
     });
-    
-    console.log('? editManager 콜백들 재설정 완료');
   }); // 의존성 배열 없이 매번 실행
 
   // Refs
@@ -289,7 +280,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       
       if (loadResult.success && loadResult.data && Array.isArray(loadResult.data) && loadResult.data.length > 0) {
         console.log('✅ localStorage에서 데이터 로드 성공:', loadResult.data.length, '개 항목');
-        console.log('🔍 로드된 데이터:', loadResult.data);
         
         // 🎯 localStorage 데이터에도 접두사 일관성 적용
         console.log('🔧 localStorage 데이터에 접두사 일관성 적용 시작...');
@@ -377,16 +367,28 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
   const editingState = editManager.getEditingState();
   const popupState = editManager.getPopupState();
 
-  // ? 상태 변경 로깅
+  // 🎯 EditManager 로그 - 편집 모드 활성화 시에만 출력
   useEffect(() => {
-    console.log('? Manager states updated:', {
-      searchTerm,
-      isSearchExpanded,
-      isSearching,
-      editingState,
-      popupState
-    });
-  }, [searchTerm, isSearchExpanded, isSearching, editingState, popupState]);
+    if (editingState.editingNodeId) {
+      console.log('📊 EditManager 활성화:', {
+        편집중: editingState.editingNodeId,
+        편집값: editingState.editingValue,
+        팝업: popupState.showDeleteConfirm || popupState.showNewContentConfirm
+      });
+    }
+  }, [editingState.editingNodeId, editingState.editingValue, popupState.showDeleteConfirm, popupState.showNewContentConfirm]);
+
+  // ? 상태 변경 로깅 (중복 제거)
+  useEffect(() => {
+    // 상태 변경 시에만 요약 출력
+    if (isSearching || editingState.editingNodeId) {
+      console.log('📊 ProcessMap 상태 요약:', {
+        검색: isSearching,
+        편집: !!editingState.editingNodeId,
+        데이터: data.length
+      });
+    }
+  }, [searchTerm, isSearchExpanded, isSearching, editingState, data.length]);
 
   // ✅ 개선: useMemo 사용으로 불필요한 재계산 방지
   const filteredData = useMemo(() => {
@@ -395,20 +397,17 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       return [];
     }
     
-    console.log('? 필터링 실행:', { 
-      dataLength: data.length, 
-      searchTerm: searchTerm,
-      isSearching: isSearching 
-    });
-    
     if (!searchTerm) {
-      console.log('? 검색어 없음 - 원본 데이터 반환');
       return data;
     }
     
     const filtered = searchManager.filterNodes(data);
-    console.log('? 필터링 결과:', { 
-      filteredLength: filtered.length
+    
+    // 🎯 필터링 요약
+    console.log('📊 필터링 요약:', {
+      원본: data.length,
+      필터링: filtered.length,
+      검색어: searchTerm || '없음'
     });
     
     return filtered;
@@ -421,16 +420,9 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       return;
     }
     
-    console.log('? 검색 확장 상태 변경 처리:', {
-      term: searchTerm,
-      isSearching: isSearching,
-      dataLength: data.length
-    });
-    
     if (searchTerm && isSearching) {
       // 🎯 검색 중: 검색 결과를 보여주기 위해 필요한 폴더들만 확장
       const searchExpandedIds = searchManager.getExpandedIdsForSearch(data);
-      console.log('? 검색을 위해 확장할 폴더들:', Array.from(searchExpandedIds));
       setExpandedIds(searchExpandedIds);
     } else if (!searchTerm && !isSearching) {
       // 🎯 검색 종료: 원래 확장 상태로 복원 (편집 중인 노드 부모만 유지)
@@ -467,7 +459,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
         ...editingNodeParentIds
       ]);
       
-      console.log('? 검색 종료 - 원래 상태로 복원 (편집 중인 노드 부모만 유지):', Array.from(finalExpandedIds));
       setExpandedIds(finalExpandedIds);
     }
   }, [searchTerm, isSearching, data, editingState.editingNodeId]);
@@ -1116,14 +1107,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       )}
 
       {/* New Content Confirmation Popup */}
-      {(() => {
-        console.log('? 팝업 렌더링 체크:');
-        console.log('? showNewContentConfirm:', popupState.showNewContentConfirm);
-        console.log('? pendingNewContent:', popupState.pendingNewContent);
-        console.log('? 전체 popupState:', popupState);
-        
-        return popupState.showNewContentConfirm && popupState.pendingNewContent;
-      })() && popupState.pendingNewContent && (
+      {popupState.showNewContentConfirm && popupState.pendingNewContent && (
         <>
           {/* 새로운 노드 생성인 경우 - CreateConfirmModal 사용 */}
           {popupState.pendingNewContent.isNewContent && (
