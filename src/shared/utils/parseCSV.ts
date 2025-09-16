@@ -337,8 +337,8 @@ const convertFMEAItemsToFlatItems = (items: any[], riskGroupId: number): FlatIte
     // 🎯 name에서 숫자 제거 (하이픈 이전 부분 제거)
     const cleanName = cleanMajorProcessName.replace(/^(\d+)\s*-\s*/, '').trim();
     
-    // 🎯 파싱된 order를 그대로 사용 (시스템은 0부터 시작하므로 -1)
-    const parsedOrder = parseInt(items[0].stepNumber) - 1; // "9 - Plan Approval" → 9-1 = 8
+    // 🎯 파싱된 order를 그대로 사용 (이미 0부터 시작하도록 처리됨)
+    const parsedOrder = parseInt(items[0].stepNumber); // 이미 처리된 order 값 사용
     
     
     const majorProcessItem: FlatItem = {

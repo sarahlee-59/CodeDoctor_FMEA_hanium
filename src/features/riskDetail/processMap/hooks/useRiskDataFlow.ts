@@ -39,7 +39,7 @@ const assignAutoNumbers = (nodes: TreeNodeData[], parentNumber: string = ''): Tr
     if (node.level === 0) {
       const updatedNode = {
         ...node,
-        order: index, // ? �迭 �ε����� order�� ����
+        order: index + 1, // ? 배열 인덱스 + 1을 order로 설정 (1부터 시작)
         children: node.children && node.children.length > 0 
           ? assignAutoNumbers(node.children, String(index + 1))
           : []
@@ -156,12 +156,10 @@ export const useRiskDataFlow = ({ riskGroupId, flatItems: propFlatItems }: UseRi
       // propFlatItems�� ������ ���, ������ ����� ������ ���
       if (propFlatItems && propFlatItems.length > 0) {
         // 🎯 접두사 일관성 적용
-        console.log('🔧 useRiskDataFlow: propFlatItems에 접두사 일관성 적용');
         const consistentFlatItems = applyConsistentPrefixToFlatItems(propFlatItems);
         setFlatItems(consistentFlatItems);
       } else if (storedFlatItems.length > 0) {
         // 🎯 저장된 데이터에도 접두사 일관성 적용
-        console.log('🔧 useRiskDataFlow: storedFlatItems에 접두사 일관성 적용');
         const consistentStoredItems = applyConsistentPrefixToFlatItems(storedFlatItems);
         const treeData = convertFlatItemsToTreeData(consistentStoredItems);
         // 🎯 assignAutoNumbers 호출 제거 - 접두사 일관성만 적용

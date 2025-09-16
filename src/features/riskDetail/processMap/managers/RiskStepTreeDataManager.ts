@@ -430,7 +430,7 @@ export class RiskStepTreeDataManager implements BaseManager {
       if (node.level === 0) {
         const updatedNode = {
           ...node,
-          order: index, // 🎯 배열 인덱스를 order로 설정
+          order: index + 1, // 🎯 배열 인덱스 + 1을 order로 설정 (1부터 시작)
           children: node.children ? this.assignAutoNumbers(node.children, String(index + 1), options) : []
         };
         return updatedNode;
