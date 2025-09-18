@@ -131,7 +131,8 @@ const FaultTreeDiagram: React.FC<FaultTreeDiagramProps> = ({ riskId, maxHeightCl
   const svgRef = useRef<SVGSVGElement>(null);
   const [scale, setScale] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [drag, setDrag] = useState<{ active: boolean; sx: number; sy: number }>({ active: false, sx: 0, sy: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const { exportToPNG, getScaleLimits } = useProcessTreeExport();
   const { min: MIN_SCALE, max: MAX_SCALE } = getScaleLimits();
   const ZOOM_STEP = 0.25;
@@ -276,20 +277,25 @@ const FaultTreeDiagram: React.FC<FaultTreeDiagramProps> = ({ riskId, maxHeightCl
         // 부모 노드의 linkType을 우선적으로 고려
         let kind: Edge['kind'] = 'line';
         
-        // 부모 노드에 and/or가 설정되어 있는지 확인
-        const parentAndCount = parentRows.filter(r => r.linkType === 'and').length;
-        const parentOrCount = parentRows.filter(r => r.linkType === 'or').length;
-        
-        if (parentAndCount > 0) {
-          kind = 'and';
-        } else if (parentOrCount > 0) {
-          kind = 'or';
+        // 단일 자식 노드인 경우 OR 게이트 표시하지 않음
+        if (node.children.length === 1) {
+          kind = 'line';
         } else {
-          // 부모 노드에 and/or가 없으면 자식 노드의 linkType을 확인
-          const andCount = childRows.filter(r => r.linkType === 'and').length;
-          const orCount = childRows.filter(r => r.linkType === 'or').length;
-          if (andCount > 0 && andCount >= orCount) kind = 'and';
-          else if (orCount > 0) kind = 'or';
+          // 부모 노드에 and/or가 설정되어 있는지 확인
+          const parentAndCount = parentRows.filter(r => r.linkType === 'and').length;
+          const parentOrCount = parentRows.filter(r => r.linkType === 'or').length;
+          
+          if (parentAndCount > 0) {
+            kind = 'and';
+          } else if (parentOrCount > 0) {
+            kind = 'or';
+          } else {
+            // 부모 노드에 and/or가 없으면 자식 노드의 linkType을 확인
+            const andCount = childRows.filter(r => r.linkType === 'and').length;
+            const orCount = childRows.filter(r => r.linkType === 'or').length;
+            if (andCount > 0 && andCount >= orCount) kind = 'and';
+            else if (orCount > 0) kind = 'or';
+          }
         }
         
         edges.push({ from: level, to: childLevel, kind });
@@ -336,8 +342,9 @@ const FaultTreeDiagram: React.FC<FaultTreeDiagramProps> = ({ riskId, maxHeightCl
   }, [rows]);
 
   const all = nodes;
-  const svgWidth = Math.max(1200, ...all.map(n => (n.x || 0) + (n.width || 220) + 100));
-  const svgHeight = Math.max(800, ...all.map(n => (n.y || 0) + (n.height || 60) + 100));
+  // 줌 레벨에 관계없이 잘리지 않도록 여유 공간을 크게 확보
+  const svgWidth = Math.max(2400, ...all.map(n => (n.x || 0) + (n.width || 220) + 200));
+  const svgHeight = Math.max(1600, ...all.map(n => (n.y || 0) + (n.height || 60) + 200));
 
   // Register export function
   useEffect(() => {
@@ -349,20 +356,73 @@ const FaultTreeDiagram: React.FC<FaultTreeDiagramProps> = ({ riskId, maxHeightCl
     });
   }, [onRegisterExport, exportToPNG, riskId, svgWidth, svgHeight]);
 
-  // simple pan/zoom
-  const onWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    const delta = e.deltaY > 0 ? Math.max(MIN_SCALE, scale - ZOOM_STEP) : Math.min(MAX_SCALE, scale + ZOOM_STEP);
-    setScale(delta);
+  // 마우스 이벤트 핸들러
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (e.button === 0) { // 좌클릭만
+      setIsDragging(true);
+      setDragStart({ x: e.clientX, y: e.clientY });
+    }
   };
-  const onMouseDown = (e: React.MouseEvent) => {
-    setDrag({ active: true, sx: e.clientX - pan.x, sy: e.clientY - pan.y });
+
+  // 직접적인 드래그 처리
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging) return;
+    const sensitivity = 3.0;
+    setPan({
+      x: pan.x + (e.clientX - dragStart.x) * sensitivity,
+      y: pan.y + (e.clientY - dragStart.y) * sensitivity
+    });
+    setDragStart({ x: e.clientX, y: e.clientY });
   };
-  const onMouseMove = (e: React.MouseEvent) => {
-    if (!drag.active) return;
-    setPan({ x: e.clientX - drag.sx, y: e.clientY - drag.sy });
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
   };
-  const onMouseUp = () => setDrag({ active: false, sx: 0, sy: 0 });
+
+  // 문서 레벨 이벤트 리스너로 드래그 종료 안정화
+  useEffect(() => {
+    const handleDocumentMouseUp = () => {
+      setIsDragging(false);
+    };
+
+    const handleDocumentMouseLeave = () => {
+      setIsDragging(false);
+    };
+
+    if (isDragging) {
+      document.addEventListener('mouseup', handleDocumentMouseUp);
+      document.addEventListener('mouseleave', handleDocumentMouseLeave);
+    }
+
+    return () => {
+      document.removeEventListener('mouseup', handleDocumentMouseUp);
+      document.removeEventListener('mouseleave', handleDocumentMouseLeave);
+    };
+  }, [isDragging]);
+
+  // 확대/축소 핸들러
+  const handleZoomIn = () => {
+    setScale(prev => Math.min(prev + ZOOM_STEP, MAX_SCALE));
+  };
+
+  const handleZoomOut = () => {
+    setScale(prev => Math.max(prev - ZOOM_STEP, MIN_SCALE));
+  };
+
+  const handleResetZoom = () => {
+    centerDiagram(1);
+  };
+
+  // 마우스 스크롤 줌 기능 비활성화
+  // const handleWheel = (e: React.WheelEvent) => {
+  //   e.preventDefault();
+  //   const delta = e.deltaY > 0 ? 0.9 : 1.1;
+  //   if (rafIdRef.current !== null) return;
+  //   rafIdRef.current = requestAnimationFrame(() => {
+  //     rafIdRef.current = null;
+  //     setScale(prev => Math.max(MIN_SCALE, Math.min(MAX_SCALE, prev * delta)));
+  //   });
+  // };
 
   // 전체 컨텐츠 바운딩 계산
   const contentBounds = useMemo(() => {
@@ -400,16 +460,36 @@ const FaultTreeDiagram: React.FC<FaultTreeDiagramProps> = ({ riskId, maxHeightCl
           </div>
         </div>
       ) : (
-        <div className="w-full h-full relative">
-          <div className="absolute top-3 left-3 bg-white/90 border border-gray-300 rounded-lg p-2 shadow z-10" data-export-ignore>
+        <div className="w-full h-full relative" style={{ userSelect: 'none' }}>
+          <div className="absolute top-4 left-4 bg-white border border-gray-300 rounded-lg p-2 shadow-lg z-10" data-export-ignore>
             <div className="flex items-center gap-2">
-              <button onClick={() => setScale(s => Math.min(MAX_SCALE, s + ZOOM_STEP))} className="px-2 py-1 bg-blue-500 text-white rounded text-sm">+</button>
-              <button onClick={() => setScale(s => Math.max(MIN_SCALE, s - ZOOM_STEP))} className="px-2 py-1 bg-blue-500 text-white rounded text-sm">-</button>
-              <span className="px-2 py-1 text-sm text-gray-700 border border-gray-300 rounded min-w-[3rem] text-center">{Math.round(scale * 100)}%</span>
-              <button onClick={() => centerDiagram(1)} className="px-2 py-1 bg-gray-500 text-white rounded text-sm">Reset</button>
+              <button 
+                onClick={handleZoomIn} 
+                className="px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 text-sm"
+                title="확대"
+              >
+                +
+              </button>
+              <button 
+                onClick={handleZoomOut} 
+                className="px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 text-sm"
+                title="축소"
+              >
+                -
+              </button>
+              <span className="px-2 py-1 text-sm font-medium text-gray-700 min-w-[3rem] text-center border border-gray-300 rounded">
+                {Math.round(scale * 100)}%
+              </span>
+              <button 
+                onClick={handleResetZoom} 
+                className="px-3 py-1 bg-gray-500 text-white rounded hover:bg-gray-600 text-sm"
+                title="초기화"
+              >
+                Reset
+              </button>
             </div>
           </div>
-          <svg ref={svgRef} width="100%" height="100%" viewBox={`0 0 ${svgWidth} ${svgHeight}`} onWheel={onWheel} onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp} style={{ cursor: drag.active ? 'grabbing' : 'grab' }}>
+          <svg ref={svgRef} width="100%" height="100%" viewBox={`0 0 ${svgWidth} ${svgHeight}`} onMouseDown={handleMouseDown} onMouseMove={handleMouseMove} onMouseUp={handleMouseUp} style={{ cursor: isDragging ? 'grabbing' : 'grab', userSelect: 'none' }}>
           <defs>
             <marker id="arrow2" markerWidth="6" markerHeight="4" refX="5" refY="2" orient="auto">
               <polygon points="0 0, 6 2, 0 4" fill="#333" />
@@ -432,7 +512,7 @@ const FaultTreeDiagram: React.FC<FaultTreeDiagramProps> = ({ riskId, maxHeightCl
                   {e.kind !== 'line' && (
                     <g>
                       <circle cx={midX} cy={sy} r={12} fill="#fff" stroke="#333" strokeWidth={2} />
-                      <text x={midX} y={sy + 4} fontSize={10} fontWeight="bold" textAnchor="middle" fill="#333">{e.kind === 'and' ? 'AND' : 'OR'}</text>
+                      <text x={midX} y={sy + 4} fontSize={10} fontWeight="bold" textAnchor="middle" fill="#333" style={{ userSelect: 'none', pointerEvents: 'none' }}>{e.kind === 'and' ? 'AND' : 'OR'}</text>
                     </g>
                   )}
                 </g>
@@ -453,7 +533,7 @@ const FaultTreeDiagram: React.FC<FaultTreeDiagramProps> = ({ riskId, maxHeightCl
               return (
                 <g key={n.id}>
                   <rect x={x} y={y} width={w} height={h} rx={8} ry={8} fill="#fff" stroke="#333" strokeWidth={2} />
-                  <text x={x + w / 2} y={startY} fontSize={12} fontWeight={500} textAnchor="middle" dominantBaseline="middle" fill="#000">
+                  <text x={x + w / 2} y={startY} fontSize={12} fontWeight={500} textAnchor="middle" dominantBaseline="middle" fill="#000" style={{ userSelect: 'none', pointerEvents: 'none' }}>
                     {wrappedLines.length === 0 ? (
                       <tspan x={x + w / 2} y={y + h / 2}> </tspan>
                     ) : (
