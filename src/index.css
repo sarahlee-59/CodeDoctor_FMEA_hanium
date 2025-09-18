@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 스피너 회전 애니메이션 */
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* 원래 ReactQueryDevtools 아이콘 숨기기 */
 .ReactQueryDevtools button[data-testid="devtools-toggle"] {
   display: none !important;

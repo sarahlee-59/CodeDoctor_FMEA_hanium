@@ -49,14 +49,23 @@ export const useRiskGroupImport = (): UseRiskGroupImportResult => {
       const riskGroup: RiskGroup = {
         id: riskGroupId,
         name: fileName,
-        description: `Imported from ${file.name}`,
+        description: settings?.description || `Imported from ${file.name}`, // ✅ 사용자 입력값 사용
         riskCount: 1, // 기본적으로 1개의 Risk 생성
-        status: 'active',
+        status: settings?.status || 'active', // ✅ 사용자 입력값 사용
         createdAt: getCurrentTimestamp(),
         updatedAt: getCurrentTimestamp(),
         createdBy: 'import',
-        lastModifiedBy: 'import'
+        lastModifiedBy: 'import',
+        // ✅ Import 시에도 비즈니스 필드들 추가
+        patientsPerYear: settings?.patientsPerYear || 1000,
+        period: settings?.period || 12,
+        currency: settings?.currency || 'USD',
+        nextDueDate: settings?.nextDueDate || new Date().toISOString().split('T')[0],
+        finalGoal: settings?.finalGoal || 'Successful Treatment',
+        note: settings?.note || `Imported from ${file.name}`,
+        version: settings?.version || 1
       };
+      
 
       // 🎯 2-1. Risk Group에 기본 LevelTag 자동 할당 (1회만)
       try {
@@ -81,7 +90,6 @@ export const useRiskGroupImport = (): UseRiskGroupImportResult => {
           const updatedLevelTags = [...existingLevelTags, ...newLevelTags];
           saveLevelTagsToStorage(updatedLevelTags);
           
-          console.log(`✅ Risk Group ${riskGroupId}에 기본 LevelTag 자동 할당 완료`);
         }
       } catch (levelTagError) {
         console.warn('LevelTag 자동 할당 실패:', levelTagError);
@@ -103,9 +111,12 @@ export const useRiskGroupImport = (): UseRiskGroupImportResult => {
         const existingGroups = getRiskGroupsFromStorage();
         const existingFlatItems = getFlatItemsFromStorage();
 
+        // 🚨 중복 저장 방지: 같은 riskGroupId의 기존 FlatItem 제거
+        const otherRiskItems = existingFlatItems.filter(item => item.riskGroupId !== riskGroupId);
+        
         // 새 데이터 추가
         const updatedGroups = [...existingGroups, riskGroup];
-        const updatedFlatItems = [...existingFlatItems, ...flatItems];
+        const updatedFlatItems = [...otherRiskItems, ...flatItems];
 
         // localStorage에 저장
         saveRiskGroupsToStorage(updatedGroups);

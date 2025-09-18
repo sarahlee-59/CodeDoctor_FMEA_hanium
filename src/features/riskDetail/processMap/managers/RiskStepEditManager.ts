@@ -30,8 +30,6 @@ export class RiskStepEditManager {
   private onStateChange?: () => void;
 
   constructor(callbacks: EditManagerCallbacks = {}, onStateChange?: () => void) {
-    console.log('🔧 RiskStepEditManager 생성자 호출');
-    console.log('🔧 onStateChange 콜백 존재 여부:', !!onStateChange);
     
     this.editingState = {
       editingNodeId: null,
@@ -51,12 +49,10 @@ export class RiskStepEditManager {
 
     this.callbacks = callbacks;
     this.onStateChange = onStateChange;
-    
-    console.log('✅ RiskStepEditManager 생성 완료, onStateChange:', !!this.onStateChange);
   }
 
   initialize(): void {
-    console.log('RiskStepEditManager 초기화');
+    // 초기화 로직
   }
 
   cleanup(): void {
@@ -585,9 +581,7 @@ export class RiskStepEditManager {
   }
 
   setOnStateChange(onStateChange: (() => void) | undefined): void {
-    console.log('🔄 setOnStateChange 호출, 새 콜백 존재 여부:', !!onStateChange);
     this.onStateChange = onStateChange;
-    console.log('✅ onStateChange 업데이트 완료, 현재 상태:', !!this.onStateChange);
   }
 
 } 

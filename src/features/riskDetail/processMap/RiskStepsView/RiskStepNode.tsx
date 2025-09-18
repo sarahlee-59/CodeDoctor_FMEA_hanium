@@ -327,6 +327,17 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
         onMouseUp={!isEditing ? handleMouseUp : undefined}
         onMouseLeave={!isEditing ? handleMouseLeave : undefined}
         onClick={() => {
+          // 🔍 [DEBUG] 노드 클릭 시 정보 출력
+          console.log('🔍 [NODE CLICK] 클릭된 노드 정보:', {
+            id: node.id,
+            name: node.name,
+            level: node.level,
+            order: node.order,
+            parentId: node.parentId,
+            isFolder: (node as any).isFolder,
+            fullNode: node
+          });
+          
           if (!isEditing && onNodeClick) {
             onNodeClick(node);
           }

@@ -35,7 +35,7 @@ export class RiskStepTreeDataManager implements BaseManager {
   }
 
   initialize(): void {
-    console.log('RiskStepTreeDataManager 초기화');
+    // 초기화 로직
   }
 
   cleanup(): void {
@@ -131,20 +131,13 @@ export class RiskStepTreeDataManager implements BaseManager {
    * 데이터 로드
    */
   loadTreeData(): ConversionResult {
-    console.log('🔍 RiskStepTreeDataManager.loadTreeData() 호출됨, riskGroupId:', this.riskGroupId);
-    
     if (!this.riskGroupId) {
       console.log('❌ Risk Group ID가 없습니다.');
       return { success: false, error: 'Risk Group ID가 없습니다.' };
     }
 
-    console.log('📂 getFlatItemsForRiskGroup 호출 중...');
     const flatItems = getFlatItemsForRiskGroup(this.riskGroupId);
-    console.log('📂 getFlatItemsForRiskGroup 결과:', flatItems.length, '개 항목');
-    console.log('📂 flatItems 상세:', flatItems);
-    
     const result = this.convertFlatItemsToTreeData(flatItems);
-    console.log('🌳 convertFlatItemsToTreeData 결과:', result);
     
     return result;
   }
@@ -222,15 +215,12 @@ export class RiskStepTreeDataManager implements BaseManager {
    */
   updateNode(nodeId: string, updates: Partial<TreeNodeData>): boolean {
     try {
-      console.log('🔧 updateNode 시작:', nodeId, updates);
-      
       // 기존 FlatItem 조회
       const allItems = getFlatItemsFromStorage();
       const existingItem = allItems.find(item => item.id === nodeId);
       
       if (!existingItem) {
         // 기존 아이템이 없으면 새로 생성 (임시 노드인 경우)
-        console.log('💾 새 FlatItem 생성:', nodeId);
         const newFlatItem: FlatItem = {
           id: nodeId,
           riskGroupId: this.riskGroupId || 0, // 🎯 riskGroupId 사용
@@ -249,7 +239,6 @@ export class RiskStepTreeDataManager implements BaseManager {
         saveFlatItemsToStorage(updatedItems);
       } else {
         // 기존 노드 업데이트
-        console.log('🔄 기존 노드 업데이트:', nodeId);
         const result = updateFlatItem(nodeId, {
           name: updates.name,
           fmeaData: updates.fmeaData,
@@ -269,7 +258,6 @@ export class RiskStepTreeDataManager implements BaseManager {
         newData: updates
       });
 
-      console.log('✅ updateNode 완료:', nodeId);
       return true;
     } catch (error) {
       console.error('❌ 노드 업데이트 실패:', error);
@@ -304,8 +292,6 @@ export class RiskStepTreeDataManager implements BaseManager {
    */
   moveNode(draggedId: string, targetId: string, position: DropPosition, currentData: TreeNodeData[]): { success: boolean; updatedData?: TreeNodeData[] } {
     if (!this.riskGroupId) return { success: false };
-    
-    console.log(`🔄 moveNode 시작: ${draggedId} → ${targetId} (${position})`);
     
     const newData = [...currentData];
     
@@ -378,31 +364,12 @@ export class RiskStepTreeDataManager implements BaseManager {
     
     // order 필드를 배열 순서에 맞게 업데이트
     const dataWithUpdatedOrder = this.updateOrderInTreeData(updatedData);
-    console.log('📋 Order 업데이트 후 Major Process 순서:', 
-      dataWithUpdatedOrder
-        .filter(item => item.level === 0)
-        .map(item => ({ name: item.name, order: item.order }))
-    );
     
     // 자동 번호 재부여
     const dataWithUpdatedNumbers = this.assignAutoNumbers(dataWithUpdatedOrder);
-    console.log('🔢 자동 번호 재부여 후 Major Process:', 
-      dataWithUpdatedNumbers
-        .filter(item => item.level === 0)
-        .map(item => ({ name: item.name, order: item.order }))
-    );
     
     // FlatItem 저장
     const saveResult = this.saveTreeData(dataWithUpdatedNumbers);
-    console.log('💾 FlatItem 저장 완료:', saveResult);
-    
-    // 변환된 FlatItem의 order 확인
-    const savedFlatItems = this.convertTreeDataToFlatItems(dataWithUpdatedNumbers);
-    console.log('🔍 저장된 FlatItem Major Process 순서:', 
-      savedFlatItems
-        .filter(item => item.level === 0)
-        .map(item => ({ name: item.name, order: item.order }))
-    );
     
     this.onDataChange?.({
       operation: 'move',
@@ -430,7 +397,7 @@ export class RiskStepTreeDataManager implements BaseManager {
       if (node.level === 0) {
         const updatedNode = {
           ...node,
-          order: index, // 🎯 배열 인덱스를 order로 설정
+          order: index + 1, // 🎯 배열 인덱스 + 1을 order로 설정 (1부터 시작)
           children: node.children ? this.assignAutoNumbers(node.children, String(index + 1), options) : []
         };
         return updatedNode;
@@ -510,13 +477,11 @@ export class RiskStepTreeDataManager implements BaseManager {
       const node = allItems.find(item => item.id === nodeId);
       
       if (node) {
-        console.log(`🔍 getNodeLevel: ${nodeId} -> level ${node.level}`);
         return node.level;
       }
       
       // FlatItem에서 찾을 수 없는 경우, 현재 메모리에 있는 트리 데이터에서 찾기
       // 이는 임시 노드가 아직 저장되지 않은 경우를 위한 fallback
-      console.log(`⚠️ getNodeLevel: ${nodeId}를 FlatItem에서 찾을 수 없음`);
       return 0; // fallback
     } catch (error) {
       console.error('❌ getNodeLevel 오류:', error);
@@ -554,16 +519,12 @@ export class RiskStepTreeDataManager implements BaseManager {
           order: level
         });
         
-        console.log(`✅ LevelTag 자동 생성 완료:`, newLevelTag);
-        
         // 데이터 변경 이벤트 발생
         this.onDataChange?.({
           operation: 'levelTagCreated',
           nodeId: `level-${level}`,
           newData: { levelTag: newLevelTag }
         });
-      } else {
-        console.log(`ℹ️ Level ${level}의 LevelTag가 이미 존재함`);
       }
     } catch (error) {
       console.error('❌ ensureLevelTagExists 오류:', error);

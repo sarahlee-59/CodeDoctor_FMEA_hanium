@@ -57,10 +57,10 @@ const Modal: React.FC<ModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-30">
-      <div className={`bg-white rounded-lg shadow-lg p-4 ${sizeClasses[size]} relative`}>
-        <div className="flex items-center space-x-2 mb-3 border-b pb-2">
-          <h2 className="text-lg font-semibold text-gray-700">{title}</h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+      <div className={`bg-slate-800 rounded-lg shadow-xl p-4 ${sizeClasses[size]} relative border border-slate-600`}>
+        <div className="flex items-center space-x-2 mb-3 border-b border-slate-600 pb-2">
+          <h2 className="text-lg font-semibold text-white">{title}</h2>
         </div>
         
         <div className="py-2">
@@ -68,13 +68,13 @@ const Modal: React.FC<ModalProps> = ({
         </div>
         
         {footerContent && (
-          <div className="flex justify-between items-center mt-4 pt-3 border-t">
+          <div className="flex justify-between items-center mt-4 pt-3 border-t border-slate-600">
             {footerContent}
           </div>
         )}
         
         <button
-          className="absolute top-3 right-3 text-gray-500 hover:text-gray-700"
+          className="absolute top-3 right-3 text-gray-400 hover:text-white transition-colors"
           onClick={onClose}
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

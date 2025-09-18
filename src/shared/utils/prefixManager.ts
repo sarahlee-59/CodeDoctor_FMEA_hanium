@@ -5,8 +5,6 @@ import type { FlatItem } from '../../entities/flatItem';
  * @param title "1.1 - Medical Record Data Input" → "Medical Record Data Input"
  */
 export function extractCleanTitle(title: string): string {
-  console.log('🔧 extractCleanTitle 호출:', { original: title });
-  
   // 다양한 패턴을 처리:
   // "1.1 - Medical Record Data Input" → "Medical Record Data Input"
   // "1. Incorrect Patient ID data" → "Incorrect Patient ID data"
@@ -32,7 +30,7 @@ export function extractCleanTitle(title: string): string {
   cleaned = cleaned.replace(/^\s*[\d.]+\.\d+\s*-\s*/, '');
   
   // 패턴 6: "숫자-숫자.숫자-" 제거 (예: "1-1.1-Patient...")
-  cleaned = cleaned.replace(/^\s*\d+-\d+\.\d+-\s*/, '');
+  cleaned = cleaned.replace(/^\s*\d+-\d+\.\d+-\s*/, '');                                                                                                                                                                                                                                                                                  
   
   // 패턴 7: "숫자.숫자-숫자-" 제거 (예: "1.1-1-Patient...")
   cleaned = cleaned.replace(/^\s*\d+\.\d+-\d+-\s*/, '');
@@ -51,8 +49,6 @@ export function extractCleanTitle(title: string): string {
   
   cleaned = cleaned.trim();
   
-  console.log('🔧 extractCleanTitle 결과:', { original: title, cleaned });
-  
   return cleaned || title; // 패턴이 없으면 원본 반환
 }
 
@@ -66,12 +62,6 @@ export function applyConsistentPrefix(
   items: FlatItem[], 
   parentPrefix: string = ''
 ): FlatItem[] {
-  console.log('🔧 applyConsistentPrefix 호출:', { 
-    itemsCount: items.length, 
-    parentPrefix,
-    items: items.map(i => ({ id: i.id, name: i.name, level: i.level }))
-  });
-  
   return items.map((item, index) => {
     // 현재 레벨의 접두사 계산
     const currentPrefix = parentPrefix 
@@ -81,13 +71,6 @@ export function applyConsistentPrefix(
     // 순수한 제목 추출 후 접두사 적용
     const cleanTitle = extractCleanTitle(item.name);
     const newName = `${currentPrefix} - ${cleanTitle}`;
-    
-    console.log('🔧 접두사 적용:', { 
-      original: item.name, 
-      cleanTitle, 
-      currentPrefix, 
-      newName 
-    });
     
     // 자식 노드들도 재귀적으로 처리
     const processedChildren = item.children 
@@ -108,31 +91,14 @@ export function applyConsistentPrefix(
  * @returns 접두사가 적용된 FlatItem 배열
  */
 export function applyConsistentPrefixToFlatItems(flatItems: FlatItem[]): FlatItem[] {
-  console.log('🔧 applyConsistentPrefixToFlatItems 시작:', { 
-    flatItemsCount: flatItems.length,
-    flatItems: flatItems.map(i => ({ id: i.id, name: i.name, level: i.level, parentId: i.parentId }))
-  });
-  
   // 1. 트리 구조로 변환
   const treeItems = buildTreeFromFlatItems(flatItems);
-  console.log('🔧 트리 구조 변환 완료:', { 
-    treeItemsCount: treeItems.length,
-    treeItems: treeItems.map(i => ({ id: i.id, name: i.name, level: i.level, childrenCount: i.children?.length || 0 }))
-  });
   
   // 2. 접두사 적용
   const processedTree = applyConsistentPrefix(treeItems);
-  console.log('🔧 접두사 적용 완료:', { 
-    processedTreeCount: processedTree.length,
-    processedTree: processedTree.map(i => ({ id: i.id, name: i.name, level: i.level }))
-  });
   
   // 3. 다시 평면화
   const result = flattenTreeToItems(processedTree);
-  console.log('🔧 평면화 완료:', { 
-    resultCount: result.length,
-    result: result.map(i => ({ id: i.id, name: i.name, level: i.level }))
-  });
   
   return result;
 }
@@ -164,6 +130,20 @@ function buildTreeFromFlatItems(flatItems: FlatItem[]): FlatItem[] {
       }
     }
   });
+  
+  // 루트 아이템들을 order로 정렬
+  rootItems.sort((a, b) => (a.order || 0) - (b.order || 0));
+  
+  // 모든 자식 노드들도 order로 정렬
+  const sortChildren = (items: FlatItem[]) => {
+    items.forEach(item => {
+      if (item.children && item.children.length > 0) {
+        item.children.sort((a, b) => (a.order || 0) - (b.order || 0));
+        sortChildren(item.children);
+      }
+    });
+  };
+  sortChildren(rootItems);
   
   return rootItems;
 }

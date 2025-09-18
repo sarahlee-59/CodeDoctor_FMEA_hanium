@@ -49,8 +49,8 @@ export default function RiskGroupListPage() {
   // 🎯 페이지 로드 시 환영 토스트 표시 및 데이터 강제 로드
   useEffect(() => {
     if (user) {
-      const userName = user.name || user.username || '사용자';
-      showToast(`환영합니다, ${userName}님!`, 'success');
+      const userName = user.name || user.username || 'User';
+      showToast(`Welcome, ${userName}!`, 'success');
       
       // 🎯 로그인 후 데이터 강제 로드 (한 번만 실행)
       setTimeout(() => {
@@ -143,26 +143,46 @@ export default function RiskGroupListPage() {
         // Import된 파일 처리
         const result = await importFile(tempImportFile, formData);
         if (result.success) {
-          showToast('Risk Group이 성공적으로 Import되었습니다.', 'success');
+          showToast('Risk Group imported successfully.', 'success');
           refetch(); // 데이터 새로고침
         }
         // 임시 파일 초기화
         setTempImportFile(null);
       } else if (isNewRisk) {
         // 새 RiskGroup 생성
-        await createRiskGroupMutation.mutateAsync({
+        const createData = {
           name: formData.name || '',
-          description: formData.note || ''
-        });
-        showToast('새 Risk Group이 성공적으로 생성되었습니다.', 'success');
+          description: formData.description || '',
+          status: formData.status || 'active',
+          patientsPerYear: formData.patientsPerYear,
+          period: formData.period,
+          currency: formData.currency,
+          nextDueDate: formData.nextDueDate,
+          finalGoal: formData.finalGoal,
+          note: formData.note,
+          version: formData.version
+        };
+        await createRiskGroupMutation.mutateAsync(createData);
+        showToast('New Risk Group created successfully.', 'success');
       } else if (editingGroup) {
         // 기존 RiskGroup 수정
-        await updateRiskGroupMutation.mutateAsync({
+        const updateData = {
           id: editingGroup.id,
           name: formData.name || '',
-          description: formData.note || ''
-        });
-        showToast('Risk Group이 성공적으로 수정되었습니다.', 'success');
+          description: formData.description || '',
+          status: formData.status || 'active',
+          patientsPerYear: formData.patientsPerYear,
+          period: formData.period,
+          currency: formData.currency,
+          nextDueDate: formData.nextDueDate,
+          finalGoal: formData.finalGoal,
+          note: formData.note,
+          version: formData.version
+        };
+        console.log('🔍 [DEBUG] RiskGroup 수정 데이터:', updateData);
+        const result = await updateRiskGroupMutation.mutateAsync(updateData);
+        console.log('🔍 [DEBUG] 수정된 RiskGroup 결과:', result);
+        showToast('Risk Group updated successfully.', 'success');
       }
       propertyModal.close();
       setEditTarget(null);
@@ -170,18 +190,18 @@ export default function RiskGroupListPage() {
       setIsImported(false);
       setIsNewRisk(false);
     } catch (error) {
-      showToast('Risk Group 저장에 실패했습니다.', 'error');
+      showToast('Failed to save Risk Group.', 'error');
     }
   };
 
   const handleDeleteRiskGroup = async (id: number, name: string) => {
-    if (!confirm(`"${name}" 그룹을 삭제하시겠습니까?`)) return;
+    if (!confirm(`Are you sure you want to delete the group "${name}"?`)) return;
     
     try {
       await deleteRiskGroupMutation.mutateAsync(id);
-      showToast('리스크 그룹이 성공적으로 삭제되었습니다.', 'success');
+      showToast('Risk Group deleted successfully.', 'success');
     } catch (error) {
-      showToast('리스크 그룹 삭제에 실패했습니다.', 'error');
+      showToast('Failed to delete Risk Group.', 'error');
     }
   };
 
@@ -213,15 +233,15 @@ export default function RiskGroupListPage() {
 
   const getStatusBadge = (status: string) => {
     const statusConfig = {
-      active: { color: 'bg-green-100 text-green-800', text: '활성' },
-      inactive: { color: 'bg-gray-100 text-gray-800', text: '비활성' },
-      archived: { color: 'bg-yellow-100 text-yellow-800', text: '보관' }
+      active: { color: 'bg-green-600 text-white', text: 'Active' },
+      inactive: { color: 'bg-red-600 text-white', text: 'Inactive' },
+      archived: { color: 'bg-yellow-600 text-white', text: 'Archived' }
     };
     
     const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.inactive;
     
     return (
-      <span className={`px-2 py-1 text-xs font-medium rounded-full ${config.color}`}>
+      <span className={`px-2 py-1 text-xs font-medium rounded ${config.color}`}>
         {config.text}
       </span>
     );
@@ -257,6 +277,7 @@ export default function RiskGroupListPage() {
             initialData={editTarget || {}}
             isImported={isImported}
             isNew={isNewRisk}
+            isLoading={createRiskGroupMutation.isPending || updateRiskGroupMutation.isPending || isImporting}
           />
         </>
       }
@@ -270,7 +291,7 @@ export default function RiskGroupListPage() {
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h1 className="text-2xl font-semibold text-white">Risk Groups</h1>
-                <p className="text-sm text-gray-300 mt-1">리스크 그룹 관리</p>
+                <p className="text-sm text-gray-300 mt-1">Risk Group Management</p>
               </div>
               
               {/* 액션 버튼들 */}
@@ -311,22 +332,22 @@ export default function RiskGroupListPage() {
                         Group ID
                       </th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-slate-200 uppercase tracking-wider">
-                        그룹명
+                        Group Name
                       </th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-slate-200 uppercase tracking-wider">
-                        설명
+                        Description
                       </th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-slate-200 uppercase tracking-wider">
-                        리스크 수
+                        Risk Count
                       </th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-slate-200 uppercase tracking-wider">
-                        상태
+                        Status
                       </th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-slate-200 uppercase tracking-wider">
-                        생성일
+                        Created Date
                       </th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-slate-200 uppercase tracking-wider">
-                        작업
+                        Actions
                       </th>
                     </tr>
                   </thead>
@@ -369,21 +390,21 @@ export default function RiskGroupListPage() {
                             <button
                               onClick={() => handleShowRiskGroupInfo(group)}
                               className="text-slate-300 hover:text-slate-100"
-                              title="정보 보기"
+                              title="View Info"
                             >
                               <FiEye className="w-4 h-4" />
                             </button>
                             <button
                               onClick={() => openEditModal(group)}
                               className="text-slate-300 hover:text-slate-100"
-                              title="수정"
+                              title="Edit"
                             >
                               <FiEdit className="w-4 h-4" />
                             </button>
                             <button
                               onClick={() => handleDeleteRiskGroup(group.id, group.name)}
                               className="text-slate-300 hover:text-slate-100"
-                              title="삭제"
+                              title="Delete"
                             >
                               <FiTrash2 className="w-4 h-4" />
                             </button>
@@ -406,7 +427,7 @@ export default function RiskGroupListPage() {
                   disabled={page === 1}
                   className="px-3 py-2 text-sm font-medium text-slate-500 bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  이전
+                  Previous
                 </button>
                 <span className="px-3 py-2 text-sm text-slate-700">
                   {page} / {Math.ceil(riskGroupsData.totalCount / pageSize)}
@@ -416,7 +437,7 @@ export default function RiskGroupListPage() {
                   disabled={page >= Math.ceil(riskGroupsData.totalCount / pageSize)}
                   className="px-3 py-2 text-sm font-medium text-slate-500 bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  다음
+                  Next
                 </button>
               </nav>
             </div>
