@@ -45,14 +45,13 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
 
   // Manager instances
   const [treeDataManager] = useRiskStepTreeDataManager(riskGroupId || null, (event) => {
-    console.log('Tree data changed:', event);
     if (onDataUpdate) {
       onDataUpdate();
     }
   });
 
   const [searchManager] = useRiskStepSearchManager((searchState) => {
-    console.log('Search state changed:', searchState);
+    // Search state changed
   });
 
 
@@ -247,55 +246,36 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
 
   // Load initial data
   useEffect(() => {
-    console.log('🔍 RiskStepsView 데이터 로딩 시작:', { 
-      riskGroupId, 
-      flatItemsLength: flatItems?.length,
-      flatItems: flatItems,
-      treeDataManager: !!treeDataManager
-    });
-    
     if (!riskGroupId) {
-      console.log('❌ RiskGroupId가 없어서 빈 배열로 설정');
       setData([]);
       return;
     }
 
     if (!treeDataManager) {
-      console.log('❌ treeDataManager가 초기화되지 않음');
       setData([]);
       return;
     }
 
     // 🎯 flatItems가 아직 로드되지 않았다면 기다리기
     if (!isDataLoaded || !flatItems || flatItems.length === 0) {
-      console.log('⏳ 데이터가 아직 로드되지 않음. 대기 중...', { isDataLoaded, flatItemsLength: flatItems?.length });
       return;
     }
 
     try {
-      console.log('🔍 localStorage에서 데이터 로드 시도...');
-      
       const loadResult = treeDataManager.loadTreeData();
-      console.log('🔍 loadResult:', loadResult);
       
       if (loadResult.success && loadResult.data && Array.isArray(loadResult.data) && loadResult.data.length > 0) {
-        console.log('✅ localStorage에서 데이터 로드 성공:', loadResult.data.length, '개 항목');
-        
         // 🎯 localStorage 데이터에도 접두사 일관성 적용
-        console.log('🔧 localStorage 데이터에 접두사 일관성 적용 시작...');
         try {
           // TreeData를 FlatItems로 변환
           const flatItemsFromTree = treeDataManager.convertTreeDataToFlatItems(loadResult.data);
-          console.log('🔧 TreeData → FlatItems 변환 완료:', flatItemsFromTree.length, '개 항목');
           
           // 접두사 일관성 적용
           const consistentFlatItems = applyConsistentPrefixToFlatItems(flatItemsFromTree);
-          console.log('✅ localStorage 데이터 접두사 일관성 적용 완료:', consistentFlatItems.length, '개 항목');
           
           // 다시 TreeData로 변환
           const conversionResult = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
           if (conversionResult.success && conversionResult.data) {
-            console.log('✅ 일관성 적용된 TreeData 변환 완료:', conversionResult.data.length, '개 항목');
             setData(conversionResult.data);
             treeDataManager.saveTreeData(conversionResult.data);
           } else {
@@ -307,33 +287,19 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
           setData(loadResult.data);
         }
       } else {
-        console.log('🔍 flatItems에서 데이터 변환 시도...');
-        console.log('🔍 flatItems 데이터:', flatItems);
-        
         // 🎯 접두사 일관성 적용
-        console.log('🔧 접두사 일관성 적용 시작...', { flatItemsLength: flatItems.length });
-        console.log('🔧 원본 flatItems:', flatItems);
-        
         let consistentFlatItems;
         try {
           consistentFlatItems = applyConsistentPrefixToFlatItems(flatItems);
-          console.log('✅ 접두사 일관성 적용 완료:', consistentFlatItems.length, '개 항목');
-          console.log('🔍 일관성 적용된 데이터:', consistentFlatItems);
         } catch (error) {
           console.error('❌ 접두사 일관성 적용 실패:', error);
-          console.log('🔧 원본 flatItems로 계속 진행:', flatItems);
           consistentFlatItems = flatItems; // fallback to original
         }
         
         // Use consistent flatItems
         const conversionResult = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
-        console.log('🔍 TreeData 변환 결과:', conversionResult);
         
         if (conversionResult.success && conversionResult.data && Array.isArray(conversionResult.data)) {
-          console.log('✅ flatItems에서 데이터 변환 성공:', conversionResult.data.length, '개 항목');
-          console.log('🔍 변환된 TreeData:', conversionResult.data);
-          // 🎯 assignAutoNumbers 호출 제거 - 접두사 일관성만 적용
-          console.log('✅ 접두사 일관성 적용 완료 - assignAutoNumbers 생략');
           setData(conversionResult.data);
           treeDataManager.saveTreeData(conversionResult.data);
         } else {
