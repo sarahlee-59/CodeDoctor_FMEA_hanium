@@ -3,12 +3,12 @@ import type { AISettings, AIModelType } from '../../entities/aiPrediction/model'
 
 const AI_SETTINGS_KEY = 'fmea_ai_settings';
 
-// 🎯 기본 AI 설정
+// 🎯 기본 AI 설정 (환경변수 우선)
 const DEFAULT_AI_SETTINGS: AISettings = {
-  model: 'gemini-2.0-flash',
-  temperature: 0.7,
-  maxTokens: 2000,
-  deidentify: true
+  model: (import.meta.env.VITE_AI_DEFAULT_MODEL as any) || 'gemini-2.0-flash',
+  temperature: parseFloat(import.meta.env.VITE_AI_DEFAULT_TEMPERATURE || '0.7'),
+  maxTokens: parseInt(import.meta.env.VITE_AI_DEFAULT_MAX_TOKENS || '2000'),
+  deidentify: import.meta.env.VITE_AI_DEFAULT_DEIDENTIFY === 'true'
 };
 
 export function useAISettings() {

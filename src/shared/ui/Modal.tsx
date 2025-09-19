@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import React from 'react';
+import MotionModal from './MotionModal';
 
 interface ModalProps {
   isOpen: boolean;
@@ -7,7 +8,9 @@ interface ModalProps {
   title: string;
   children: ReactNode;
   footerContent?: ReactNode;
-  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full' | 'ultra';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
+  mobileSheet?: boolean;
+  closeOnBackdrop?: boolean;
 }
 
 interface UpdateConfirmModalProps {
@@ -42,25 +45,40 @@ const Modal: React.FC<ModalProps> = ({
   title, 
   children, 
   footerContent,
-  size = 'md'
+  size = 'md',
+  mobileSheet = true,
+  closeOnBackdrop = true
 }) => {
-  if (!isOpen) return null;
-
-  // 사이즈별 클래스 매핑
-  const sizeClasses = {
-    sm: 'w-1/3 max-w-sm',
-    md: 'w-2/5 max-w-md',
-    lg: 'w-3/4 max-w-2xl',
-    xl: 'w-11/12 max-w-5xl',
-    full: 'w-11/12 max-w-7xl',
-    ultra: 'w-11/12 max-w-[90vw]' // 🎯 화면 너비의 90%까지 확장
+  // 사이즈 매핑 (기존 size를 MotionModal의 maxWidth로 변환)
+  const sizeMapping = {
+    sm: 'sm' as const,
+    md: 'md' as const,
+    lg: 'lg' as const,
+    xl: 'xl' as const,
+    '2xl': '2xl' as const,
+    '3xl': '3xl' as const,
+    '4xl': '4xl' as const
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-      <div className={`bg-slate-800 rounded-lg shadow-xl p-4 ${sizeClasses[size]} relative border border-slate-600`}>
-        <div className="flex items-center space-x-2 mb-3 border-b border-slate-600 pb-2">
+    <MotionModal 
+      open={isOpen} 
+      onClose={onClose} 
+      maxWidth={sizeMapping[size] || 'md'}
+      mobileSheet={mobileSheet}
+      closeOnBackdrop={closeOnBackdrop}
+    >
+      <div className="p-4">
+        <div className="flex items-center justify-between mb-4 border-b border-slate-600 pb-3">
           <h2 className="text-lg font-semibold text-white">{title}</h2>
+          <button
+            className="text-gray-400 hover:text-white transition-colors"
+            onClick={onClose}
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
         
         <div className="py-2">
@@ -72,17 +90,8 @@ const Modal: React.FC<ModalProps> = ({
             {footerContent}
           </div>
         )}
-        
-        <button
-          className="absolute top-3 right-3 text-gray-400 hover:text-white transition-colors"
-          onClick={onClose}
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
       </div>
-    </div>
+    </MotionModal>
   );
 };
 
@@ -94,11 +103,9 @@ const UpdateConfirmModal: React.FC<UpdateConfirmModalProps> = ({
   newValue,
   title = 'Update Item'
 }) => {
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[100]">
-      <div className="bg-white rounded-lg shadow-xl p-6 max-w-2xl w-full mx-4 min-w-[600px]">
+    <MotionModal open={isOpen} onClose={onCancel} maxWidth="2xl" mobileSheet>
+      <div className="p-6">
         <div className="flex items-center mb-4">
           <div className="bg-yellow-100 p-2 rounded-full mr-3 flex-shrink-0">
             <svg className="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -106,12 +113,12 @@ const UpdateConfirmModal: React.FC<UpdateConfirmModalProps> = ({
                 d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.268 19.5c-.77.833.192 2.5 1.732 2.5z" />
             </svg>
           </div>
-          <h3 className="text-lg font-semibold text-gray-900 whitespace-nowrap">
+          <h3 className="text-lg font-semibold text-white whitespace-nowrap">
             {title}
           </h3>
         </div>
         
-        <div className="mb-6 text-sm text-gray-600">
+        <div className="mb-6 text-sm text-gray-300">
           <p className="text-base">
             Update{' '}
             <span className="bg-orange-100 text-orange-800 font-bold px-1 rounded text-sm">{originalValue}</span>
@@ -123,7 +130,7 @@ const UpdateConfirmModal: React.FC<UpdateConfirmModalProps> = ({
 
         <div className="flex justify-end space-x-3">
           <button
-            className="px-4 py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors"
+            className="px-4 py-2 text-gray-300 bg-gray-600 hover:bg-gray-500 rounded-md transition-colors"
             onClick={onCancel}
           >
             Cancel
@@ -136,7 +143,7 @@ const UpdateConfirmModal: React.FC<UpdateConfirmModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </MotionModal>
   );
 };
 
@@ -147,23 +154,21 @@ const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
   itemName,
   title = 'Delete Item'
 }) => {
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[100]">
-      <div className="bg-white rounded-lg shadow-xl p-6 max-w-2xl w-full mx-4 min-w-[600px]">
+    <MotionModal open={isOpen} onClose={onCancel} maxWidth="2xl" mobileSheet>
+      <div className="p-6">
         <div className="flex items-center mb-4">
           <div className="bg-red-100 p-2 rounded-full mr-3 flex-shrink-0">
             <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
             </svg>
           </div>
-          <h3 className="text-lg font-semibold text-gray-900 whitespace-nowrap">
+          <h3 className="text-lg font-semibold text-white whitespace-nowrap">
             {title}
           </h3>
         </div>
         
-        <div className="mb-6 text-sm text-gray-600">
+        <div className="mb-6 text-sm text-gray-300">
           <p className="text-base">
             Are you sure you want to delete{' '}
             <span className="bg-orange-100 text-orange-800 font-bold px-1 rounded text-sm">{itemName}</span>
@@ -173,7 +178,7 @@ const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
 
         <div className="flex justify-end space-x-3">
           <button
-            className="px-4 py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors"
+            className="px-4 py-2 text-gray-300 bg-gray-600 hover:bg-gray-500 rounded-md transition-colors"
             onClick={onCancel}
           >
             Cancel
@@ -186,7 +191,7 @@ const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </MotionModal>
   );
 };
 
@@ -198,23 +203,21 @@ const CreateConfirmModal: React.FC<CreateConfirmModalProps> = ({
   isCancelMode = false,
   title = 'Create Item'
 }) => {
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[100]">
-      <div className="bg-white rounded-lg shadow-xl p-6 max-w-2xl w-full mx-4 min-w-[600px]">
+    <MotionModal open={isOpen} onClose={onCancel} maxWidth="2xl" mobileSheet>
+      <div className="p-6">
         <div className="flex items-center mb-4">
           <div className="bg-blue-100 p-2 rounded-full mr-3 flex-shrink-0">
             <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
             </svg>
           </div>
-          <h3 className="text-lg font-semibold text-gray-900 whitespace-nowrap">
+          <h3 className="text-lg font-semibold text-white whitespace-nowrap">
             {title}
           </h3>
         </div>
         
-        <div className="mb-6 text-sm text-gray-600">
+        <div className="mb-6 text-sm text-gray-300">
           <p className="text-base">
             {isCancelMode ? (
               <>
@@ -234,7 +237,7 @@ const CreateConfirmModal: React.FC<CreateConfirmModalProps> = ({
 
         <div className="flex justify-end space-x-3">
           <button
-            className="px-4 py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors"
+            className="px-4 py-2 text-gray-300 bg-gray-600 hover:bg-gray-500 rounded-md transition-colors"
             onClick={onCancel}
           >
             Cancel
@@ -247,7 +250,7 @@ const CreateConfirmModal: React.FC<CreateConfirmModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </MotionModal>
   );
 };
 

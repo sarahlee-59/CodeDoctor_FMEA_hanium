@@ -714,14 +714,6 @@ const RiskFlowChartViewInner: React.FC<RiskFlowChartViewProps> = ({
       
       setNodes(newNodes);
       setEdges(newEdges);
-      
-      // 🎯 Flow 차트 요약
-      console.log('📊 Flow 차트 요약:', {
-        노드: newNodes.length,
-        엣지: newEdges.length,
-        데이터: flatItems.length,
-        RT업데이트: rtUpdateEnabled
-      });
     }
   }, [flatItems, expandedProcesses, expandedSteps, isLocked, finalGoal, rtUpdateEnabled]);
 

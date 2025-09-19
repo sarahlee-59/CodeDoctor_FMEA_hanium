@@ -3,7 +3,7 @@ import type { NodeFile, FailureModeRecommendation } from '../../../../entities/a
 import { useAISettings } from '../../AISetting/hooks/useAISettings';
 import MultiNodeSelector from './MultiNodeSelector';
 import RecommendationResults from './RecommendationResults';
-import Modal from '../../../../shared/ui/Modal';
+import MotionModal from '../../../../shared/ui/MotionModal';
 
 interface FailureModeRecommendationModalProps {
   isOpen: boolean;
@@ -112,8 +112,20 @@ const FailureModeRecommendationModal: React.FC<FailureModeRecommendationModalPro
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="AI 실패모드 추천">
-      <div className="space-y-6">
+    <MotionModal open={isOpen} onClose={handleClose} maxWidth="4xl" mobileSheet>
+      <div className="p-6">
+        <div className="flex items-center justify-between mb-6 border-b border-slate-600 pb-4">
+          <h2 className="text-xl font-semibold text-white">AI 실패모드 추천</h2>
+          <button
+            className="text-gray-400 hover:text-white transition-colors"
+            onClick={handleClose}
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div className="space-y-6">
         {/* 노드 선택 섹션 */}
         <div>
           <h3 className="text-lg font-semibold text-gray-900 mb-3">
@@ -226,8 +238,9 @@ const FailureModeRecommendationModal: React.FC<FailureModeRecommendationModalPro
             />
           </div>
         )}
+        </div>
       </div>
-    </Modal>
+    </MotionModal>
   );
 };
 

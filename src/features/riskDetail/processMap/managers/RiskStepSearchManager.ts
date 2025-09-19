@@ -26,7 +26,6 @@ export class RiskStepSearchManager implements BaseManager {
   }
 
   cleanup(): void {
-    console.log('RiskStepSearchManager 정리');
     this.resetSearch();
     this.onStateChange = undefined;
   }
@@ -348,7 +347,6 @@ export class RiskStepSearchManager implements BaseManager {
    * 상태 변경 알림
    */
   private notifyStateChange(): void {
-    console.log('🔍 Search state changed:', this.searchState);
     this.onStateChange?.(this.searchState);
   }
 

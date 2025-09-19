@@ -4,6 +4,9 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { createSimplePrompt, createSpecializedPrompt } from '../../../../shared/lib/prompts';
 import { addFlatItem, updateFlatItem, getFlatItemsForRiskGroup } from '../../../../entities/flatItem';
+import type { FlatItem } from '../../../../entities/flatItem';
+import type { TreeNodeData } from '../../../riskDetail/_types/types';
+import { useRiskDetail } from '../../../riskDetail/_model/useRiskDetail';
 import { useAISettings } from '../../AISetting/hooks/useAISettings';
 import AnalyzeRenderer from '../../../../shared/ui/aiRenderers/AnalyzeRenderer';
 import PredictRenderer from '../../../../shared/ui/aiRenderers/PredictRenderer';
@@ -221,6 +224,82 @@ const AIChatBot: React.FC<AIChatBotProps> = ({ stepName, riskId }) => {
     riskId: 1,
     selectedLocation: null
   });
+
+  // 🎯 useRiskDetail 훅 사용 (FMEA Table과 동일한 방식)
+  const { flatItems, isLoading: isDataLoading } = useRiskDetail(riskId || null);
+
+  // 🎯 트리 구조를 TreeNodeData로 변환 (메모이제이션으로 최적화)
+  const getTreeStructure = useCallback((): TreeNodeData[] => {
+    if (!flatItems.length) return [];
+    
+    // FlatItem을 TreeNodeData로 변환하는 함수
+    const convertFlatItemsToTreeData = (flatItems: FlatItem[]): TreeNodeData[] => {
+      const itemMap = new Map<string, TreeNodeData>();
+      
+      // 모든 아이템을 Map에 추가
+      flatItems.forEach(item => {
+        itemMap.set(item.id, {
+          ...item,
+          children: [],
+          isOpen: true,
+          isSelected: false,
+          isEditing: false
+        });
+      });
+      
+      // 부모-자식 관계 구성
+      const rootItems: TreeNodeData[] = [];
+      flatItems.forEach(item => {
+        const treeNode = itemMap.get(item.id)!;
+        
+        if (item.parentId === null) {
+          rootItems.push(treeNode);
+        } else {
+          const parent = itemMap.get(item.parentId);
+          if (parent) {
+            if (!parent.children) parent.children = [];
+            parent.children.push(treeNode);
+          }
+        }
+      });
+      
+      // 각 레벨에서 order 순으로 정렬
+      const sortByOrder = (items: TreeNodeData[]) => {
+        items.sort((a, b) => a.order - b.order);
+        items.forEach(item => {
+          if (item.children && item.children.length > 0) {
+            sortByOrder(item.children);
+          }
+        });
+      };
+      
+      sortByOrder(rootItems);
+      return rootItems;
+    };
+
+    return convertFlatItemsToTreeData(flatItems);
+  }, [flatItems]);
+
+  // 🎯 선택된 노드의 전체 경로 생성
+  const getNodePath = useCallback((nodeId: string | null): string => {
+    if (!nodeId || !flatItems.length) return '루트';
+    
+    const buildPath = (itemId: string): string[] => {
+      const item = flatItems.find(i => i.id === itemId);
+      if (!item) return [];
+      
+      const fullName = item.name;
+      
+      if (item.parentId) {
+        return [...buildPath(item.parentId), fullName];
+      } else {
+        return [fullName];
+      }
+    };
+    
+    const pathArray = buildPath(nodeId);
+    return pathArray.length > 0 ? pathArray.join(' > ') : '루트';
+  }, [flatItems]);
 
   // 🎯 AI 설정 모달 상태
   const [aiSettingsModal, setAiSettingsModal] = useState(false);
@@ -605,7 +684,8 @@ Please generate an FMEA Failure Mode based on this prediction data. The generate
   };
 
   const handleAddToDatabase = (data: any) => {
-    const { fmeaData, selectedLocation } = data;
+    const { selectedLocation } = data;
+    const fmeaData = data; // data 자체가 fmeaData
     console.log('📊 Adding FMEA to database:', { fmeaData, selectedLocation });
     
     if (!riskId) {
@@ -615,10 +695,10 @@ Please generate an FMEA Failure Mode based on this prediction data. The generate
 
     // FMEA Table의 handleAdd와 동일한 로직 구현
     try {
-      // 1. 새로운 FlatItem 생성
+      // 1. 새로운 FlatItem 생성 (선택된 위치에)
       const newFlatItem = addFlatItem(
         riskId,
-        selectedLocation.stepId || selectedLocation.majorProcessId,
+        selectedLocation?.selectedParentId || null, // 선택된 부모 ID 사용
         fmeaData.potentialFailureModes || 'New Failure Mode',
         false // isFolder = false (Failure Mode는 폴더가 아님)
       );
@@ -666,14 +746,22 @@ Please generate an FMEA Failure Mode based on this prediction data. The generate
         }
       });
 
-      // 4. 성공 메시지 표시
-      alert(`✅ FMEA Failure Mode가 성공적으로 저장되었습니다!\n\n위치: ${selectedLocation.majorProcessName} > ${selectedLocation.stepName}${selectedLocation.substepName ? ` > ${selectedLocation.substepName}` : ''}\n\nFailure Mode: ${fmeaData.potentialFailureModes}`);
+      // 4. FlatItems는 useRiskDetail에서 자동으로 업데이트됨
 
-      // 5. 모달 닫기
+      // 5. 성공 메시지 표시
+      alert(`✅ FMEA Failure Mode가 성공적으로 저장되었습니다!\n\n위치: ${selectedLocation?.selectedParentPath || '루트'}\n\nFailure Mode: ${fmeaData.potentialFailureModes}`);
+
+      // 6. 모달 닫기
       handleCloseDbAddModal();
 
-      // 6. 페이지 새로고침을 위한 이벤트 발생 (선택사항)
-      window.dispatchEvent(new Event('fmea-data-updated'));
+      // 7. 전역 이벤트 발생으로 다른 컴포넌트들에 데이터 변경 알림
+      window.dispatchEvent(new CustomEvent('fmea-data-updated', {
+        detail: {
+          riskGroupId: riskId,
+          action: 'add',
+          itemId: newFlatItem.id
+        }
+      }));
 
     } catch (error) {
       console.error('FMEA 데이터 저장 실패:', error);
@@ -1248,8 +1336,12 @@ Please generate an FMEA Failure Mode based on this prediction data. The generate
       <DBAddModal
         isOpen={dbAddModal.isOpen}
         onClose={handleCloseDbAddModal}
-        data={{ fmeaData: dbAddModal.fmeaData, selectedLocation: dbAddModal.selectedLocation }}
+        data={dbAddModal.fmeaData}
         onAdd={handleAddToDatabase}
+        riskGroupId={riskId}
+        flatItems={flatItems}
+        getTreeStructure={getTreeStructure}
+        getNodePath={getNodePath}
       />
 
       {/* 🎯 AI Settings Modal */}

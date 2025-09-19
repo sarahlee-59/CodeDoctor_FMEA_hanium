@@ -58,7 +58,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
 
   const editManagerCallbacks: EditManagerCallbacks = {
     onNodeCreate: (nodeId: string, finalTitle: string) => {
-      console.log('? onNodeCreate 시작:', nodeId, finalTitle);
       
       // 임시 노드를 실제 노드로 변환
       const updateNodeInTree = (nodes: RiskStepNode[]): RiskStepNode[] => {
@@ -69,7 +68,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
               generateStepGroupId() : 
               generateStepId(riskGroupId!);
             
-            console.log('? ID 변환:', nodeId, '->', realId);
             
             const updatedNode = {
               ...node,
@@ -79,9 +77,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
             };
             
             // FlatItem으로 저장
-            console.log('? FlatItem 저장 시작:', realId);
             const saved = treeDataManager.updateNode(realId, updatedNode);
-            console.log('? FlatItem 저장 결과:', saved);
             
             return updatedNode;
           } else if (node.children) {
@@ -98,21 +94,16 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       const numberedData = treeDataManager.assignAutoNumbers(updatedData);
       setData(numberedData);
       
-      console.log('? 전체 트리 데이터 저장 시작');
       const saveResult = treeDataManager.saveTreeData(numberedData);
-      console.log('? 전체 트리 데이터 저장 결과:', saveResult);
       
       // 새로운 노드 추가 후 ProcessFlowChart에 즉시 반영
       if (onDataUpdate) {
         setTimeout(() => {
-          console.log('? 상위 컴포넌트 업데이트 호출');
-          onDataUpdate();
+        onDataUpdate();
         }, 100);
       }
     },
     onNodeUpdate: (nodeId: string, newName: string) => {
-      console.log('? onNodeUpdate 시작:', nodeId, newName);
-      
       // 노드 이름 업데이트
       const updateNodeName = (nodes: RiskStepNode[]): RiskStepNode[] => {
         return nodes.map(node => {
@@ -123,14 +114,10 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
             const cleanValue = newName.trim() || 'Untitled';
             const updatedName = numberPart ? `${numberPart}${cleanValue}` : cleanValue;
             
-            console.log('? 노드 이름 업데이트:', node.name, '->', updatedName);
-            
             const updatedNode = { ...node, name: updatedName };
             
             // FlatItem 업데이트
-            console.log('? FlatItem 업데이트 시작:', nodeId);
             const updateResult = treeDataManager.updateNode(nodeId, { name: updatedName });
-            console.log('? FlatItem 업데이트 결과:', updateResult);
             
             return updatedNode;
           } else if (node.children) {
@@ -144,15 +131,12 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       const numberedData = treeDataManager.assignAutoNumbers(updatedData);
       setData(numberedData);
       
-      console.log('? 전체 트리 데이터 저장 시작');
       const saveResult = treeDataManager.saveTreeData(numberedData);
-      console.log('? 전체 트리 데이터 저장 결과:', saveResult);
       
       // 노드 업데이트 후 ProcessFlowChart에 즉시 반영
       if (onDataUpdate) {
         setTimeout(() => {
-          console.log('? 상위 컴포넌트 업데이트 호출 (업데이트)');
-          onDataUpdate();
+        onDataUpdate();
         }, 100);
       }
     },
@@ -194,7 +178,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       // ? 노드 삭제 후 ProcessFlowChart에 즉시 반영
       if (onDataUpdate) {
         setTimeout(() => {
-          console.log('? 상위 컴포넌트 업데이트 호출 (삭제)');
           onDataUpdate();
         }, 100);
       }
@@ -335,25 +318,11 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
 
   // 🎯 EditManager 로그 - 편집 모드 활성화 시에만 출력
   useEffect(() => {
-    if (editingState.editingNodeId) {
-      console.log('📊 EditManager 활성화:', {
-        편집중: editingState.editingNodeId,
-        편집값: editingState.editingValue,
-        팝업: popupState.showDeleteConfirm || popupState.showNewContentConfirm
-      });
-    }
+    // EditManager 상태 모니터링
   }, [editingState.editingNodeId, editingState.editingValue, popupState.showDeleteConfirm, popupState.showNewContentConfirm]);
 
-  // ? 상태 변경 로깅 (중복 제거)
   useEffect(() => {
-    // 상태 변경 시에만 요약 출력
-    if (isSearching || editingState.editingNodeId) {
-      console.log('📊 ProcessMap 상태 요약:', {
-        검색: isSearching,
-        편집: !!editingState.editingNodeId,
-        데이터: data.length
-      });
-    }
+    // 상태 변경 모니터링
   }, [searchTerm, isSearchExpanded, isSearching, editingState, data.length]);
 
   // ✅ 개선: useMemo 사용으로 불필요한 재계산 방지
@@ -441,7 +410,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
         
         // 편집 중인 input 요소 외부를 클릭한 경우
         if (editingInput && !editingInput.contains(target)) {
-          console.log('?? 편집 모드 외부 클릭 감지 - 편집 취소');
           const currentNode = findNodeInData(data, editingState.editingNodeId);
           if (currentNode) {
             editManager.cancelEdit(currentNode);
@@ -531,11 +499,9 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
   };
 
   const handleSearchTermChange = (term: string) => {
-    console.log('? 검색어 변경:', term);
     
     // 검색 시작 시 현재 확장 상태 저장
     if (!isSearching && term) {
-      console.log('? 검색 시작 - 현재 확장 상태 저장:', expandedIds);
       searchManager.setOriginalExpandedIds(expandedIds);
     }
     
@@ -555,7 +521,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       // ? 드래그&드롭 후 상위 컴포넌트에 데이터 변경 알림
       if (onDataUpdate) {
         setTimeout(() => {
-          console.log('? 드래그&드롭 완료 - 상위 컴포넌트 업데이트 호출');
           onDataUpdate();
         }, 100);
       }
@@ -653,33 +618,27 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                         placeholder="Search..."
                         value={searchTerm}
                         onChange={(e) => {
-                          console.log('? 입력값 변경:', e.target.value);
                           handleSearchTermChange(e.target.value);
                         }}
                         onKeyDown={(e) => {
-                          console.log('? 키 입력:', e.key);
                           
                           if (e.nativeEvent.isComposing) return;
                           
                           if (e.key === 'Escape') {
                             e.preventDefault();
                             e.stopPropagation();
-                            console.log('? ESC 키 - 검색 닫기');
                             searchManager.toggleSearchExpanded();
                           } else if (e.key === 'Enter') {
                             e.preventDefault();
                             e.stopPropagation();
-                            console.log('? Enter 키 - 검색 필드 포커스 해제');
                             if (searchInputRef.current) {
                               searchInputRef.current.blur();
                             }
                           }
                         }}
                         onBlur={() => {
-                          console.log('? 검색 필드 포커스 해제');
                         }}
                         onFocus={() => {
-                          console.log('? 검색필드 포커스');
                         }}
                         className="w-64 px-3 py-1.5 pr-8 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                         autoFocus
@@ -789,18 +748,15 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                       placeholder="Search..."
                       value={searchTerm}
                       onChange={(e) => {
-                        console.log('? 입력값 변경:', e.target.value);
                         handleSearchTermChange(e.target.value);
                       }}
                       onKeyDown={(e) => {
-                        console.log('? 키 입력:', e.key);
                         
                         if (e.nativeEvent.isComposing) return;
                         
                         if (e.key === 'Escape') {
                           e.preventDefault();
                           e.stopPropagation();
-                          console.log('? ESC 키 - 검색 닫기');
                           searchManager.toggleSearchExpanded();
                           
                           // 🎯 로컬 상태 즉시 업데이트 (UI 반응성 향상)
@@ -808,17 +764,14 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                         } else if (e.key === 'Enter') {
                           e.preventDefault();
                           e.stopPropagation();
-                          console.log('? Enter 키 - 검색 필드 포커스 해제');
                           if (searchInputRef.current) {
                             searchInputRef.current.blur();
                           }
                         }
                       }}
                       onBlur={() => {
-                        console.log('? 검색 필드 포커스 해제');
                       }}
                       onFocus={() => {
-                        console.log('? 검색 필드 포커스');
                       }}
                       className="w-64 px-3 py-1.5 pr-8 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                       autoFocus
@@ -850,11 +803,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
               {/* Search toggle button */}
               <button
                 onClick={() => {
-                  console.log('? 검색 토글 버튼 클릭:', {
-                    현재상태: isSearchExpanded,
-                    새상태: !isSearchExpanded
-                  });
-                  
                   searchManager.toggleSearchExpanded();
                   
                   // 🎯 로컬 상태 즉시 업데이트 (UI 반응성 향상)
@@ -864,7 +812,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                   if (!isSearchExpanded) {
                     setTimeout(() => {
                       if (searchInputRef.current) {
-                        console.log('? 검색 필드에 포커스 설정');
                         searchInputRef.current.focus();
                       }
                     }, 100);
@@ -912,7 +859,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
             </p>
             <button
               onClick={() => {
-                console.log('? 검색 초기화 버튼 클릭');
                 handleSearchTermChange('');
                 // 🎯 강제 리렌더링 제거 - React의 자연스러운 상태 업데이트 사용
                 // forceUpdate(prev => prev + 1);
@@ -960,13 +906,10 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                 }
               }}
               onNodeEdit={(nodeId: string, newName: string) => {
-                console.log('? onNodeEdit 호출:', nodeId, newName);
-                
                 // 빈 문자열은 취소 신호
                 if (newName === '') {
                   const currentNode = findNodeInData(data, nodeId);
                   if (currentNode) {
-                    console.log('? 편집 취소 신호 감지');
                     editManager.cancelEdit(currentNode);
                   }
                   return;
@@ -974,10 +917,9 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                 
                 const currentNode = findNodeInData(data, nodeId);
                 if (currentNode) {
-                  console.log('? 편집 확정 처리:', (currentNode as any).name, '->', newName);
                   editManager.confirmEdit(currentNode, newName);
                 } else {
-                  console.error('? 노드를 찾을 수 없음:', nodeId);
+                  console.error('노드를 찾을 수 없음:', nodeId);
                 }
               }}
               onNodeDelete={(nodeId: string) => {
@@ -1018,10 +960,8 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                   setExpandedIds(prev => {
                     // 이미 확장된 폴더인지 확인
                     if (prev.has(parentId)) {
-                      console.log('? 부모 폴더가 이미 확장되어 있음:', parentId);
                       return prev; // 변경 없이 반환
                     }
-                    console.log('? 부모 폴더 확장:', parentId);
                     return new Set([...prev, parentId]);
                   });
                 }

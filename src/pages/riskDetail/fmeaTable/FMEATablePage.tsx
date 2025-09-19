@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useRiskDetail } from '../../../features/riskDetail/_model/useRiskDetail';
 import FMEATableView from '../../../features/riskDetail/fmeaTable/FMEATableView';
@@ -16,6 +16,23 @@ export default function FMEATablePage() {
   const { riskGroup, flatItems, isLoading, error, updateRiskGroupInfo } = useRiskDetail(parsedRiskGroupId);
   const propertyModal = useModal(false);
   const [activeTab, setActiveTab] = useState('fmea-table');
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  // AI ChatBot에서 데이터 추가 시 자동 새로고침
+  useEffect(() => {
+    const handleDataUpdate = (event: CustomEvent) => {
+      if (event.detail?.riskGroupId === parsedRiskGroupId) {
+        console.log('🔄 FMEA 데이터 업데이트 감지, 컴포넌트 새로고침');
+        setRefreshKey(prev => prev + 1);
+      }
+    };
+
+    window.addEventListener('fmea-data-updated', handleDataUpdate as EventListener);
+    
+    return () => {
+      window.removeEventListener('fmea-data-updated', handleDataUpdate as EventListener);
+    };
+  }, [parsedRiskGroupId]);
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
@@ -111,6 +128,7 @@ export default function FMEATablePage() {
     >
       <div className="h-full">
         <FMEATableView 
+          key={refreshKey}
           riskGroupId={riskGroup.id}
           flatItems={flatItems}
         />
