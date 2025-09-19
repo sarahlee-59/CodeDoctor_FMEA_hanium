@@ -51,6 +51,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
   });
 
   const [searchManager] = useRiskStepSearchManager((searchState) => {
+    // Search state changed
   });
 
 
@@ -103,7 +104,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       }
     },
     onNodeUpdate: (nodeId: string, newName: string) => {
-      
       // 노드 이름 업데이트
       const updateNodeName = (nodes: RiskStepNode[]): RiskStepNode[] => {
         return nodes.map(node => {
@@ -113,8 +113,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
             const numberPart = autoNumberMatch ? autoNumberMatch[0] : '';
             const cleanValue = newName.trim() || 'Untitled';
             const updatedName = numberPart ? `${numberPart}${cleanValue}` : cleanValue;
-            
-            
             const updatedNode = { ...node, name: updatedName };
             
             // FlatItem 업데이트
@@ -198,17 +196,15 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
 
   // 매번 최신 콜백들을 설정
   useEffect(() => {
-    
     // callbacks 업데이트
     editManager.setCallbacks(editManagerCallbacks);
     
     // onStateChange 콜백 업데이트
     editManager.setOnStateChange(() => {
-      
       // ? 강제 리렌더링만 수행 - 확장 상태는 React가 자동으로 유지함
       forceUpdate(prev => prev + 1);
     });
-    
+
   }); // 의존성 배열 없이 매번 실행
 
   // Refs
@@ -231,7 +227,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
 
   // Load initial data
   useEffect(() => {
-    
     if (!riskGroupId) {
       setData([]);
       return;
@@ -248,11 +243,11 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
     }
 
     try {
-      
+
       const loadResult = treeDataManager.loadTreeData();
       
       if (loadResult.success && loadResult.data && Array.isArray(loadResult.data) && loadResult.data.length > 0) {
-        
+
         // 🎯 localStorage 데이터에도 접두사 일관성 적용
         try {
           // TreeData를 FlatItems로 변환
@@ -272,10 +267,8 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
         } catch (error) {
           setData(loadResult.data);
         }
-      } else {
-        
+      } else {  
         // 🎯 접두사 일관성 적용
-        
         let consistentFlatItems;
         try {
           consistentFlatItems = applyConsistentPrefixToFlatItems(flatItems);
@@ -319,13 +312,11 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
   const editingState = editManager.getEditingState();
   const popupState = editManager.getPopupState();
 
-
   // ✅ 개선: useMemo 사용으로 불필요한 재계산 방지
   const filteredData = useMemo(() => {
     if (!isValidData(data)) {
       return [];
     }
-    
     
     if (!searchTerm) {
       return data;
@@ -342,7 +333,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
     if (!isValidData(data)) {
       return;
     }
-    
     
     if (searchTerm && isSearching) {
       // 🎯 검색 중: 검색 결과를 보여주기 위해 필요한 폴더들만 확장
@@ -792,7 +782,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
               {/* Search toggle button */}
               <button
                 onClick={() => {
-                  
                   searchManager.toggleSearchExpanded();
                   
                   // 🎯 로컬 상태 즉시 업데이트 (UI 반응성 향상)
@@ -896,7 +885,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                 }
               }}
               onNodeEdit={(nodeId: string, newName: string) => {
-                
                 // 빈 문자열은 취소 신호
                 if (newName === '') {
                   const currentNode = findNodeInData(data, nodeId);

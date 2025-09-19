@@ -2,42 +2,39 @@ import { getFlatItemsForRiskGroup } from '../../../entities/flatItem';
 import { getFMEAItemsForRiskGroup } from '../../../entities/fmeaData';
 import type { RiskMatrixData, ResidualRiskSummary } from '../types';
 
-// °ªÀ» Æ¯Á¤ ¹üÀ§·Î ¸ÅÇÎÇÏ´Â ÇïÆÛ ÇÔ¼ö
+// ï¿½ï¿½ï¿½ï¿½ Æ¯ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ô¼ï¿½
 export const mapValueToRange = (value: number, min: number, max: number, targetMin: number, targetMax: number): number => {
-  if (min === max) return targetMin; // ¸ðµç °ªÀÌ µ¿ÀÏÇÑ °æ¿ì
+  if (min === max) return targetMin; // ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½
   
   const normalized = (value - min) / (max - min);
   const mapped = normalized * (targetMax - targetMin) + targetMin;
   
-  // 1-5 ¹üÀ§·Î Á¦ÇÑÇÏ°í ¹Ý¿Ã¸²
+  // 1-5 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï°ï¿½ ï¿½Ý¿Ã¸ï¿½
   return Math.max(1, Math.min(5, Math.round(mapped)));
 };
 
-// Residual Risk Matrix µ¥ÀÌÅÍ »ý¼º (À§Çè ÅëÁ¦ Á¶Ä¡ Àû¿ë ÈÄ)
+// Residual Risk Matrix ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ (ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½)
 export const generateResidualRiskMatrix = (riskGroupId: number): RiskMatrixData[] => {
   if (!riskGroupId) return [];
   
   const matrixData: RiskMatrixData[] = [];
   
-  // ½ÇÁ¦ DB¿¡¼­ FMEA ¾ÆÀÌÅÛµéÀ» °¡Á®¿À±â
+  // ï¿½ï¿½ï¿½ï¿½ DBï¿½ï¿½ï¿½ï¿½ FMEA ï¿½ï¿½ï¿½ï¿½ï¿½Ûµï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   const flatItems = getFlatItemsForRiskGroup(riskGroupId);
-  console.log('? ReportPage - FlatItems for riskGroupId:', riskGroupId, flatItems);
   
-  // FMEA µ¥ÀÌÅÍ°¡ ÀÖ´Â Failure Mode ¾ÆÀÌÅÛµé¸¸ ÇÊÅÍ¸µ
+  // FMEA ï¿½ï¿½ï¿½ï¿½ï¿½Í°ï¿½ ï¿½Ö´ï¿½ Failure Mode ï¿½ï¿½ï¿½ï¿½ï¿½Ûµé¸¸ ï¿½ï¿½ï¿½Í¸ï¿½
   const fmeaItems = getFMEAItemsForRiskGroup(riskGroupId);
   const failureModeItems = flatItems.filter(item => 
     item.level === 2 && 
     !item.isFolder && 
     fmeaItems.some(fmea => fmea.flatItemId === item.id)
   );
-  console.log('? ReportPage - Failure mode items with FMEA data:', failureModeItems);
   
   if (failureModeItems.length === 0) {
-    console.log('?? ReportPage - No failure mode items found');
     return [];
   }
   
-  // ¸ðµç FMEA µ¥ÀÌÅÍÀÇ ½ÇÁ¦ ¹üÀ§ °è»ê
+  // ï¿½ï¿½ï¿½ FMEA ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½
   const allOValues = fmeaItems.map(fmea => Number(fmea.avgO)).filter(val => !isNaN(val) && val > 0);
   const allSValues = fmeaItems.map(fmea => Number(fmea.avgS)).filter(val => !isNaN(val) && val > 0);
   
@@ -46,14 +43,13 @@ export const generateResidualRiskMatrix = (riskGroupId: number): RiskMatrixData[
   const minS = Math.min(...allSValues);
   const maxS = Math.max(...allSValues);
   
-  console.log('? Data ranges - O:', { min: minO, max: maxO }, 'S:', { min: minS, max: maxS });
   
-  // °¢ Failure ModeÀÇ FMEA µ¥ÀÌÅÍ¸¦ »ç¿ëÇÏ¿© ¸ÅÆ®¸¯½º »ý¼º
+  // ï¿½ï¿½ Failure Modeï¿½ï¿½ FMEA ï¿½ï¿½ï¿½ï¿½ï¿½Í¸ï¿½ ï¿½ï¿½ï¿½ï¿½Ï¿ï¿½ ï¿½ï¿½Æ®ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
   let processedCount = 0;
   let skippedCount = 0;
   
   failureModeItems.forEach((item) => {
-    // FMEA µ¥ÀÌÅÍ °¡Á®¿À±â
+    // FMEA ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     const fmeaItem = fmeaItems.find(fmea => fmea.flatItemId === item.id);
     
     if (fmeaItem) {
@@ -62,13 +58,13 @@ export const generateResidualRiskMatrix = (riskGroupId: number): RiskMatrixData[
       const avgD = Number(fmeaItem.avgD) || 1;
       processedCount++;
     
-      // µ¿ÀûÀ¸·Î 1-5 ¹üÀ§·Î ¸ÅÇÎ (½ÇÁ¦ µ¥ÀÌÅÍ ¹üÀ§ »ç¿ë)
+      // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ 1-5 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ (ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½)
       const residualProbability = mapValueToRange(avgO, minO, maxO, 1, 5);
       const residualSeverity = mapValueToRange(avgS, minS, maxS, 1, 5);
       const residualRPN = residualProbability * residualSeverity * avgD;
       
-      // µ¿ÀûÀ¸·Î Acceptable ¿µ¿ª °è»ê (RPN ±â¹Ý)
-      const isAcceptable = residualRPN <= 50; // RPN 50 ÀÌÇÏ¸¦ Acceptable·Î Á¤ÀÇ
+      // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Acceptable ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ (RPN ï¿½ï¿½ï¿½)
+      const isAcceptable = residualRPN <= 50; // RPN 50 ï¿½ï¿½ï¿½Ï¸ï¿½ Acceptableï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
       
       const existingIndex = matrixData.findIndex(
         matrixItem => matrixItem.probability === residualProbability && matrixItem.severity === residualSeverity
@@ -85,22 +81,15 @@ export const generateResidualRiskMatrix = (riskGroupId: number): RiskMatrixData[
         });
       }
     } else {
-      // FMEA µ¥ÀÌÅÍ°¡ ¾ø´Â °æ¿ì °Ç³Ê¶Ù±â
-      console.log('?? Item without FMEA data, skipping:', item);
+      // FMEA ï¿½ï¿½ï¿½ï¿½ï¿½Í°ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½Ç³Ê¶Ù±ï¿½
       skippedCount++;
     }
   });
   
-  console.log(`? Matrix generation summary:`);
-  console.log(`- Total failure mode items: ${failureModeItems.length}`);
-  console.log(`- Processed items: ${processedCount}`);
-  console.log(`- Skipped items: ${skippedCount}`);
-  console.log(`- Matrix data:`, matrixData);
   
-  // µ¥ÀÌÅÍ°¡ ¾ø´Â °æ¿ì¿¡¸¸ ±âº» ¸ÅÆ®¸¯½º ±¸Á¶ »ý¼º
+  // ï¿½ï¿½ï¿½ï¿½ï¿½Í°ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ì¿¡ï¿½ï¿½ ï¿½âº» ï¿½ï¿½Æ®ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
   if (matrixData.length === 0) {
-    console.log('?? ReportPage - No FMEA data found, creating empty matrix');
-    // 5x5 ¸ÅÆ®¸¯½ºÀÇ ¸ðµç ¼¿À» 0À¸·Î ÃÊ±âÈ­
+    // 5x5 ï¿½ï¿½Æ®ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ 0ï¿½ï¿½ï¿½ï¿½ ï¿½Ê±ï¿½È­
     for (let prob = 1; prob <= 5; prob++) {
       for (let sev = 1; sev <= 5; sev++) {
         const isAcceptable = (prob === 1 && sev <= 4) || (prob === 2 && sev <= 3) || (prob === 3 && sev <= 2) || (prob === 4 && sev === 1);
@@ -113,8 +102,7 @@ export const generateResidualRiskMatrix = (riskGroupId: number): RiskMatrixData[
       }
     }
   } else {
-    // µ¥ÀÌÅÍ°¡ ÀÖ´Â °æ¿ì, ´©¶ôµÈ ¼¿µé¸¸ 0À¸·Î Ã¤¿ò
-    console.log('? ReportPage - Matrix data generated, filling missing cells');
+    // ï¿½ï¿½ï¿½ï¿½ï¿½Í°ï¿½ ï¿½Ö´ï¿½ ï¿½ï¿½ï¿½, ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½é¸¸ 0ï¿½ï¿½ï¿½ï¿½ Ã¤ï¿½ï¿½
     const existingCells = new Set(matrixData.map(item => `${item.probability}-${item.severity}`));
     
     for (let prob = 1; prob <= 5; prob++) {
@@ -132,7 +120,7 @@ export const generateResidualRiskMatrix = (riskGroupId: number): RiskMatrixData[
       }
     }
     
-    // probability¿Í severity ¼øÀ¸·Î Á¤·Ä
+    // probabilityï¿½ï¿½ severity ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
     matrixData.sort((a, b) => {
       if (a.probability !== b.probability) {
         return a.probability - b.probability;
@@ -140,13 +128,12 @@ export const generateResidualRiskMatrix = (riskGroupId: number): RiskMatrixData[
       return a.severity - b.severity;
     });
     
-    console.log('? ReportPage - Final matrix data:', matrixData);
   }
   
   return matrixData;
 };
 
-// ÀÜ¿© À§Çè ¿ä¾à Åë°è °è»ê
+// ï¿½Ü¿ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½
 export const calculateResidualRiskSummary = (riskGroupId: number): ResidualRiskSummary => {
   const matrix = generateResidualRiskMatrix(riskGroupId);
   const acceptable = matrix.filter(item => item.isAcceptable).reduce((sum, item) => sum + item.count, 0);

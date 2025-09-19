@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { FiZap } from 'react-icons/fi';
 import { fetchGeminiPrediction } from '../../../../shared/utils/fetchPrediction';
 import { getFlatItemsForRiskGroup } from '../../../../entities/flatItem/api';
 import { getFMEADatasetFromRiskGroup, getAllFMEADataset } from '../../../../entities/aiPrediction/api';
@@ -168,7 +169,9 @@ The response must start with "{" and end with "}".
           {/* 헤더 */}
         <div className="px-5 py-4 bg-emerald-800/80 border-b border-emerald-700 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-emerald-500/20 text-emerald-300">🤖</div>
+            <div className="p-2 rounded-lg bg-emerald-500/20 text-emerald-300">
+              <FiZap className="w-5 h-5" />
+            </div>
               <div>
               <h3 className="text-slate-100 font-semibold">AI Major Process 제목 추천</h3>
               <p className="text-xs text-slate-200/80">업로드된 문서 기반으로 새로운 Major Process 제목 제안</p>

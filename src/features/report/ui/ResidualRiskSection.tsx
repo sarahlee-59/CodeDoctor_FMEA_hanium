@@ -84,10 +84,6 @@ export default function ResidualRiskSection({
                         const isAcceptable = (prob === 1 && sev <= 4) || (prob === 2 && sev <= 3) || (prob === 3 && sev <= 2) || (prob === 4 && sev === 1);
                         const bgColor = isAcceptable ? 'bg-green-500/40' : 'bg-red-500/40';
                         
-                        // 디버깅을 위한 로그 추가
-                        if (cellData && cellData.count > 0) {
-                          console.log(`🔍 Cell [${prob},${sev}]: count=${cellData.count}, acceptable=${isAcceptable}`);
-                        }
                         
                         return (
                           <td key={sev} className={`border border-slate-600 p-2 text-center ${bgColor}`}>

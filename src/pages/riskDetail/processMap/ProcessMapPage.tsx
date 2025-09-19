@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useRiskDetail } from '../../../features/riskDetail/_model/useRiskDetail';
 import useModal from '../../../shared/hooks/useModal';
@@ -31,6 +31,7 @@ export default function ProcessMapPage() {
   const propertyModal = useModal(false);
   const levelTagModal = useModal(false);
   const [activeTab, setActiveTab] = useState('process-map');
+  const [refreshKey, setRefreshKey] = useState(0);
   const [selectedItem, setSelectedItem] = useState<{
     type: 'majorProcess' | 'step' | 'failureMode';
     majorProcessIndex?: number;
@@ -38,6 +39,22 @@ export default function ProcessMapPage() {
     itemIndex?: number;
     isClosing?: boolean;
   } | null>(null);
+
+  // AI ChatBot에서 데이터 추가 시 자동 새로고침
+  useEffect(() => {
+    const handleDataUpdate = (event: CustomEvent) => {
+      if (event.detail?.riskGroupId === parsedRiskGroupId) {
+        console.log('🔄 Process Map 데이터 업데이트 감지, 컴포넌트 새로고침');
+        setRefreshKey(prev => prev + 1);
+      }
+    };
+
+    window.addEventListener('fmea-data-updated', handleDataUpdate as EventListener);
+    
+    return () => {
+      window.removeEventListener('fmea-data-updated', handleDataUpdate as EventListener);
+    };
+  }, [parsedRiskGroupId]);
 
   // 🎯 데이터 플로우 훅 사용 - 항상 최상위에서 호출
   const {

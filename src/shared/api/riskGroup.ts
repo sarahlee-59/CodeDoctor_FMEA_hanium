@@ -1,17 +1,26 @@
-// RiskGroup Å¸ÀÔ Á¤ÀÇ
+// RiskGroup íƒ€ì… ì •ì˜
 export interface RiskGroup {
   id: number;
   name: string;
   description?: string;
   createdAt: string;
   updatedAt: string;
-  riskCount: number; // ÇØ´ç ±×·ì¿¡ ¼ÓÇÑ ¸®½ºÅ© °³¼ö
+  riskCount: number; // í•´ë‹¹ ê·¸ë£¹ì— ì†í•œ ë¦¬ìŠ¤í¬ ê°œìˆ˜
   status: 'active' | 'inactive' | 'archived';
   createdBy: string;
   lastModifiedBy?: string;
+  
+  // ë¹„ì¦ˆë‹ˆìŠ¤ í•„ë“œë“¤
+  patientsPerYear?: number;
+  period?: number;
+  currency?: string;
+  nextDueDate?: string;
+  finalGoal?: string;
+  note?: string;
+  version?: number;
 }
 
-// RiskGroup ¸ñ·Ï Á¶È¸ ÀÀ´ä Å¸ÀÔ
+// RiskGroup ëª©ë¡ ì¡°íšŒ ì‘ë‹µ íƒ€ì…
 export interface RiskGroupListResponse {
   success: boolean;
   data: RiskGroup[];
@@ -21,41 +30,55 @@ export interface RiskGroupListResponse {
   pageSize: number;
 }
 
-// RiskGroup »ı¼º ¿äÃ» Å¸ÀÔ
+// RiskGroup ìƒì„± ìš”ì²­ íƒ€ì…
 export interface CreateRiskGroupRequest {
   name: string;
   description?: string;
+  patientsPerYear?: number;
+  period?: number;
+  currency?: string;
+  nextDueDate?: string;
+  finalGoal?: string;
+  note?: string;
+  version?: number;
 }
 
-// RiskGroup »ı¼º ÀÀ´ä Å¸ÀÔ
+// RiskGroup ìƒì„± ì‘ë‹µ íƒ€ì…
 export interface CreateRiskGroupResponse {
   success: boolean;
   data: RiskGroup;
   message?: string;
 }
 
-// RiskGroup ¼öÁ¤ ¿äÃ» Å¸ÀÔ
+// RiskGroup ìˆ˜ì • ìš”ì²­ íƒ€ì…
 export interface UpdateRiskGroupRequest {
   id: number;
   name?: string;
   description?: string;
   status?: 'active' | 'inactive' | 'archived';
+  patientsPerYear?: number;
+  period?: number;
+  currency?: string;
+  nextDueDate?: string;
+  finalGoal?: string;
+  note?: string;
+  version?: number;
 }
 
-// RiskGroup ¼öÁ¤ ÀÀ´ä Å¸ÀÔ
+// RiskGroup ìˆ˜ì • ì‘ë‹µ íƒ€ì…
 export interface UpdateRiskGroupResponse {
   success: boolean;
   data: RiskGroup;
   message?: string;
 }
 
-// RiskGroup »èÁ¦ ÀÀ´ä Å¸ÀÔ
+// RiskGroup ì‚­ì œ ì‘ë‹µ íƒ€ì…
 export interface DeleteRiskGroupResponse {
   success: boolean;
   message?: string;
 }
 
-// API ÇÔ¼öµé
+// API í•¨ìˆ˜ë“¤
 export const getRiskGroups = async (page: number = 1, pageSize: number = 10): Promise<RiskGroupListResponse> => {
   const response = await fetch(`/api/risk-groups?page=${page}&pageSize=${pageSize}`, {
     method: 'GET',

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { FiBarChart2, FiCheckCircle, FiFilter, FiXCircle } from 'react-icons/fi';
 import Button from '../../../shared/ui/Button';
+import MotionModal from '../../../shared/ui/MotionModal';
 import type { FlatItem } from '../../../entities/flatItem';
 import type { FMEATableItem, FMEAItem } from '../../../entities/fmeaData';
 import type { TreeNodeData } from '../_types/types';
@@ -265,11 +266,9 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
     );
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-slate-800 rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border border-slate-700">
+    <MotionModal open={isOpen} onClose={onClose} maxWidth="4xl" mobileSheet>
+      <div className="max-h-[90vh] overflow-hidden">
         {/* 헤더 */}
         <div className="bg-slate-800 text-white p-6 border-b border-slate-600">
           <div className="flex items-center justify-between">
@@ -409,7 +408,7 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
                     node={node}
                     level={0}
                     onSelect={handleNodeSelect}
-                    selectedId={formData.selectedParentId}
+                    selectedId={uiState.selectedParentId}
                     expandedNodes={expandedNodes}
                   />
                 ))}
@@ -584,7 +583,7 @@ const FMEAInfoModal: React.FC<FMEAInfoModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </MotionModal>
   );
 };
 

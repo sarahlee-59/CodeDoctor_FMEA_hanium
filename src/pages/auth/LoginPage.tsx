@@ -22,7 +22,6 @@ export default function LoginPage() {
           backgroundAttachment: 'fixed'
         }}
       >
-        {/* ��ο� �������� (30%) */}
         <div 
           className="absolute inset-0 bg-black opacity-30 pointer-events-none"
           style={{ zIndex: 0 }}

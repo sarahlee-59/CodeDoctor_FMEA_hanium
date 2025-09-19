@@ -664,6 +664,14 @@ const createMajorProcessEdge = (index: number, spinePointId: string, majorNodeId
   );
 };
 
+// 🎯 React Flow 설정을 컴포넌트 외부로 이동 (성능 최적화)
+const defaultEdgeOptions = {
+  type: 'smoothstep',
+  style: { strokeWidth: 3, stroke: '#6366f1' }
+};
+
+const proOptions = { hideAttribution: true };
+
 const RiskFlowChartViewInner: React.FC<RiskFlowChartViewProps> = ({ 
   flatItems, 
   selectedRisk, 
@@ -706,7 +714,7 @@ const RiskFlowChartViewInner: React.FC<RiskFlowChartViewProps> = ({
       
       setNodes(newNodes);
       setEdges(newEdges);
-      
+
     }
   }, [flatItems, expandedProcesses, expandedSteps, isLocked, finalGoal, rtUpdateEnabled]);
 
@@ -760,10 +768,12 @@ const RiskFlowChartViewInner: React.FC<RiskFlowChartViewProps> = ({
           setNodes(newNodes);
           setEdges(newEdges);
           
-          console.log('🔄 Flow Visualization 삭제 후 전체 재구성:', {
-            nodesCount: newNodes.length,
-            edgesCount: newEdges.length,
-            flatItemsCount: flatItems.length
+          // 🎯 삭제 후 재구성 요약
+          console.log('📊 삭제 후 재구성 요약:', {
+            노드: newNodes.length,
+            엣지: newEdges.length,
+            데이터: flatItems.length,
+            삭제된노드: deletedItemId
           });
         }, 100);
       }
@@ -1091,11 +1101,8 @@ const RiskFlowChartViewInner: React.FC<RiskFlowChartViewProps> = ({
             onNodeClick={onNodeClick}
             onNodeMouseEnter={onNodeMouseEnter}
             onNodeMouseLeave={onNodeMouseLeave}
-            proOptions={{ hideAttribution: true }}
-            defaultEdgeOptions={{
-              type: 'smoothstep',
-              style: { strokeWidth: 3, stroke: '#6366f1' }
-            }}
+            proOptions={proOptions}
+            defaultEdgeOptions={defaultEdgeOptions}
             nodesDraggable={!isLocked}
             nodesConnectable={false}
             elementsSelectable={true}

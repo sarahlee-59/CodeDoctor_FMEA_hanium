@@ -30,7 +30,7 @@ export function extractCleanTitle(title: string): string {
   cleaned = cleaned.replace(/^\s*[\d.]+\.\d+\s*-\s*/, '');
   
   // 패턴 6: "숫자-숫자.숫자-" 제거 (예: "1-1.1-Patient...")
-  cleaned = cleaned.replace(/^\s*\d+-\d+\.\d+-\s*/, '');
+  cleaned = cleaned.replace(/^\s*\d+-\d+\.\d+-\s*/, '');                                                                                                                                                                                                                                                                                  
   
   // 패턴 7: "숫자.숫자-숫자-" 제거 (예: "1.1-1-Patient...")
   cleaned = cleaned.replace(/^\s*\d+\.\d+-\d+-\s*/, '');
@@ -130,6 +130,20 @@ function buildTreeFromFlatItems(flatItems: FlatItem[]): FlatItem[] {
       }
     }
   });
+  
+  // 루트 아이템들을 order로 정렬
+  rootItems.sort((a, b) => (a.order || 0) - (b.order || 0));
+  
+  // 모든 자식 노드들도 order로 정렬
+  const sortChildren = (items: FlatItem[]) => {
+    items.forEach(item => {
+      if (item.children && item.children.length > 0) {
+        item.children.sort((a, b) => (a.order || 0) - (b.order || 0));
+        sortChildren(item.children);
+      }
+    });
+  };
+  sortChildren(rootItems);
   
   return rootItems;
 }

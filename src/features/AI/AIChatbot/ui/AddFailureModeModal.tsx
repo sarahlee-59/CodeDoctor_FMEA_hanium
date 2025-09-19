@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import Modal from '../../../../shared/ui/Modal';
+import MotionModal from '../../../../shared/ui/MotionModal';
 import type { FlatItem } from '../../../../entities/flatItem';
 import { addFlatItem } from '../../../../entities/flatItem';
 
@@ -111,8 +111,20 @@ const AddFailureModeModal: React.FC<AddFailureModeModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="실패모드 추가">
-      <form onSubmit={handleSubmit} className="space-y-4">
+    <MotionModal open={isOpen} onClose={onClose} maxWidth="2xl" mobileSheet>
+      <div className="p-6">
+        <div className="flex items-center justify-between mb-6 border-b border-slate-600 pb-4">
+          <h2 className="text-xl font-semibold text-white">실패모드 추가</h2>
+          <button
+            className="text-gray-400 hover:text-white transition-colors"
+            onClick={onClose}
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
         {/* 기본 정보 */}
         <div className="space-y-4">
           <div>
@@ -281,8 +293,9 @@ const AddFailureModeModal: React.FC<AddFailureModeModalProps> = ({
             {isSubmitting ? '추가 중...' : '추가'}
           </button>
         </div>
-      </form>
-    </Modal>
+        </form>
+      </div>
+    </MotionModal>
   );
 };
 

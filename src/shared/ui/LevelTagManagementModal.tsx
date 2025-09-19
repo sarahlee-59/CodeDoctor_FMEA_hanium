@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import Modal from './Modal';
+import MotionModal from './MotionModal';
 import Button from './Button';
 import type { LevelTag } from '../../entities/levelTag';
 import { 
@@ -285,24 +285,13 @@ const LevelTagManagementModal: React.FC<LevelTagManagementModalProps> = ({
   const levelContentMap = useMemo(() => {
     if (!riskGroupId) return new Map();
     
+
     const allFlatItems = getFlatItemsFromStorage();
     const flatItems = allFlatItems.filter(item => item.riskGroupId === riskGroupId);
-    
     const map = new Map();
     levelTags.forEach(tag => {
       const itemsAtLevel = flatItems.filter(item => item.level === tag.level);
       const subItemsAtLevel = flatItems.filter(item => item.level > tag.level);
-      
-      console.log(`🔍 Level ${tag.level} (${tag.name}) 분석:`, {
-        itemsAtLevel: itemsAtLevel.length,
-        subItemsAtLevel: subItemsAtLevel.length,
-        items: itemsAtLevel.map(item => ({
-          id: item.id,
-          name: item.name,
-          level: item.level,
-          parentId: item.parentId
-        }))
-      });
       
       map.set(tag.level, {
         risks: [], // Risk 테이블 사용 안함
@@ -436,15 +425,26 @@ const LevelTagManagementModal: React.FC<LevelTagManagementModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Level Tag Management" size="lg">
+    <MotionModal open={isOpen} onClose={onClose} maxWidth="4xl" mobileSheet>
       <div className="p-6">
+        <div className="flex items-center justify-between mb-6 border-b border-slate-600 pb-4">
+          <h2 className="text-xl font-semibold text-white">Level Tag Management</h2>
+          <button
+            className="text-gray-400 hover:text-white transition-colors"
+            onClick={onClose}
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
 
             
             <div>
               {/* 🎯 레벨 태그 헤더 전용 컨테이너 - 스크롤 가능 */}
-              <div className="border border-gray-200 rounded-lg bg-white">
-                <div className="p-3 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
-                  <h4 className="text-sm font-medium text-gray-700">레벨 태그 목록 ({levelTags.length}개)</h4>
+              <div className="border border-slate-600 rounded-lg bg-slate-700">
+                <div className="p-3 border-b border-slate-600 bg-slate-800 flex items-center justify-between">
+                  <h4 className="text-sm font-medium text-white">레벨 태그 목록 ({levelTags.length}개)</h4>
                   <Button onClick={handleShowAddForm} size="sm">
                     새 태그 추가
                   </Button>
@@ -658,7 +658,7 @@ const LevelTagManagementModal: React.FC<LevelTagManagementModalProps> = ({
             </div>
           </div>
       </div>
-    </Modal>
+    </MotionModal>
   );
 };
 

@@ -89,7 +89,6 @@ export function useRiskDetail(riskGroupId: number | null): UseRiskDetailReturn {
         // 🎯 데이터 로딩 완료 플래그 설정
         setIsDataLoaded(true);
         
-        console.log('🎯 RiskGroup loaded:', foundRiskGroup.name, `(${items.length} items)`);
       } else {
         console.log('❌ Risk Group not found with ID:', riskGroupId);
         setError(new Error(`Risk Group with ID "${riskGroupId}" not found`));

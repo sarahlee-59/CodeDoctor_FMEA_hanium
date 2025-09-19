@@ -389,7 +389,7 @@ export class RiskStepTreeDataManager implements BaseManager {
       if (node.level === 0) {
         const updatedNode = {
           ...node,
-          order: index, // 🎯 배열 인덱스를 order로 설정
+          order: index + 1, // 🎯 배열 인덱스 + 1을 order로 설정 (1부터 시작)
           children: node.children ? this.assignAutoNumbers(node.children, String(index + 1), options) : []
         };
         return updatedNode;
@@ -509,16 +509,12 @@ export class RiskStepTreeDataManager implements BaseManager {
           order: level
         });
         
-        console.log(`✅ LevelTag 자동 생성 완료:`, newLevelTag);
-        
         // 데이터 변경 이벤트 발생
         this.onDataChange?.({
           operation: 'levelTagCreated',
           nodeId: `level-${level}`,
           newData: { levelTag: newLevelTag }
         });
-      } else {
-        console.log(`ℹ️ Level ${level}의 LevelTag가 이미 존재함`);
       }
     } catch (error) {
       console.error('❌ ensureLevelTagExists 오류:', error);

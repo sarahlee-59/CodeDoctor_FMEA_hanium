@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import Modal from '../../../shared/ui/Modal';
+import MotionModal from '../../../shared/ui/MotionModal';
 import Button from '../../../shared/ui/Button';
 import type { RiskGroup } from '../../../entities/riskGroup';
 
 interface FormData {
   name: string;
   description: string;
+  status: 'active' | 'inactive' | 'archived';
   patientsPerYear: number;
   period: number;
   currency: string;
@@ -22,6 +23,7 @@ interface PropertySettingModalProps {
   initialData?: Partial<RiskGroup>;
   isImported?: boolean;
   isNew?: boolean;
+  isLoading?: boolean;
 }
 
 const ErrorMessage = ({ field, errors, touched }: { field: string, errors: Record<string, string>, touched: Record<string, boolean> }) => {
@@ -49,7 +51,8 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
   onSave,
   initialData,
   isImported = false,
-  isNew = false
+  isNew = false,
+  isLoading = false
 }) => {
   const [formData, setFormData] = useState<FormData | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -90,6 +93,10 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
         // version 기본값 설정
         if (dataToSet.version === undefined || dataToSet.version === null) {
           dataToSet.version = 1;
+        }
+        // status 기본값 설정 (새로 생성할 때만)
+        if (isNew && !dataToSet.status) {
+          dataToSet.status = 'active';
         }
       } else {
         // 일반 편집 시
@@ -215,7 +222,7 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
     if (isCreateMode) {
       // Add Risk 또는 Import Risk 모드일 때 Plus 아이콘
       return (
-        <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <svg className="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"></path>
         </svg>
       );
@@ -223,7 +230,7 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
     
     // Setting 모드일 때 톱니바퀴 아이콘
     return (
-      <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg className="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
       </svg>
@@ -236,6 +243,8 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
         variant="primary"
         size="sm"
         onClick={handleSubmit}
+        isLoading={isLoading}
+        disabled={isLoading}
       >
         Save
       </Button>
@@ -248,34 +257,95 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
   );
 
   return (
-    <>
-      <Modal
-        isOpen={isOpen}
-        onClose={onClose}
-        title={title}
-        footerContent={renderFooter()}
-      >
+    <MotionModal open={isOpen} onClose={onClose} maxWidth="4xl" mobileSheet>
+      <div className="p-6">
+        <div className="flex items-center justify-between mb-6 border-b border-slate-600 pb-4">
+          <div className="flex items-center gap-2">
+            {getIcon()}
+            <span className="text-xl font-semibold text-white">{title}</span>
+          </div>
+          <button
+            className="text-gray-400 hover:text-white transition-colors"
+            onClick={onClose}
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
         <div className="space-y-4">
-          {/* Import 모드일 때 안내 메시지 */}
-          {isImported && (
-            <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-4">
-              <div className="flex items-center">
-                <svg className="w-4 h-4 text-blue-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
-                <p className="text-sm text-blue-700">
-                  파일을 Import하기 전에 Risk Group의 속성을 설정해주세요. 설정한 이름이 Risk Group의 제목으로 사용됩니다.
-                </p>
-              </div>
-            </div>
-          )}
+          {/* Status Toggle Switch - 최상단 배치 */}
           <div className="flex flex-col">
-            <label className="text-gray-600 text-sm mb-1">
+            <div className="inline-flex rounded bg-slate-700 p-0.5 w-fit">
+              <input
+                type="radio"
+                id="status-active"
+                name="status"
+                value="active"
+                checked={formData.status === 'active'}
+                onChange={e => handleChange('status', e.target.value as 'active' | 'inactive' | 'archived')}
+                className="sr-only"
+              />
+              <label
+                htmlFor="status-active"
+                className={`px-2.5 py-1.5 rounded cursor-pointer transition-all duration-200 text-xs font-medium ${
+                  formData.status === 'active'
+                    ? 'bg-green-600 text-white shadow-sm'
+                    : 'text-gray-300 hover:text-white'
+                }`}
+              >
+                Active
+              </label>
+              
+              <input
+                type="radio"
+                id="status-inactive"
+                name="status"
+                value="inactive"
+                checked={formData.status === 'inactive'}
+                onChange={e => handleChange('status', e.target.value as 'active' | 'inactive' | 'archived')}
+                className="sr-only"
+              />
+              <label
+                htmlFor="status-inactive"
+                className={`px-2.5 py-1.5 rounded cursor-pointer transition-all duration-200 text-xs font-medium ${
+                  formData.status === 'inactive'
+                    ? 'bg-red-600 text-white shadow-sm'
+                    : 'text-gray-300 hover:text-white'
+                }`}
+              >
+                Inactive
+              </label>
+              
+              <input
+                type="radio"
+                id="status-archived"
+                name="status"
+                value="archived"
+                checked={formData.status === 'archived'}
+                onChange={e => handleChange('status', e.target.value as 'active' | 'inactive' | 'archived')}
+                className="sr-only"
+              />
+              <label
+                htmlFor="status-archived"
+                className={`px-2.5 py-1.5 rounded cursor-pointer transition-all duration-200 text-xs font-medium ${
+                  formData.status === 'archived'
+                    ? 'bg-yellow-600 text-white shadow-sm'
+                    : 'text-gray-300 hover:text-white'
+                }`}
+              >
+                Archived
+              </label>
+            </div>
+          </div>
+
+          <div className="flex flex-col">
+            <label className="text-gray-300 text-sm mb-1">
               Risk analysis name *
             </label>
             <input
-              className={`border rounded px-2 py-1 text-sm ${
-                touched.name && errors.name ? 'border-red-500' : 'border-gray-300'
+              className={`bg-slate-700 border rounded px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                touched.name && errors.name ? 'border-red-500' : 'border-slate-600'
               }`}
               value={formData.name || ''}
               onChange={e => handleChange('name', e.target.value)}
@@ -286,29 +356,29 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
           </div>
 
           <div className="flex flex-col">
-            <label className="text-gray-600 text-sm mb-1">
+            <label className="text-gray-300 text-sm mb-1">
               Description
             </label>
             <textarea
-              className={`border rounded px-2 py-1 text-sm ${
-                touched.description && errors.description ? 'border-red-500' : 'border-gray-300'
+              className={`bg-slate-700 border rounded px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                touched.description && errors.description ? 'border-red-500' : 'border-slate-600'
               }`}
               value={formData.description || ''}
               onChange={e => handleChange('description', e.target.value)}
               onBlur={() => handleBlur('description')}
-              placeholder="Risk Group에 대한 설명을 입력하세요"
+              placeholder="Enter a description for the Risk Group"
               rows={3}
             />
             <ErrorMessage field="description" errors={errors} touched={touched} />
           </div>
 
           <div className="flex flex-col">
-            <label className="text-gray-600 text-sm mb-1">
+            <label className="text-gray-300 text-sm mb-1">
               Final Goal *
             </label>
             <input
-              className={`border rounded px-2 py-1 text-sm ${
-                touched.finalGoal && errors.finalGoal ? 'border-red-500' : 'border-gray-300'
+              className={`bg-slate-700 border rounded px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                touched.finalGoal && errors.finalGoal ? 'border-red-500' : 'border-slate-600'
               }`}
               value={formData.finalGoal || ''}
               onChange={e => handleChange('finalGoal', e.target.value)}
@@ -320,14 +390,14 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
           </div>
 
           <div className="flex flex-col">
-            <label className="text-gray-600 text-sm mb-1">
+            <label className="text-gray-300 text-sm mb-1">
               Patients per year *
             </label>
             <div className="relative">
               <input
                 type="number"
-                className={`border rounded px-2 py-1 text-sm w-32 ${
-                  touched.patientsPerYear && errors.patientsPerYear ? 'border-red-500' : 'border-gray-300'
+                className={`bg-slate-700 border rounded px-3 py-2 text-sm w-32 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                  touched.patientsPerYear && errors.patientsPerYear ? 'border-red-500' : 'border-slate-600'
                 }`}
                 value={formData?.patientsPerYear || ''}
                 onChange={handlePatientChange}
@@ -343,14 +413,14 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
           </div>
 
           <div className="flex flex-col">
-            <label className="text-gray-600 text-sm mb-1">
+            <label className="text-gray-300 text-sm mb-1">
               Period for cost calculation (years) *
             </label>
             <div className="relative">
               <input
                 type="number"
-                className={`border rounded px-2 py-1 text-sm w-32 ${
-                  touched.period && errors.period ? 'border-red-500' : 'border-gray-300'
+                className={`bg-slate-700 border rounded px-3 py-2 text-sm w-32 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                  touched.period && errors.period ? 'border-red-500' : 'border-slate-600'
                 }`}
                 value={formData?.period || ''}
                 onChange={handlePeriodChange}
@@ -366,11 +436,11 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
           </div>
 
           <div className="flex flex-col">
-            <label className="text-gray-600 text-sm mb-1">
+            <label className="text-gray-300 text-sm mb-1">
               Currency
             </label>
             <select
-              className="border border-gray-300 rounded px-2 py-1 text-sm w-32"
+              className="bg-slate-700 border border-slate-600 rounded px-3 py-2 text-sm w-32 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               value={formData?.currency || '$'}
               onChange={e => handleChange('currency', e.target.value)}
             >
@@ -383,13 +453,13 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
           </div>
 
           <div className="flex flex-col">
-            <label className="text-gray-600 text-sm mb-1">
+            <label className="text-gray-300 text-sm mb-1">
               Next due date
             </label>
             <div className="relative w-40">
               <input
                 type="date"
-                className="border border-gray-300 rounded px-2 py-1 text-sm w-full"
+                className="bg-slate-700 border border-slate-600 rounded px-3 py-2 text-sm w-full text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 value={formData?.nextDueDate ? formData.nextDueDate.substring(0, 10) : ''}
                 onChange={e => handleChange('nextDueDate', e.target.value)}
               />
@@ -397,23 +467,28 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
           </div>
 
           <div className="flex flex-col">
-            <label className="text-gray-600 text-sm mb-1">
+            <label className="text-gray-300 text-sm mb-1">
               Version note
             </label>
             <textarea
-              className="border border-gray-300 rounded px-2 py-1 text-sm"
+              className="bg-slate-700 border border-slate-600 rounded px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               value={formData?.note || ''}
               onChange={e => handleChange('note', e.target.value)}
               rows={2}
             />
           </div>
 
-          <div className="text-gray-500 text-xs mt-2">
+          <div className="text-gray-400 text-xs mt-2">
             * Required
           </div>
         </div>
-      </Modal>
-    </>
+        
+        {/* Footer */}
+        <div className="flex justify-between items-center mt-6 pt-4 border-t border-slate-600">
+          {renderFooter()}
+        </div>
+      </div>
+    </MotionModal>
   );
 };
 
