@@ -45,6 +45,10 @@ VITE_GEMINI_API_KEY=your_gemini_api_key_here
 ### 4. 접속
 개발 서버 실행 후 `http://localhost:5173`에서 접속
 
+**로그인 정보:**
+- **사용자명**: `superadmin`
+- **비밀번호**: 임의의 값 (테스트용)
+
 ## 🛠️ 기술 스택
 
 - **Frontend**: React 19 + TypeScript + Vite

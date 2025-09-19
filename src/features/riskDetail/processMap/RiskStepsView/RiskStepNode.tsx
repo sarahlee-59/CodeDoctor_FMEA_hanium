@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { FiZap } from 'react-icons/fi';
 import type { RiskStepNode } from '../../_types/types';
 import { StepModal, MajorProcessSuggestionModal, FailureModeModal } from '../../../../features/AI/AISuggestion';
 import { processAISuggestionRequest } from '../../../../entities/aiRecommendation/api';
@@ -327,16 +328,6 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
         onMouseUp={!isEditing ? handleMouseUp : undefined}
         onMouseLeave={!isEditing ? handleMouseLeave : undefined}
         onClick={() => {
-          // 🔍 [DEBUG] 노드 클릭 시 정보 출력
-          console.log('🔍 [NODE CLICK] 클릭된 노드 정보:', {
-            id: node.id,
-            name: node.name,
-            level: node.level,
-            order: node.order,
-            parentId: node.parentId,
-            isFolder: (node as any).isFolder,
-            fullNode: node
-          });
           
           if (!isEditing && onNodeClick) {
             onNodeClick(node);
@@ -528,16 +519,6 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
                         {!isSearchMode && (
               <div className="flex items-center space-x-1 ml-2 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
                 <button
-                  className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-blue-400 hover:bg-blue-900 rounded"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                  }}
-                  title="노드 정보 보기"
-                >
-                  i
-                </button>
-
-                <button
                   className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-purple-400 hover:bg-purple-900 rounded"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -545,7 +526,7 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
                   }}
                   title="AI 예측 분석"
                 >
-                  🤖
+                  <FiZap className="w-4 h-4" />
                 </button>
                 {(node as any).isFolder && (
                   <div className="relative">

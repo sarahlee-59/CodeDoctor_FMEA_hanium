@@ -89,25 +89,14 @@ export default function ReportPage() {
       }
       
       setIsGeneratingPDF(true);
-      console.log('Generating PDF for risk group:', riskGroup?.name);
       
       // �ʿ��� ������ ����
       const flatItems = getFlatItemsForRiskGroup(Number(riskGroupId));
       const fmeaItems = getFMEAItemsForRiskGroup(Number(riskGroupId));
       
       // Residual Risk Matrix ������ ���� (������ ����)
-      const residualRiskMatrix = [
-        { probability: 5, severity: 5, count: 2 },
-        { probability: 4, severity: 4, count: 5 },
-        { probability: 3, severity: 3, count: 8 },
-        { probability: 2, severity: 2, count: 12 },
-        { probability: 1, severity: 1, count: 15 }
-      ];
-      
-      const residualRiskSummary = {
-        acceptable: 89,
-        unacceptable: 127
-      };
+      const residualRiskMatrix = generateResidualRiskMatrix(Number(riskGroupId));
+      const residualRiskSummary = calculateResidualRiskSummary(Number(riskGroupId));
       
       // PDF ���� ����
       const pdfConfig = {
@@ -123,7 +112,6 @@ export default function ReportPage() {
       // PDF ���� �� �ٿ�ε�
       await generateAndDownloadFMEAPDF(pdfConfig);
       
-      console.log('PDF generation completed successfully');
     } catch (error) {
       console.error('PDF generation failed:', error);
       alert('PDF ������ �����߽��ϴ�. �ٽ� �õ����ּ���.');

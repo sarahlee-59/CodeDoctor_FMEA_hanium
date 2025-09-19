@@ -11,7 +11,7 @@ const InfoDropdown: React.FC<InfoDropdownProps> = ({ isOpen, onClose, isClosing 
   // 🎯 실제 시스템 정보
   const systemInfo = {
     version: '1.0.0 (onDev)',
-    lastUpdate: '2025.08.03',
+    lastUpdate: '2025.09.19',
     environment: import.meta.env.DEV ? 'Development' : 'Production',
     projectName: 'FMEA Analytics',
     company: '2025 safeRT'
@@ -19,7 +19,7 @@ const InfoDropdown: React.FC<InfoDropdownProps> = ({ isOpen, onClose, isClosing 
 
   const handleContactSupport = () => {
     // 실제 지원 이메일로 변경
-    window.open('mailto:cariano0212@gmail.com?subject=FMEA Analytics Support Request', '_blank');
+    window.open('mailto:support@email.com?subject=FMEA Analytics Support Request', '_blank');
   };
 
   const handleBugReport = () => {
@@ -95,7 +95,7 @@ const InfoDropdown: React.FC<InfoDropdownProps> = ({ isOpen, onClose, isClosing 
               <FiMail className="w-4 h-4 mr-3 text-blue-400" />
               <div>
                 <div className="font-medium">Email Support</div>
-                <div className="text-xs text-gray-400">cariano0212@gmail.com</div>
+                <div className="text-xs text-gray-400">support@email.com</div>
               </div>
             </div>
             <FiExternalLink className="w-4 h-4 text-gray-500" />

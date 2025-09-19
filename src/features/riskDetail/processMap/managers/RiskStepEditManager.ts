@@ -56,7 +56,6 @@ export class RiskStepEditManager {
   }
 
   cleanup(): void {
-    console.log('RiskStepEditManager 정리');
     this.resetAllStates();
     this.onStateChange = undefined;
   }
@@ -518,16 +517,8 @@ export class RiskStepEditManager {
    * 상태 변경 알림
    */
   private notifyStateChange(): void {
-    console.log('🔔 notifyStateChange 호출');
-    console.log('🔔 onStateChange 콜백 존재 여부:', !!this.onStateChange);
-    console.log('🔔 현재 popupState:', this.popupState);
-    console.log('🔔 현재 editingState:', this.editingState);
-    
     if (this.onStateChange) {
       this.onStateChange();
-      console.log('✅ onStateChange 콜백 호출 완료');
-    } else {
-      console.log('❌ onStateChange 콜백이 없습니다');
     }
   }
 

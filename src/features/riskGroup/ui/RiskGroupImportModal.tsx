@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import Modal from '../../../shared/ui/Modal';
+import MotionModal from '../../../shared/ui/MotionModal';
 import Button from '../../../shared/ui/Button';
 import useRiskGroupImport from '../model/useRiskGroupImport';
 import PropertySettingModal from './PropertySettingModal';
@@ -110,9 +110,19 @@ const RiskGroupImportModal: React.FC<RiskGroupImportModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose}>
+    <MotionModal open={isOpen} onClose={handleClose} maxWidth="2xl" mobileSheet>
       <div className="p-6">
-        <h2 className="text-lg font-semibold mb-4">Risk Group 가져오기</h2>
+        <div className="flex items-center justify-between mb-6 border-b border-slate-600 pb-4">
+          <h2 className="text-xl font-semibold text-white">Risk Group 가져오기</h2>
+          <button
+            className="text-gray-400 hover:text-white transition-colors"
+            onClick={handleClose}
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
         
         {/* 파일 업로드 영역 */}
         <div
@@ -212,7 +222,7 @@ const RiskGroupImportModal: React.FC<RiskGroupImportModalProps> = ({
         isImported={true}
         isNew={false}
       />
-    </Modal>
+    </MotionModal>
   );
 };
 

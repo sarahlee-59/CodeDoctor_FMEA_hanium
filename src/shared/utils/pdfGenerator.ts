@@ -26,7 +26,6 @@ export class FMEAPDFGenerator {
   // PDF 생성 메인 함수
   async generate(): Promise<jsPDF> {
     try {
-      console.log('템플릿 기반 PDF 생성 시작...');
       
       await this.generateCoverPage();
       this.generateTableOfContents();
@@ -36,7 +35,6 @@ export class FMEAPDFGenerator {
       this.generateResidualRiskPage();
       this.generateRecommendationsPage();
       
-      console.log('템플릿 기반 PDF 생성 완료 - 총 7페이지');
       return this.pdf;
     } catch (error) {
       console.error('PDF 생성 중 오류:', error);
@@ -52,7 +50,6 @@ export class FMEAPDFGenerator {
       if (logoBase64) {
         // 로고 크기: 가로 65mm, 세로 14mm
         this.pdf.addImage(logoBase64, 'PNG', 20, 20, 65, 14);
-        console.log('로고 이미지 추가 완료 (65x14mm)');
       } else {
         this.addDefaultLogo();
       }
@@ -83,7 +80,6 @@ export class FMEAPDFGenerator {
     // SafeRT FMEA System (중앙 하단)
     this.pdf.text('SafeRT FMEA System', 148.5, bottomY, { align: 'center' });
     
-    console.log('표지 페이지 생성 완료');
   }
 
   // 2. 목차 페이지
@@ -128,40 +124,60 @@ export class FMEAPDFGenerator {
     // 하단 텍스트 추가
     this.addPageFooter();
     
-    console.log('목차 페이지 생성 완료');
   }
 
   // 3. 일반 정보 페이지
   private generateGeneralInfoPage(): void {
     this.pdf.addPage();
-    this.pdf.setFontSize(20);
+    this.pdf.setFontSize(18);
     this.pdf.setTextColor(30, 41, 59);
-    this.pdf.text('1. General Information', 20, 30);
+    this.pdf.text('1. General Information', 20, 25);
     
-    const generalInfoData = [
-      ['Risk Name', this.config.riskGroup?.name || 'N/A'],
-      ['Created Date', 'N/A'],
-      ['Last Updated', this.config.riskGroup?.updatedAt || 'N/A'],
-      ['Patients Per Year', '1000'],
-      ['Analysis Period', '1 year'],
-      ['Currency', '$'],
-      ['Description', this.config.riskGroup?.description || 'N/A']
+    // 모든 정보를 하나의 통합 테이블로 구성
+    const allInfoData = [
+      ['Project Name', this.config.riskGroup?.name || 'N/A'],
+      ['Description', this.config.riskGroup?.description || 'N/A'],
+      ['Status', this.config.riskGroup?.status?.toUpperCase() || 'N/A'],
+      ['Version', `v${this.config.riskGroup?.version || 1}`],
+      ['Risk Count', this.config.riskGroup?.riskCount?.toString() || '0'],
+      ['Patients Per Year', this.config.riskGroup?.patientsPerYear?.toLocaleString() || '1,000'],
+      ['Analysis Period', `${this.config.riskGroup?.period || 12} months`],
+      ['Currency', this.config.riskGroup?.currency || 'USD'],
+      ['Next Due Date', this.config.riskGroup?.nextDueDate || 'N/A'],
+      ['Final Goal', this.config.riskGroup?.finalGoal || 'N/A'],
+      ['Created Date', this.config.riskGroup?.createdAt ? new Date(this.config.riskGroup.createdAt).toLocaleDateString() : 'N/A'],
+      ['Last Updated', this.config.riskGroup?.updatedAt ? new Date(this.config.riskGroup.updatedAt).toLocaleDateString() : 'N/A'],
+      ['Created By', this.config.riskGroup?.createdBy || 'N/A'],
+      ['Last Modified By', this.config.riskGroup?.lastModifiedBy || 'N/A']
     ];
     
     autoTable(this.pdf, {
       head: [['Field', 'Value']],
-      body: generalInfoData,
+      body: allInfoData,
       startY: 40,
       margin: { left: 20, right: 20 },
-      headStyles: { fillColor: [71, 85, 105] },
-      bodyStyles: { textColor: [30, 41, 59] },
-      alternateRowStyles: { fillColor: [248, 250, 252] }
+      headStyles: { 
+        fillColor: [71, 85, 105],
+        fontSize: 10,
+        cellPadding: 3
+      },
+      bodyStyles: { 
+        textColor: [30, 41, 59],
+        fontSize: 9,
+        cellPadding: 3
+      },
+      alternateRowStyles: { fillColor: [248, 250, 252] },
+      columnStyles: {
+        0: { cellWidth: 60 },
+        1: { cellWidth: 120 }
+      },
+      tableWidth: 'auto',
+      showHead: 'everyPage'
     });
     
     // 하단 텍스트 추가
     this.addPageFooter();
     
-    console.log('일반 정보 페이지 생성 완료');
   }
 
   // 4. FMEA 요약 통계 페이지 (웹 페이지와 동일한 구조)
@@ -171,7 +187,88 @@ export class FMEAPDFGenerator {
     this.pdf.setTextColor(30, 41, 59);
     this.pdf.text('2. FMEA Table Summary Statistics', 20, 30);
     
-    // 1. 상단 요약 카드들 (웹 페이지와 동일한 구조)
+    // 1. Residual Risk Matrix (전체 너비)
+    this.pdf.setFontSize(14);
+    this.pdf.setTextColor(71, 85, 105);
+    this.pdf.text('Residual Risk Matrix', 20, 50);
+    
+    // Residual Risk Matrix 테이블 생성 (색상 포함)
+    const severityLabels = ['Negligible (1)', 'Minor (2)', 'Moderate (3)', 'Critical (4)', 'Catastrophic (5)'];
+    const probabilityLabels = ['Frequent (5)', 'Probable (4)', 'Occasional (3)', 'Remote (2)', 'Improbable (1)'];
+    
+    // Acceptable 영역 정의 (웹과 동일)
+    const isAcceptable = (prob: number, sev: number) => {
+      return (prob === 1 && sev <= 4) || (prob === 2 && sev <= 3) || (prob === 3 && sev <= 2) || (prob === 4 && sev === 1);
+    };
+    
+    // 헤더 행 생성
+    const headerRow = ['Probability', ...severityLabels];
+    
+    // 데이터 행 생성
+    const matrixData = [headerRow];
+    [5, 4, 3, 2, 1].forEach((prob, probIndex) => {
+      const row = [probabilityLabels[probIndex]];
+      [1, 2, 3, 4, 5].forEach(sev => {
+        const cellData = this.config.residualRiskMatrix.find(item => item.probability === prob && item.severity === sev);
+        const count = cellData ? cellData.count : 0;
+        const rpnRange = `${prob * sev * 1}-${prob * sev * 10}`;
+        row.push(count > 0 ? `${count}\n(RPN ${rpnRange})` : `-\n(RPN ${rpnRange})`);
+      });
+      matrixData.push(row);
+    });
+    
+    autoTable(this.pdf, {
+      body: matrixData,
+      startY: 60,
+      margin: { left: 20, right: 20 },
+      headStyles: { 
+        fillColor: [71, 85, 105],
+        textColor: [255, 255, 255],
+        fontSize: 8
+      },
+      bodyStyles: { 
+        textColor: [30, 41, 59],
+        fontSize: 7,
+        cellPadding: 2
+      },
+      columnStyles: {
+        0: { cellWidth: 30, halign: 'center' },
+        1: { cellWidth: 25, halign: 'center' },
+        2: { cellWidth: 25, halign: 'center' },
+        3: { cellWidth: 25, halign: 'center' },
+        4: { cellWidth: 25, halign: 'center' },
+        5: { cellWidth: 25, halign: 'center' }
+      },
+      tableWidth: 'auto',
+      didParseCell: (data) => {
+        // 헤더 행은 건드리지 않음
+        if (data.row.index === 0) return;
+        
+        // Probability 컬럼 (첫 번째 컬럼)은 건드리지 않음
+        if (data.column.index === 0) return;
+        
+        // Severity 컬럼들에 색상 적용
+        const prob = 6 - data.row.index; // 5, 4, 3, 2, 1
+        const sev = data.column.index; // 1, 2, 3, 4, 5
+        
+        if (isAcceptable(prob, sev)) {
+          // Acceptable 영역 - 초록색
+          data.cell.styles.fillColor = [34, 197, 94]; // green-500
+          data.cell.styles.textColor = [255, 255, 255]; // 흰색 텍스트
+        } else {
+          // Unacceptable 영역 - 빨간색
+          data.cell.styles.fillColor = [239, 68, 68]; // red-500
+          data.cell.styles.textColor = [255, 255, 255]; // 흰색 텍스트
+        }
+      }
+    });
+    
+    // 2. FMEA Summary Statistics (Matrix 아래, 컴팩트하게)
+    this.pdf.setFontSize(12);
+    this.pdf.setTextColor(71, 85, 105);
+    this.pdf.text('FMEA Summary Statistics', 20, 120);
+    
+    // 요약 통계 카드들 (컴팩트한 2행 3열 + 3열 배치)
     const failureModeItems = this.config.flatItems.filter(item => 
       item.level === 2 && 
       !item.isFolder && 
@@ -192,119 +289,86 @@ export class FMEAPDFGenerator {
       return fmeaItem && (Number(fmeaItem.avgRPN) || 0) < 50;
     }).length;
     
-    // 요약 카드 테이블
-    const summaryCardsData = [
-      ['Total Failure Modes', totalFailureModes.toString()],
+    // 첫 번째 행: 6개 카드 (3x2 그리드)
+    const firstRowData = [
+      ['Total', totalFailureModes.toString()],
       ['High Risk', highRiskCount.toString()],
       ['Medium Risk', mediumRiskCount.toString()],
-      ['Low Risk', lowRiskCount.toString()]
+      ['Low Risk', lowRiskCount.toString()],
+      ['Acceptable', this.config.residualRiskSummary.acceptable.toString()],
+      ['Unacceptable', this.config.residualRiskSummary.unacceptable.toString()]
     ];
     
     autoTable(this.pdf, {
-      head: [['Category', 'Count']],
-      body: summaryCardsData,
-      startY: 40,
-      margin: { left: 20, right: 20 },
-      headStyles: { 
-        fillColor: [71, 85, 105],
-        textColor: [255, 255, 255],
-        fontSize: 12
-      },
-      bodyStyles: { 
-        textColor: [30, 41, 59],
-        fontSize: 14,
-        fontStyle: 'bold'
-      },
-      alternateRowStyles: { fillColor: [248, 250, 252] },
-      columnStyles: {
-        0: { cellWidth: 100, halign: 'center' },
-        1: { cellWidth: 50, halign: 'center' }
-      }
-    });
-    
-    // 2. Major Process별 상세 테이블 (웹 페이지와 동일한 구조)
-    const majorProcesses = this.config.flatItems.filter(item => item.level === 0 && item.isFolder);
-    const processSummaryData = majorProcesses.map(process => {
-      const steps = this.config.flatItems.filter(step => 
-        step.level === 1 && 
-        step.isFolder && 
-        step.parentId === process.id
-      );
-      
-      const failureModes = this.config.flatItems.filter(item => 
-        item.level === 2 && 
-        !item.isFolder && 
-        steps.some(step => item.parentId === step.id) &&
-        this.config.fmeaItems.some(fmea => fmea.flatItemId === item.id)
-      );
-      
-      // 각 Major Process별로 High/Medium/Low Risk 개수 계산
-      const highRisk = failureModes.filter(item => {
-        const fmeaItem = this.config.fmeaItems.find(fmea => fmea.flatItemId === item.id);
-        return fmeaItem && (Number(fmeaItem.avgRPN) || 0) >= 100;
-      }).length;
-      
-      const mediumRisk = failureModes.filter(item => {
-        const fmeaItem = this.config.fmeaItems.find(fmea => fmea.flatItemId === item.id);
-        return fmeaItem && (Number(fmeaItem.avgRPN) || 0) >= 50 && (Number(fmeaItem.avgRPN) || 0) < 100;
-      }).length;
-      
-      const lowRisk = failureModes.filter(item => {
-        const fmeaItem = this.config.fmeaItems.find(fmea => fmea.flatItemId === item.id);
-        return fmeaItem && (Number(fmeaItem.avgRPN) || 0) < 50;
-      }).length;
-      
-      // 평균 RPN 계산
-      const avgRPN = failureModes.length > 0 ? 
-        failureModes.reduce((sum, item) => {
-          const fmeaItem = this.config.fmeaItems.find(fmea => fmea.flatItemId === item.id);
-          return sum + (Number(fmeaItem?.avgRPN) || 0);
-        }, 0) / failureModes.length : 0;
-      
-      return [
-        process.name,
-        failureModes.length.toString(),
-        highRisk.toString(),
-        mediumRisk.toString(),
-        lowRisk.toString(),
-        avgRPN.toFixed(0)
-      ];
-    });
-    
-    // 상세 테이블 제목
-    this.pdf.setFontSize(16);
-    this.pdf.setTextColor(30, 41, 59);
-    this.pdf.text('Major Process Risk Analysis', 20, 120);
-    
-    autoTable(this.pdf, {
-      head: [['Major Process', 'Failure Modes', 'High Risk', 'Medium Risk', 'Low Risk', 'Avg RPN']],
-      body: processSummaryData,
+      head: [['Category', 'Count', 'Category', 'Count', 'Category', 'Count']],
+      body: [
+        [firstRowData[0][0], firstRowData[0][1], firstRowData[1][0], firstRowData[1][1], firstRowData[2][0], firstRowData[2][1]],
+        [firstRowData[3][0], firstRowData[3][1], firstRowData[4][0], firstRowData[4][1], firstRowData[5][0], firstRowData[5][1]]
+      ],
       startY: 130,
       margin: { left: 20, right: 20 },
       headStyles: { 
         fillColor: [71, 85, 105],
         textColor: [255, 255, 255],
-        fontSize: 10
+        fontSize: 8
       },
       bodyStyles: { 
         textColor: [30, 41, 59],
-        fontSize: 9
+        fontSize: 9,
+        fontStyle: 'bold',
+        cellPadding: 2
       },
-      alternateRowStyles: { fillColor: [248, 250, 252] },
       columnStyles: {
-        0: { cellWidth: 60 }, // Major Process
-        1: { cellWidth: 25, halign: 'center' }, // Failure Modes
-        2: { cellWidth: 25, halign: 'center' }, // High Risk
-        3: { cellWidth: 25, halign: 'center' }, // Medium Risk
-        4: { cellWidth: 25, halign: 'center' }, // Low Risk
-        5: { cellWidth: 25, halign: 'center' }  // Avg RPN
+        0: { cellWidth: 25, halign: 'center' },
+        1: { cellWidth: 15, halign: 'center' },
+        2: { cellWidth: 25, halign: 'center' },
+        3: { cellWidth: 15, halign: 'center' },
+        4: { cellWidth: 25, halign: 'center' },
+        5: { cellWidth: 15, halign: 'center' }
+      },
+      tableWidth: 'auto',
+      didParseCell: (data) => {
+        // 헤더는 건드리지 않음
+        if (data.row.index === 0) return;
+        
+        const category = Array.isArray(data.cell.raw) ? data.cell.raw[0] : '';
+        
+        switch (category) {
+          case 'Total':
+            data.cell.styles.fillColor = [51, 65, 85]; // slate-700
+            data.cell.styles.textColor = [255, 255, 255]; // white
+            break;
+          case 'High Risk':
+            data.cell.styles.fillColor = [127, 29, 29]; // red-900
+            data.cell.styles.textColor = [252, 165, 165]; // red-300
+            break;
+          case 'Medium Risk':
+            data.cell.styles.fillColor = [133, 77, 14]; // yellow-900
+            data.cell.styles.textColor = [252, 211, 77]; // yellow-300
+            break;
+          case 'Low Risk':
+            data.cell.styles.fillColor = [20, 83, 45]; // green-900
+            data.cell.styles.textColor = [134, 239, 172]; // green-300
+            break;
+          case 'Acceptable':
+            data.cell.styles.fillColor = [20, 83, 45]; // green-900
+            data.cell.styles.textColor = [134, 239, 172]; // green-300
+            break;
+          case 'Unacceptable':
+            data.cell.styles.fillColor = [127, 29, 29]; // red-900
+            data.cell.styles.textColor = [252, 165, 165]; // red-300
+            break;
+          default:
+            data.cell.styles.fillColor = [51, 65, 85]; // slate-700
+            data.cell.styles.textColor = [255, 255, 255]; // white
+        }
       }
     });
+    
     
     // 하단 텍스트 추가
     this.addPageFooter();
     
-    console.log('FMEA 테이블 요약 통계 페이지 생성 완료');
   }
 
   // 5. Process Map Hierarchy 페이지
@@ -333,7 +397,6 @@ export class FMEAPDFGenerator {
     // 하단 텍스트 추가
     this.addPageFooter();
     
-    console.log('Process Map Hierarchy 페이지 생성 완료');
   }
 
   // Process Map 계층구조 렌더링
@@ -347,44 +410,72 @@ export class FMEAPDFGenerator {
       if (currentY > 180) {
         this.pdf.addPage();
         currentY = 30;
+        this.pdf.setFont('helvetica', 'normal');
         this.pdf.setFontSize(12);
         this.pdf.setTextColor(30, 41, 59);
       }
       
-      // 아이템 타입에 따른 아이콘과 색상
+      // 아이템 타입에 따른 아이콘과 색상 (텍스트 기반)
       let icon = '';
       let textColor = [30, 41, 59]; // 기본 색상
       
       if (item.isFolder) {
         if (level === 0) {
-          icon = '📁'; // Major Process
+          icon = '[MAJOR]'; // Major Process
           textColor = [59, 130, 246]; // 파란색
         } else if (level === 1) {
-          icon = '📂'; // Process Step
+          icon = '[STEP]'; // Process Step
           textColor = [34, 197, 94]; // 초록색
         } else {
-          icon = '📁'; // Sub Step
+          icon = '[SUB]'; // Sub Step
           textColor = [234, 179, 8]; // 노란색
         }
       } else {
-        icon = '📄'; // Failure Mode
+        icon = '[FAIL]'; // Failure Mode
         textColor = [239, 68, 68]; // 빨간색
       }
       
-      // 아이콘과 이름 표시
+      // 아이콘과 이름 표시 (폰트 안정성을 위해 기본 폰트 사용)
+      this.pdf.setFont('helvetica', 'normal');
       this.pdf.setFontSize(10);
       this.pdf.setTextColor(textColor[0], textColor[1], textColor[2]);
-      this.pdf.text(`${icon} ${item.name}`, leftMargin, currentY);
       
-      // 추가 정보 표시 (우측)
-      const rightMargin = 270;
-      this.pdf.setFontSize(8);
-      this.pdf.setTextColor(71, 85, 105);
+      // 제목이 너무 길면 줄바꿈 처리
+      const maxWidth = 250; // 최대 너비 설정
+      const text = `${icon} ${item.name}`;
       
-      if (item.isFolder && item.children && item.children.length > 0) {
-        this.pdf.text(`${item.children.length} items`, rightMargin, currentY, { align: 'right' });
-      } else if (!item.isFolder) {
-        this.pdf.text('Failure Mode', rightMargin, currentY, { align: 'right' });
+      // 텍스트가 최대 너비를 초과하면 줄바꿈
+      if (this.pdf.getTextWidth(text) > maxWidth) {
+        const words = text.split(' ');
+        let currentLine = '';
+        let lineY = currentY;
+        
+        for (let i = 0; i < words.length; i++) {
+          const testLine = currentLine + (currentLine ? ' ' : '') + words[i];
+          if (this.pdf.getTextWidth(testLine) > maxWidth && currentLine) {
+            this.pdf.text(currentLine, leftMargin, lineY);
+            currentLine = words[i];
+            lineY += lineHeight;
+            
+            // 페이지 넘침 체크 (줄바꿈 시)
+            if (lineY > 180) {
+              this.pdf.addPage();
+              lineY = 30;
+              this.pdf.setFont('helvetica', 'normal');
+              this.pdf.setFontSize(10);
+              this.pdf.setTextColor(textColor[0], textColor[1], textColor[2]);
+            }
+          } else {
+            currentLine = testLine;
+          }
+        }
+        
+        if (currentLine) {
+          this.pdf.text(currentLine, leftMargin, lineY);
+          currentY = lineY;
+        }
+      } else {
+        this.pdf.text(text, leftMargin, currentY);
       }
       
       currentY += lineHeight;
@@ -424,7 +515,6 @@ export class FMEAPDFGenerator {
     // 하단 텍스트 추가
     this.addPageFooter();
     
-    console.log('잔여 위험 분석 페이지 생성 완료');
   }
 
   // 7. 권장사항 페이지
@@ -454,14 +544,12 @@ export class FMEAPDFGenerator {
     // 하단 텍스트 추가
     this.addPageFooter();
     
-    console.log('권장사항 페이지 생성 완료');
   }
 
   // PDF 다운로드
   download(fileName?: string): void {
     const defaultFileName = `FMEA_Report_${this.config.riskGroup?.name || 'Risk'}_${new Date().toISOString().split('T')[0]}.pdf`;
     this.pdf.save(fileName || defaultFileName);
-    console.log('PDF 다운로드 완료:', fileName || defaultFileName);
   }
 
   // 로고 이미지 로드 헬퍼 메서드

@@ -177,10 +177,7 @@ export const useRiskDataFlow = ({ riskGroupId, flatItems: propFlatItems }: UseRi
   // ? 데이터 업데이트 핸들러 - RT-Update 모드에 따라 처리
   const handleDataUpdate = () => {
     if (rtUpdateEnabled) {
-      console.log('🔄 TreeView에서 데이터 변경 감지 - ProcessFlowChart 업데이트 트리거');
       refreshData();
-    } else {
-      console.log('⏸️ RT-Update 비활성화 - 업데이트 트리거 무시됨');
     }
   };
 

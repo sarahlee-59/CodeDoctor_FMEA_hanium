@@ -47,7 +47,6 @@ export class TreeViewToastManager implements BaseManager {
   }
 
   initialize(): void {
-    console.log('TreeViewToastManager 초기화');
     this.toastManager.initialize();
     this.toastManager.setOnStateChange(() => {
       if (this.onStateChange) {
@@ -57,7 +56,6 @@ export class TreeViewToastManager implements BaseManager {
   }
 
   cleanup(): void {
-    console.log('TreeViewToastManager 정리');
     this.toastManager.cleanup();
     this.onStateChange = undefined;
   }
@@ -66,7 +64,6 @@ export class TreeViewToastManager implements BaseManager {
    * 성공 토스트 표시 (공용 ToastManager 사용)
    */
   showSuccessToast(message: string, type: ToastType = 'success'): void {
-    console.log(`📢 토스트 표시 요청: [${type}] ${message}`);
     this.toastManager.showToast(message, type);
   }
 
@@ -81,8 +78,6 @@ export class TreeViewToastManager implements BaseManager {
    * FMEA 토스트 표시
    */
   showFMEAToast(fmeaData: FMEAToastData, nodeName: string, nodeId: string): void {
-    console.log('📋 FMEA 토스트 표시:', { nodeName, nodeId });
-    
     this.fmeaToastState = {
       data: fmeaData,
       nodeName,

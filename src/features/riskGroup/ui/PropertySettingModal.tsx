@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import Modal from '../../../shared/ui/Modal';
+import MotionModal from '../../../shared/ui/MotionModal';
 import Button from '../../../shared/ui/Button';
 import type { RiskGroup } from '../../../entities/riskGroup';
 
@@ -257,18 +257,22 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
   );
 
   return (
-    <>
-      <Modal
-        isOpen={isOpen}
-        onClose={onClose}
-        title={
+    <MotionModal open={isOpen} onClose={onClose} maxWidth="4xl" mobileSheet>
+      <div className="p-6">
+        <div className="flex items-center justify-between mb-6 border-b border-slate-600 pb-4">
           <div className="flex items-center gap-2">
             {getIcon()}
-            <span>{title}</span>
+            <span className="text-xl font-semibold text-white">{title}</span>
           </div>
-        }
-        footerContent={renderFooter()}
-      >
+          <button
+            className="text-gray-400 hover:text-white transition-colors"
+            onClick={onClose}
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
         <div className="space-y-4">
           {/* Status Toggle Switch - 최상단 배치 */}
           <div className="flex flex-col">
@@ -478,8 +482,13 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
             * Required
           </div>
         </div>
-      </Modal>
-    </>
+        
+        {/* Footer */}
+        <div className="flex justify-between items-center mt-6 pt-4 border-t border-slate-600">
+          {renderFooter()}
+        </div>
+      </div>
+    </MotionModal>
   );
 };
 

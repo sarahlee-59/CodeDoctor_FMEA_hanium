@@ -39,7 +39,6 @@ export class RiskStepTreeDataManager implements BaseManager {
   }
 
   cleanup(): void {
-    console.log('RiskStepTreeDataManager 정리');
     this.onDataChange = undefined;
   }
 

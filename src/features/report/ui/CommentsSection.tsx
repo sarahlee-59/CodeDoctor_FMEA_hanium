@@ -7,7 +7,7 @@ interface CommentsSectionProps {
   riskGroupId: number;
 }
 
-// 실제 유저 댓글 데이터
+// Mock user comments data
 const userComments = [
   {
     id: 1,
@@ -15,7 +15,7 @@ const userComments = [
     role: "Quality Manager",
     avatar: "SC",
     timestamp: "2024-01-15 14:30",
-    content: "이 FMEA 분석 결과를 보니 Patient Database Information 단계에서 발생하는 실패 모드들이 예상보다 높은 위험도를 보이고 있습니다. 특히 데이터 무결성 검증 프로세스를 강화해야 할 것 같습니다. 추가적인 데이터 검증 단계를 도입하는 것을 고려해보시기 바랍니다.",
+    content: "Looking at this FMEA analysis results, the failure modes occurring in the Patient Database Information stage are showing higher risk levels than expected. In particular, the data integrity validation process needs to be strengthened. I recommend considering the introduction of additional data validation steps.",
     riskLevel: "high",
     likes: 8,
     replies: 3
@@ -26,7 +26,7 @@ const userComments = [
     role: "Risk Assessment Specialist",
     avatar: "MR",
     timestamp: "2024-01-14 16:45",
-    content: "CT/simulation 단계의 위험도 분석이 매우 상세하게 잘 되어있습니다. 다만, Immobilization and Positioning에서 발생할 수 있는 환자 움직임에 대한 대응 방안이 부족해 보입니다. 실시간 모니터링 시스템 도입을 권장합니다.",
+    content: "The risk analysis for the CT/simulation stage is very detailed and well done. However, I notice that response measures for patient movement that may occur during Immobilization and Positioning appear to be insufficient. I recommend implementing a real-time monitoring system.",
     riskLevel: "medium",
     likes: 12,
     replies: 5
@@ -37,7 +37,7 @@ const userComments = [
     role: "Clinical Engineer",
     avatar: "EW",
     timestamp: "2024-01-13 11:20",
-    content: "Treatment Planning 단계의 RPN 값들이 매우 높게 나오고 있어 우려됩니다. 특히 8번 프로세스에서 45개의 고위험 항목이 발견되었는데, 이는 즉시 개선이 필요한 상황입니다. 프로토콜 재검토와 추가 안전장치 도입을 긴급히 검토해야 합니다.",
+    content: "The RPN values in the Treatment Planning stage are showing very high levels, which is concerning. In particular, 45 high-risk items were found in process #8, which requires immediate improvement. I urgently recommend reviewing protocols and implementing additional safety measures.",
     riskLevel: "high",
     likes: 15,
     replies: 7
@@ -48,7 +48,7 @@ const userComments = [
     role: "Safety Officer",
     avatar: "JK",
     timestamp: "2024-01-12 09:15",
-    content: "전체적인 위험도 분포를 보니 Acceptable 항목이 89개, Unacceptable이 127개로 나타나고 있습니다. 이는 시스템 전반에 걸쳐 개선이 필요한 상황임을 시사합니다. 단계별 우선순위를 정해서 체계적으로 개선해나가는 것이 좋겠습니다.",
+    content: "Looking at the overall risk distribution, we have 89 Acceptable items and 127 Unacceptable items. This suggests that system-wide improvements are needed. It would be good to set step-by-step priorities and improve systematically.",
     riskLevel: "medium",
     likes: 6,
     replies: 2
