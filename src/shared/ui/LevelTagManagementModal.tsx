@@ -285,25 +285,8 @@ const LevelTagManagementModal: React.FC<LevelTagManagementModalProps> = ({
   const levelContentMap = useMemo(() => {
     if (!riskGroupId) return new Map();
     
-    // 🎯 디버깅: 모든 FlatItem 확인
     const allFlatItems = getFlatItemsFromStorage();
-    console.log('🔍 LevelTagManagementModal - 모든 FlatItem:', allFlatItems);
-    
-    // 🎯 riskGroupId로 FlatItem 검색
     const flatItems = allFlatItems.filter(item => item.riskGroupId === riskGroupId);
-    
-    console.log('🔍 LevelTagManagementModal - 필터링된 FlatItem:', {
-      riskGroupId,
-      totalItems: allFlatItems.length,
-      filteredItems: flatItems.length,
-      items: flatItems.map(item => ({
-        id: item.id,
-        name: item.name,
-        level: item.level,
-        riskGroupId: item.riskGroupId,
-        parentId: item.parentId
-      }))
-    });
     
     const map = new Map();
     levelTags.forEach(tag => {

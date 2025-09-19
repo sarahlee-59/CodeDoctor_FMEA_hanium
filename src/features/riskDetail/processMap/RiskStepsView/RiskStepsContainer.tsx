@@ -45,21 +45,18 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
 
   // Manager instances
   const [treeDataManager] = useRiskStepTreeDataManager(riskGroupId || null, (event) => {
-    console.log('Tree data changed:', event);
     if (onDataUpdate) {
       onDataUpdate();
     }
   });
 
   const [searchManager] = useRiskStepSearchManager((searchState) => {
-    console.log('Search state changed:', searchState);
   });
 
 
 
   const editManagerCallbacks: EditManagerCallbacks = {
     onNodeCreate: (nodeId: string, finalTitle: string) => {
-      console.log('? onNodeCreate 시작:', nodeId, finalTitle);
       
       // 임시 노드를 실제 노드로 변환
       const updateNodeInTree = (nodes: RiskStepNode[]): RiskStepNode[] => {
@@ -70,7 +67,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
               generateStepGroupId() : 
               generateStepId(riskGroupId!);
             
-            console.log('? ID 변환:', nodeId, '->', realId);
             
             const updatedNode = {
               ...node,
@@ -80,9 +76,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
             };
             
             // FlatItem으로 저장
-            console.log('? FlatItem 저장 시작:', realId);
             const saved = treeDataManager.updateNode(realId, updatedNode);
-            console.log('? FlatItem 저장 결과:', saved);
             
             return updatedNode;
           } else if (node.children) {
@@ -99,20 +93,16 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       const numberedData = treeDataManager.assignAutoNumbers(updatedData);
       setData(numberedData);
       
-      console.log('? 전체 트리 데이터 저장 시작');
       const saveResult = treeDataManager.saveTreeData(numberedData);
-      console.log('? 전체 트리 데이터 저장 결과:', saveResult);
       
       // 새로운 노드 추가 후 ProcessFlowChart에 즉시 반영
       if (onDataUpdate) {
         setTimeout(() => {
-          console.log('? 상위 컴포넌트 업데이트 호출');
           onDataUpdate();
         }, 100);
       }
     },
     onNodeUpdate: (nodeId: string, newName: string) => {
-      console.log('? onNodeUpdate 시작:', nodeId, newName);
       
       // 노드 이름 업데이트
       const updateNodeName = (nodes: RiskStepNode[]): RiskStepNode[] => {
@@ -124,14 +114,11 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
             const cleanValue = newName.trim() || 'Untitled';
             const updatedName = numberPart ? `${numberPart}${cleanValue}` : cleanValue;
             
-            console.log('? 노드 이름 업데이트:', node.name, '->', updatedName);
             
             const updatedNode = { ...node, name: updatedName };
             
             // FlatItem 업데이트
-            console.log('? FlatItem 업데이트 시작:', nodeId);
             const updateResult = treeDataManager.updateNode(nodeId, { name: updatedName });
-            console.log('? FlatItem 업데이트 결과:', updateResult);
             
             return updatedNode;
           } else if (node.children) {
@@ -145,20 +132,16 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       const numberedData = treeDataManager.assignAutoNumbers(updatedData);
       setData(numberedData);
       
-      console.log('? 전체 트리 데이터 저장 시작');
       const saveResult = treeDataManager.saveTreeData(numberedData);
-      console.log('? 전체 트리 데이터 저장 결과:', saveResult);
       
       // 노드 업데이트 후 ProcessFlowChart에 즉시 반영
       if (onDataUpdate) {
         setTimeout(() => {
-          console.log('? 상위 컴포넌트 업데이트 호출 (업데이트)');
           onDataUpdate();
         }, 100);
       }
     },
     onNodeDelete: (nodeId: string) => {
-      console.log('Deleting node:', nodeId);
       
       // RiskStepNode에서 노드 제거
       const deleteNodeFromTree = (nodes: RiskStepNode[]): RiskStepNode[] => {
@@ -195,13 +178,11 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       // ? 노드 삭제 후 ProcessFlowChart에 즉시 반영
       if (onDataUpdate) {
         setTimeout(() => {
-          console.log('? 상위 컴포넌트 업데이트 호출 (삭제)');
           onDataUpdate();
         }, 100);
       }
     },
     onShowToast: (message: string, type: 'success' | 'warning' | 'info' | 'error') => {
-      console.log(`Toast [${type}]:`, message);
       if (customTreeViewRef.current) {
         customTreeViewRef.current.showSuccessToast(message, type);
       }
@@ -211,29 +192,23 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
   // EditManager를 useRef로 생성
   const editManagerRef = useRef<RiskStepEditManager | null>(null);
   if (!editManagerRef.current) {
-    console.log('? EditManager 생성 중...');
     editManagerRef.current = new RiskStepEditManager(editManagerCallbacks);
-    console.log('? EditManager 생성 완료 (콜백 없이)');
   }
   const editManager = editManagerRef.current;
 
   // 매번 최신 콜백들을 설정
   useEffect(() => {
-    console.log('? editManager 콜백들 재설정 중...');
     
     // callbacks 업데이트
     editManager.setCallbacks(editManagerCallbacks);
     
     // onStateChange 콜백 업데이트
     editManager.setOnStateChange(() => {
-      console.log('? Edit state changed - 강제 리렌더링 트리거');
-      console.log('? onStateChange 콜백이 실행됨!');
       
       // ? 강제 리렌더링만 수행 - 확장 상태는 React가 자동으로 유지함
       forceUpdate(prev => prev + 1);
     });
     
-    console.log('? editManager 콜백들 재설정 완료');
   }); // 의존성 배열 없이 매번 실행
 
   // Refs
@@ -256,103 +231,70 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
 
   // Load initial data
   useEffect(() => {
-    console.log('🔍 RiskStepsView 데이터 로딩 시작:', { 
-      riskGroupId, 
-      flatItemsLength: flatItems?.length,
-      flatItems: flatItems,
-      treeDataManager: !!treeDataManager
-    });
     
     if (!riskGroupId) {
-      console.log('❌ RiskGroupId가 없어서 빈 배열로 설정');
       setData([]);
       return;
     }
 
     if (!treeDataManager) {
-      console.log('❌ treeDataManager가 초기화되지 않음');
       setData([]);
       return;
     }
 
     // 🎯 flatItems가 아직 로드되지 않았다면 기다리기
     if (!isDataLoaded || !flatItems || flatItems.length === 0) {
-      console.log('⏳ 데이터가 아직 로드되지 않음. 대기 중...', { isDataLoaded, flatItemsLength: flatItems?.length });
       return;
     }
 
     try {
-      console.log('🔍 localStorage에서 데이터 로드 시도...');
       
       const loadResult = treeDataManager.loadTreeData();
-      console.log('🔍 loadResult:', loadResult);
       
       if (loadResult.success && loadResult.data && Array.isArray(loadResult.data) && loadResult.data.length > 0) {
-        console.log('✅ localStorage에서 데이터 로드 성공:', loadResult.data.length, '개 항목');
-        console.log('🔍 로드된 데이터:', loadResult.data);
         
         // 🎯 localStorage 데이터에도 접두사 일관성 적용
-        console.log('🔧 localStorage 데이터에 접두사 일관성 적용 시작...');
         try {
           // TreeData를 FlatItems로 변환
           const flatItemsFromTree = treeDataManager.convertTreeDataToFlatItems(loadResult.data);
-          console.log('🔧 TreeData → FlatItems 변환 완료:', flatItemsFromTree.length, '개 항목');
           
           // 접두사 일관성 적용
           const consistentFlatItems = applyConsistentPrefixToFlatItems(flatItemsFromTree);
-          console.log('✅ localStorage 데이터 접두사 일관성 적용 완료:', consistentFlatItems.length, '개 항목');
           
           // 다시 TreeData로 변환
           const conversionResult = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
           if (conversionResult.success && conversionResult.data) {
-            console.log('✅ 일관성 적용된 TreeData 변환 완료:', conversionResult.data.length, '개 항목');
             setData(conversionResult.data);
             treeDataManager.saveTreeData(conversionResult.data);
           } else {
-            console.warn('❌ TreeData 변환 실패, 원본 데이터 사용');
             setData(loadResult.data);
           }
         } catch (error) {
-          console.error('❌ localStorage 데이터 접두사 일관성 적용 실패:', error);
           setData(loadResult.data);
         }
       } else {
-        console.log('🔍 flatItems에서 데이터 변환 시도...');
-        console.log('🔍 flatItems 데이터:', flatItems);
         
         // 🎯 접두사 일관성 적용
-        console.log('🔧 접두사 일관성 적용 시작...', { flatItemsLength: flatItems.length });
-        console.log('🔧 원본 flatItems:', flatItems);
         
         let consistentFlatItems;
         try {
           consistentFlatItems = applyConsistentPrefixToFlatItems(flatItems);
-          console.log('✅ 접두사 일관성 적용 완료:', consistentFlatItems.length, '개 항목');
-          console.log('🔍 일관성 적용된 데이터:', consistentFlatItems);
         } catch (error) {
-          console.error('❌ 접두사 일관성 적용 실패:', error);
-          console.log('🔧 원본 flatItems로 계속 진행:', flatItems);
           consistentFlatItems = flatItems; // fallback to original
         }
         
         // Use consistent flatItems
         const conversionResult = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
-        console.log('🔍 TreeData 변환 결과:', conversionResult);
         
         if (conversionResult.success && conversionResult.data && Array.isArray(conversionResult.data)) {
-          console.log('✅ flatItems에서 데이터 변환 성공:', conversionResult.data.length, '개 항목');
-          console.log('🔍 변환된 TreeData:', conversionResult.data);
           // 🎯 assignAutoNumbers 호출 제거 - 접두사 일관성만 적용
-          console.log('✅ 접두사 일관성 적용 완료 - assignAutoNumbers 생략');
           setData(conversionResult.data);
           treeDataManager.saveTreeData(conversionResult.data);
         } else {
-          console.warn('❌ 데이터 변환 실패 또는 유효하지 않은 데이터:', conversionResult);
           setData([]);
         }
       }
     } catch (error) {
-      console.error('❌ 데이터 로딩 중 오류 발생:', error);
       setData([]);
     }
   }, [riskGroupId, flatItems, treeDataManager, isDataLoaded]);
@@ -377,39 +319,19 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
   const editingState = editManager.getEditingState();
   const popupState = editManager.getPopupState();
 
-  // ? 상태 변경 로깅
-  useEffect(() => {
-    console.log('? Manager states updated:', {
-      searchTerm,
-      isSearchExpanded,
-      isSearching,
-      editingState,
-      popupState
-    });
-  }, [searchTerm, isSearchExpanded, isSearching, editingState, popupState]);
 
   // ✅ 개선: useMemo 사용으로 불필요한 재계산 방지
   const filteredData = useMemo(() => {
     if (!isValidData(data)) {
-      console.warn('data가 유효하지 않습니다:', data);
       return [];
     }
     
-    console.log('? 필터링 실행:', { 
-      dataLength: data.length, 
-      searchTerm: searchTerm,
-      isSearching: isSearching 
-    });
     
     if (!searchTerm) {
-      console.log('? 검색어 없음 - 원본 데이터 반환');
       return data;
     }
     
     const filtered = searchManager.filterNodes(data);
-    console.log('? 필터링 결과:', { 
-      filteredLength: filtered.length
-    });
     
     return filtered;
   }, [data, searchTerm, isSearching]);
@@ -421,16 +343,10 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       return;
     }
     
-    console.log('? 검색 확장 상태 변경 처리:', {
-      term: searchTerm,
-      isSearching: isSearching,
-      dataLength: data.length
-    });
     
     if (searchTerm && isSearching) {
       // 🎯 검색 중: 검색 결과를 보여주기 위해 필요한 폴더들만 확장
       const searchExpandedIds = searchManager.getExpandedIdsForSearch(data);
-      console.log('? 검색을 위해 확장할 폴더들:', Array.from(searchExpandedIds));
       setExpandedIds(searchExpandedIds);
     } else if (!searchTerm && !isSearching) {
       // 🎯 검색 종료: 원래 확장 상태로 복원 (편집 중인 노드 부모만 유지)
@@ -467,7 +383,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
         ...editingNodeParentIds
       ]);
       
-      console.log('? 검색 종료 - 원래 상태로 복원 (편집 중인 노드 부모만 유지):', Array.from(finalExpandedIds));
       setExpandedIds(finalExpandedIds);
     }
   }, [searchTerm, isSearching, data, editingState.editingNodeId]);
@@ -484,7 +399,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
         
         // 편집 중인 input 요소 외부를 클릭한 경우
         if (editingInput && !editingInput.contains(target)) {
-          console.log('?? 편집 모드 외부 클릭 감지 - 편집 취소');
           const currentNode = findNodeInData(data, editingState.editingNodeId);
           if (currentNode) {
             editManager.cancelEdit(currentNode);
@@ -574,11 +488,9 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
   };
 
   const handleSearchTermChange = (term: string) => {
-    console.log('? 검색어 변경:', term);
     
     // 검색 시작 시 현재 확장 상태 저장
     if (!isSearching && term) {
-      console.log('? 검색 시작 - 현재 확장 상태 저장:', expandedIds);
       searchManager.setOriginalExpandedIds(expandedIds);
     }
     
@@ -598,7 +510,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       // ? 드래그&드롭 후 상위 컴포넌트에 데이터 변경 알림
       if (onDataUpdate) {
         setTimeout(() => {
-          console.log('? 드래그&드롭 완료 - 상위 컴포넌트 업데이트 호출');
           onDataUpdate();
         }, 100);
       }
@@ -696,33 +607,27 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                         placeholder="Search..."
                         value={searchTerm}
                         onChange={(e) => {
-                          console.log('? 입력값 변경:', e.target.value);
                           handleSearchTermChange(e.target.value);
                         }}
                         onKeyDown={(e) => {
-                          console.log('? 키 입력:', e.key);
                           
                           if (e.nativeEvent.isComposing) return;
                           
                           if (e.key === 'Escape') {
                             e.preventDefault();
                             e.stopPropagation();
-                            console.log('? ESC 키 - 검색 닫기');
                             searchManager.toggleSearchExpanded();
                           } else if (e.key === 'Enter') {
                             e.preventDefault();
                             e.stopPropagation();
-                            console.log('? Enter 키 - 검색 필드 포커스 해제');
                             if (searchInputRef.current) {
                               searchInputRef.current.blur();
                             }
                           }
                         }}
                         onBlur={() => {
-                          console.log('? 검색 필드 포커스 해제');
                         }}
                         onFocus={() => {
-                          console.log('? 검색필드 포커스');
                         }}
                         className="w-64 px-3 py-1.5 pr-8 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                         autoFocus
@@ -832,18 +737,15 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                       placeholder="Search..."
                       value={searchTerm}
                       onChange={(e) => {
-                        console.log('? 입력값 변경:', e.target.value);
                         handleSearchTermChange(e.target.value);
                       }}
                       onKeyDown={(e) => {
-                        console.log('? 키 입력:', e.key);
                         
                         if (e.nativeEvent.isComposing) return;
                         
                         if (e.key === 'Escape') {
                           e.preventDefault();
                           e.stopPropagation();
-                          console.log('? ESC 키 - 검색 닫기');
                           searchManager.toggleSearchExpanded();
                           
                           // 🎯 로컬 상태 즉시 업데이트 (UI 반응성 향상)
@@ -851,17 +753,14 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                         } else if (e.key === 'Enter') {
                           e.preventDefault();
                           e.stopPropagation();
-                          console.log('? Enter 키 - 검색 필드 포커스 해제');
                           if (searchInputRef.current) {
                             searchInputRef.current.blur();
                           }
                         }
                       }}
                       onBlur={() => {
-                        console.log('? 검색 필드 포커스 해제');
                       }}
                       onFocus={() => {
-                        console.log('? 검색 필드 포커스');
                       }}
                       className="w-64 px-3 py-1.5 pr-8 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                       autoFocus
@@ -893,10 +792,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
               {/* Search toggle button */}
               <button
                 onClick={() => {
-                  console.log('? 검색 토글 버튼 클릭:', {
-                    현재상태: isSearchExpanded,
-                    새상태: !isSearchExpanded
-                  });
                   
                   searchManager.toggleSearchExpanded();
                   
@@ -907,7 +802,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                   if (!isSearchExpanded) {
                     setTimeout(() => {
                       if (searchInputRef.current) {
-                        console.log('? 검색 필드에 포커스 설정');
                         searchInputRef.current.focus();
                       }
                     }, 100);
@@ -955,7 +849,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
             </p>
             <button
               onClick={() => {
-                console.log('? 검색 초기화 버튼 클릭');
                 handleSearchTermChange('');
                 // 🎯 강제 리렌더링 제거 - React의 자연스러운 상태 업데이트 사용
                 // forceUpdate(prev => prev + 1);
@@ -1003,13 +896,11 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                 }
               }}
               onNodeEdit={(nodeId: string, newName: string) => {
-                console.log('? onNodeEdit 호출:', nodeId, newName);
                 
                 // 빈 문자열은 취소 신호
                 if (newName === '') {
                   const currentNode = findNodeInData(data, nodeId);
                   if (currentNode) {
-                    console.log('? 편집 취소 신호 감지');
                     editManager.cancelEdit(currentNode);
                   }
                   return;
@@ -1017,10 +908,8 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                 
                 const currentNode = findNodeInData(data, nodeId);
                 if (currentNode) {
-                  console.log('? 편집 확정 처리:', (currentNode as any).name, '->', newName);
                   editManager.confirmEdit(currentNode, newName);
                 } else {
-                  console.error('? 노드를 찾을 수 없음:', nodeId);
                 }
               }}
               onNodeDelete={(nodeId: string) => {
@@ -1061,10 +950,8 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                   setExpandedIds(prev => {
                     // 이미 확장된 폴더인지 확인
                     if (prev.has(parentId)) {
-                      console.log('? 부모 폴더가 이미 확장되어 있음:', parentId);
                       return prev; // 변경 없이 반환
                     }
-                    console.log('? 부모 폴더 확장:', parentId);
                     return new Set([...prev, parentId]);
                   });
                 }
@@ -1117,10 +1004,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
 
       {/* New Content Confirmation Popup */}
       {(() => {
-        console.log('? 팝업 렌더링 체크:');
-        console.log('? showNewContentConfirm:', popupState.showNewContentConfirm);
-        console.log('? pendingNewContent:', popupState.pendingNewContent);
-        console.log('? 전체 popupState:', popupState);
         
         return popupState.showNewContentConfirm && popupState.pendingNewContent;
       })() && popupState.pendingNewContent && (
@@ -1182,7 +1065,6 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                 true // isFolder
               );
               
-              console.log('새 Major Process 추가됨:', prefixedTitle);
               
               // 즉시 UI 업데이트를 위한 이벤트 발생
               window.dispatchEvent(new CustomEvent('flatItemAdded', {

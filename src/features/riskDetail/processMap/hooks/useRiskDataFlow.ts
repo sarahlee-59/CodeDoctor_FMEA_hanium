@@ -156,12 +156,10 @@ export const useRiskDataFlow = ({ riskGroupId, flatItems: propFlatItems }: UseRi
       // propFlatItems�� ������ ���, ������ ����� ������ ���
       if (propFlatItems && propFlatItems.length > 0) {
         // 🎯 접두사 일관성 적용
-        console.log('🔧 useRiskDataFlow: propFlatItems에 접두사 일관성 적용');
         const consistentFlatItems = applyConsistentPrefixToFlatItems(propFlatItems);
         setFlatItems(consistentFlatItems);
       } else if (storedFlatItems.length > 0) {
         // 🎯 저장된 데이터에도 접두사 일관성 적용
-        console.log('🔧 useRiskDataFlow: storedFlatItems에 접두사 일관성 적용');
         const consistentStoredItems = applyConsistentPrefixToFlatItems(storedFlatItems);
         const treeData = convertFlatItemsToTreeData(consistentStoredItems);
         // 🎯 assignAutoNumbers 호출 제거 - 접두사 일관성만 적용

@@ -49,11 +49,9 @@ export class TreeViewDragManager implements BaseManager {
 
   // BaseManager 구현
   initialize(): void {
-    console.log('🎯 TreeViewDragManager 초기화');
   }
 
   cleanup(): void {
-    console.log('🗑️ TreeViewDragManager 정리');
     this.resetState();
   }
 
@@ -93,7 +91,6 @@ export class TreeViewDragManager implements BaseManager {
     const targetNode = this.findNodeById(targetId);
 
     if (!draggedNode || !targetNode) {
-      console.error('노드를 찾을 수 없습니다:', { draggedId, targetId });
       return;
     }
 
@@ -117,14 +114,6 @@ export class TreeViewDragManager implements BaseManager {
    */
   confirmMove(): void {
     if (this.pendingMove && this.callbacks.onNodeMove) {
-      console.log('🚀 TreeViewDragManager 이동 확정:', {
-        draggedId: this.pendingMove.draggedId,
-        targetId: this.pendingMove.targetId, 
-        position: this.pendingMove.position,
-        draggedName: this.pendingMove.draggedNodeName,
-        targetName: this.pendingMove.targetNodeName
-      });
-      
       this.callbacks.onNodeMove(
         this.pendingMove.draggedId, 
         this.pendingMove.targetId, 

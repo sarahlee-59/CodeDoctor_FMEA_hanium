@@ -22,11 +22,9 @@ export class RiskStepSearchManager implements BaseManager {
   }
 
   initialize(): void {
-    console.log('RiskStepSearchManager 초기화');
   }
 
   cleanup(): void {
-    console.log('RiskStepSearchManager 정리');
     this.resetSearch();
     this.onStateChange = undefined;
   }
@@ -38,13 +36,6 @@ export class RiskStepSearchManager implements BaseManager {
     const wasEmpty = this.searchState.term === '';
     const isNowEmpty = term === '';
 
-    console.log('🔍 검색어 설정:', {
-      이전검색어: this.searchState.term,
-      새검색어: term,
-      wasEmpty,
-      isNowEmpty,
-      현재검색중: this.searchState.isSearching
-    });
 
     this.searchState.term = term;
 
@@ -64,7 +55,6 @@ export class RiskStepSearchManager implements BaseManager {
   private startSearch(): void {
     // 현재 확장 상태를 원래 상태로 저장
     this.searchState.isSearching = true;
-    console.log('🔍 검색 시작 - 현재 상태 저장');
   }
 
   /**
@@ -80,7 +70,6 @@ export class RiskStepSearchManager implements BaseManager {
       // 일반 검색 종료: 원래 상태로 복원
       this.searchState.isSearching = false;
     }
-    console.log('🔍 검색 종료');
   }
 
   /**
@@ -89,15 +78,10 @@ export class RiskStepSearchManager implements BaseManager {
   toggleSearchExpanded(): void {
     const newExpandedState = !this.searchState.isSearchExpanded;
     
-    console.log('🔍 검색 확장 상태 토글:', {
-      이전상태: this.searchState.isSearchExpanded,
-      새상태: newExpandedState
-    });
     
     this.searchState.isSearchExpanded = newExpandedState;
     
     if (!this.searchState.isSearchExpanded) {
-      console.log('🔍 검색 닫힘 - 검색어 초기화');
       this.setSearchTerm('');
     }
     
@@ -178,7 +162,6 @@ export class RiskStepSearchManager implements BaseManager {
     parentIds: string[];
     success: boolean;
   } {
-    console.log(`🔍 이동하기 버튼 클릭 - 대상: ${nodeId}`);
     
     // 이동 모드 플래그 설정
     this.searchState.isNavigating = true;
@@ -186,7 +169,6 @@ export class RiskStepSearchManager implements BaseManager {
     const parentIds = this.findAllParentIds(nodeId, nodes);
     
     if (parentIds.length > 0 || this.findNodeInData(nodes, nodeId)) {
-      console.log(`🎯 최종 상위 폴더 목록 (${nodeId}):`, parentIds);
       
       // 검색 모드 종료
       this.setSearchTerm('');
@@ -209,36 +191,19 @@ export class RiskStepSearchManager implements BaseManager {
     // 타겟 노드 찾기
     const targetNode = this.findNodeInData(nodes, targetNodeId);
     if (!targetNode) {
-      console.warn(`🚨 타겟 노드를 찾을 수 없음: ${targetNodeId}`);
       return [];
     }
     
-    console.log(`🎯 타겟 노드 정보:`, {
-      id: targetNode.id,
-      name: targetNode.name,
-      level: targetNode.level,
-      parentId: targetNode.parentId,
-      isFolder: targetNode.isFolder
-    });
     
     // parentId를 따라 올라가면서 모든 상위 노드 수집
     let currentParentId = targetNode.parentId;
     while (currentParentId) {
       parentIds.push(currentParentId);
-      console.log(`🎯 상위 폴더 추가: ${currentParentId}`);
       
       // 상위 노드 찾기
       const parentNode = this.findNodeInData(nodes, currentParentId);
-      if (parentNode) {
-        console.log(`🎯 상위 노드 정보:`, {
-          id: parentNode.id,
-          name: parentNode.name,
-          level: parentNode.level,
-          parentId: parentNode.parentId
-        });
-        currentParentId = parentNode.parentId; // 다음 상위로 이동
+      if (parentNode) {        currentParentId = parentNode.parentId; // 다음 상위로 이동
       } else {
-        console.warn(`🚨 상위 노드를 찾을 수 없음: ${currentParentId}`);
         break;
       }
     }
@@ -348,7 +313,6 @@ export class RiskStepSearchManager implements BaseManager {
    * 상태 변경 알림
    */
   private notifyStateChange(): void {
-    console.log('🔍 Search state changed:', this.searchState);
     this.onStateChange?.(this.searchState);
   }
 
