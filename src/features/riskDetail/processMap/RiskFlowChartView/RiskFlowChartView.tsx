@@ -714,6 +714,7 @@ const RiskFlowChartViewInner: React.FC<RiskFlowChartViewProps> = ({
       
       setNodes(newNodes);
       setEdges(newEdges);
+
     }
   }, [flatItems, expandedProcesses, expandedSteps, isLocked, finalGoal, rtUpdateEnabled]);
 
@@ -721,7 +722,6 @@ const RiskFlowChartViewInner: React.FC<RiskFlowChartViewProps> = ({
   React.useEffect(() => {
     const handleFlatItemDeleted = (event: CustomEvent) => {
       const { deletedItemId, riskGroupId: eventRiskGroupId } = event.detail;
-      console.log('🗑️ Flow Visualization에서 삭제 이벤트 수신:', { deletedItemId, eventRiskGroupId });
       
       // 현재 riskGroupId와 일치하는 경우에만 처리
       if (eventRiskGroupId && eventRiskGroupId === riskGroupId) {
@@ -754,7 +754,6 @@ const RiskFlowChartViewInner: React.FC<RiskFlowChartViewProps> = ({
           return filteredEdges;
         });
         
-        console.log('🗑️ Flow Visualization에서 노드/엣지 제거 완료');
         
         // 🎯 추가: flatItems 기반으로 전체 데이터 재구성 (더 확실한 업데이트)
         setTimeout(() => {

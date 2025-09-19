@@ -35,7 +35,6 @@ export class RiskStepTreeDataManager implements BaseManager {
   }
 
   initialize(): void {
-    // 초기화 로직
   }
 
   cleanup(): void {
@@ -131,7 +130,6 @@ export class RiskStepTreeDataManager implements BaseManager {
    */
   loadTreeData(): ConversionResult {
     if (!this.riskGroupId) {
-      console.log('❌ Risk Group ID가 없습니다.');
       return { success: false, error: 'Risk Group ID가 없습니다.' };
     }
 
@@ -157,7 +155,6 @@ export class RiskStepTreeDataManager implements BaseManager {
       saveFlatItemsToStorage(updatedAllItems);
       return true;
     } catch (error) {
-      console.error('데이터 저장 실패:', error);
       return false;
     }
   }
@@ -246,7 +243,6 @@ export class RiskStepTreeDataManager implements BaseManager {
         });
         
         if (!result) {
-          console.error('❌ updateFlatItem 실패:', nodeId);
           return false;
         }
       }
@@ -259,7 +255,6 @@ export class RiskStepTreeDataManager implements BaseManager {
 
       return true;
     } catch (error) {
-      console.error('❌ 노드 업데이트 실패:', error);
       return false;
     }
   }
@@ -281,7 +276,6 @@ export class RiskStepTreeDataManager implements BaseManager {
 
       return true;
     } catch (error) {
-      console.error('노드 삭제 실패:', error);
       return false;
     }
   }
@@ -312,7 +306,6 @@ export class RiskStepTreeDataManager implements BaseManager {
     const filteredData = removeNode(newData);
     
     if (!draggedNode) {
-      console.error('드래그된 노드를 찾을 수 없습니다');
       return { success: false };
     }
     
@@ -483,7 +476,6 @@ export class RiskStepTreeDataManager implements BaseManager {
       // 이는 임시 노드가 아직 저장되지 않은 경우를 위한 fallback
       return 0; // fallback
     } catch (error) {
-      console.error('❌ getNodeLevel 오류:', error);
       return 0; // fallback
     }
   }
@@ -494,7 +486,6 @@ export class RiskStepTreeDataManager implements BaseManager {
   private ensureLevelTagExists(level: number): void {
     try {
       if (!this.riskGroupId) {
-        console.log('⚠️ ensureLevelTagExists: riskGroupId가 없음');
         return;
       }
 

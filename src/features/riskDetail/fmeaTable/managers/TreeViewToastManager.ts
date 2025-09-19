@@ -78,6 +78,7 @@ export class TreeViewToastManager implements BaseManager {
    * FMEA 토스트 표시
    */
   showFMEAToast(fmeaData: FMEAToastData, nodeName: string, nodeId: string): void {
+
     this.fmeaToastState = {
       data: fmeaData,
       nodeName,
@@ -92,7 +93,6 @@ export class TreeViewToastManager implements BaseManager {
    * FMEA 토스트 닫기
    */
   closeFMEAToast(): void {
-    console.log('📋 FMEA 토스트 닫기');
     
     this.fmeaToastState = {
       ...this.fmeaToastState,

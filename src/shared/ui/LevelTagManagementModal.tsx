@@ -285,9 +285,9 @@ const LevelTagManagementModal: React.FC<LevelTagManagementModalProps> = ({
   const levelContentMap = useMemo(() => {
     if (!riskGroupId) return new Map();
     
-    // RiskGroup별 FlatItem 가져오기
-    const flatItems = getFlatItemsForRiskGroup(riskGroupId);
-    
+
+    const allFlatItems = getFlatItemsFromStorage();
+    const flatItems = allFlatItems.filter(item => item.riskGroupId === riskGroupId);
     const map = new Map();
     levelTags.forEach(tag => {
       const itemsAtLevel = flatItems.filter(item => item.level === tag.level);

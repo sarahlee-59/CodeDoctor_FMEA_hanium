@@ -30,7 +30,6 @@ export class RiskStepEditManager {
   private onStateChange?: () => void;
 
   constructor(callbacks: EditManagerCallbacks = {}, onStateChange?: () => void) {
-    
     this.editingState = {
       editingNodeId: null,
       editingValue: '',
@@ -52,7 +51,6 @@ export class RiskStepEditManager {
   }
 
   initialize(): void {
-    // 초기화 로직
   }
 
   cleanup(): void {
@@ -87,9 +85,6 @@ export class RiskStepEditManager {
   confirmEdit(nodeData: TreeNodeData, newEditValue?: string): void {
     const valueToUse = newEditValue !== undefined ? newEditValue : this.editingState.editingValue;
     
-    console.log('✅ confirmEdit 호출 with value:', valueToUse);
-    console.log('✅ editingNodeId:', this.editingState.editingNodeId);
-    console.log('✅ nodeData.newContent:', nodeData.newContent);
     
     if (!this.editingState.editingNodeId) return;
 
@@ -108,22 +103,12 @@ export class RiskStepEditManager {
     const isOnlyWhitespaceAdded = valueToUse !== this.editingState.originalEditValue && trimmedValue === originalTrimmedValue;
     const isOnlyWhitespace = valueToUse !== '' && trimmedValue === '';
     
-    console.log('🔍 변경사항 분석:', {
-      valueToUse,
-      originalValue: this.editingState.originalEditValue,
-      trimmedValue,
-      originalTrimmedValue,
-      hasChanges,
-      isOnlyWhitespaceAdded,
-      isOnlyWhitespace
-    });
     
     // 공백만 입력했거나 공백만 추가된 경우, 또는 실제 변경사항이 있는 경우 확인 팝업 표시
     if (isOnlyWhitespace || isOnlyWhitespaceAdded || hasChanges || trimmedValue === '') {
       this.handleExistingNodeEdit(valueToUse, nodeData);
     } else {
       // 변경사항이 없는 경우 즉시 편집 모드 종료
-      console.log('✅ 변경사항 없음 - 편집 모드 종료');
       this.resetEditingState();
     }
   }
@@ -132,10 +117,7 @@ export class RiskStepEditManager {
    * 편집 취소
    */
   cancelEdit(nodeData?: TreeNodeData): void {
-    console.log('❌ cancelEdit 호출');
-    
     if (this.popupState.showNewContentConfirm || this.popupState.showDeleteConfirm) {
-      console.log('❌ 팝업이 이미 열린 상태라서 함수 종료');
       return;
     }
     
@@ -309,15 +291,9 @@ export class RiskStepEditManager {
    * 새 컨텐츠 확인 처리
    */
   private handleNewContentConfirmation(value: string, nodeData: TreeNodeData): void {
-    console.log('🎯 handleNewContentConfirmation 시작');
-    console.log('📝 value:', value);
-    console.log('🗂️ nodeData:', nodeData);
-    
     const trimmedValue = value.trim();
     const isEmpty = trimmedValue === '';
     const isOnlyWhitespace = value !== '' && trimmedValue === '';
-    
-    console.log('🔍 분석 결과:', { trimmedValue, isEmpty, isOnlyWhitespace });
     
     if (isOnlyWhitespace) {
       this.popupState.pendingNewContent = {
@@ -329,7 +305,6 @@ export class RiskStepEditManager {
         isWhitespaceOnly: true
       };
       this.popupState.showNewContentConfirm = true;
-      console.log('⚠️ 공백만 있는 경우 - 팝업 표시');
       this.notifyStateChange();
       return;
     }
@@ -345,9 +320,6 @@ export class RiskStepEditManager {
     };
     this.popupState.showNewContentConfirm = true;
     
-    console.log('✅ 새 컨텐츠 확인 팝업 설정 완료:', this.popupState.pendingNewContent);
-    console.log('🎭 showNewContentConfirm:', this.popupState.showNewContentConfirm);
-    
     this.notifyStateChange();
   }
 
@@ -361,15 +333,6 @@ export class RiskStepEditManager {
     const isOnlyWhitespace = value !== '' && trimmedValue === '';
     const isOnlyWhitespaceAdded = value !== this.editingState.originalEditValue && trimmedValue === originalTrimmedValue;
     
-    console.log('🔍 handleExistingNodeEdit 분석:', {
-      value,
-      originalValue: this.editingState.originalEditValue,
-      trimmedValue,
-      originalTrimmedValue,
-      hasChanges,
-      isOnlyWhitespace,
-      isOnlyWhitespaceAdded
-    });
     
     if (isOnlyWhitespace) {
       // 공백만 입력한 경우 - 수정 취소 모달 표시

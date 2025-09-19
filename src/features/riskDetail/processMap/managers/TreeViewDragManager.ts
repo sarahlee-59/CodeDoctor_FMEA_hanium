@@ -49,7 +49,6 @@ export class TreeViewDragManager implements BaseManager {
 
   // BaseManager 구현
   initialize(): void {
-    // 초기화 로직
   }
 
   cleanup(): void {
@@ -92,7 +91,6 @@ export class TreeViewDragManager implements BaseManager {
     const targetNode = this.findNodeById(targetId);
 
     if (!draggedNode || !targetNode) {
-      console.error('노드를 찾을 수 없습니다:', { draggedId, targetId });
       return;
     }
 
