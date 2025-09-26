@@ -10,7 +10,6 @@ import {
   deleteLevelTag
 } from '../../entities/levelTag';
 import {
-  getFlatItemsForRiskGroup,
   getFlatItemsFromStorage
 } from '../../entities/flatItem';
 
@@ -103,90 +102,8 @@ const OptimizedColorInput: React.FC<{
   );
 });
 
-// 🚀 최적화된 레벨 태그 카드 컴포넌트
-const LevelTagCard: React.FC<{
-  tag: LevelTag;
-  content: any;
-  style: any;
-  onEdit: (tag: LevelTag) => void;
-  onDelete: (tagId: number) => void;
-}> = React.memo(({ tag, content, style, onEdit, onDelete }) => {
-  const { nodeCount, flatItems } = content;
-
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-col p-4 border rounded-lg bg-white border-gray-200 h-full">
-        <div className="flex items-center space-x-3 mb-3">
-          <div
-            className="w-6 h-6 rounded-full border-2 border-gray-300 cursor-pointer flex-shrink-0"
-            style={{ backgroundColor: tag.color }}
-            title="클릭하여 색상 변경"
-          />
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center space-x-2">
-              <span className="font-medium text-gray-900">{tag.name}</span>
-              <span className="text-sm text-gray-500 flex-shrink-0">(Level {tag.level})</span>
-            </div>
-            <p className="text-sm text-gray-600">{tag.description}</p>
-          </div>
-        </div>
-        
-        {nodeCount > 0 ? (
-          <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 flex-1">
-            <div className="flex items-center justify-between mb-2">
-              <h4 className="text-xs font-medium text-gray-700">
-                {nodeCount}개의 항목
-              </h4>
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={() => onEdit(tag)}
-                  className="px-2 py-1 text-xs text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded"
-                >
-                  편집
-                </button>
-                <button
-                  onClick={() => onDelete(tag.id)}
-                  className="px-2 py-1 text-xs bg-red-100 text-red-800 rounded hover:bg-red-200"
-                >
-                  삭제
-                </button>
-              </div>
-            </div>
-            
-            <div className="space-y-1 max-h-32 overflow-y-auto">
-              {flatItems.map((item) => (
-                <div key={item.id} className="flex items-center justify-between text-xs bg-white p-2 rounded border">
-                  <div className="flex items-center space-x-2 min-w-0">
-                    <span className={`w-2 h-2 rounded-full ${item.isFolder ? 'bg-gray-400' : 'bg-gray-500'} flex-shrink-0`} />
-                    <span className="font-medium text-gray-800" title={item.name}>
-                      {item.name}
-                    </span>
-                  </div>
-                  <div className="flex items-center space-x-2 text-gray-500 flex-shrink-0">
-                    <span className="text-xs">
-                      {item.isFolder ? '📁' : '📄'}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 flex-1">
-            <div className="flex items-center space-x-2">
-              <svg className="w-3 h-3 text-yellow-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-              </svg>
-              <span className="text-xs text-yellow-700">
-                사용되지 않음
-              </span>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-});
+// 🚀 최적화된 레벨 태그 카드 컴포넌트 (사용하지 않음)
+// const LevelTagCard = () => null;
 
 const LevelTagManagementModal: React.FC<LevelTagManagementModalProps> = ({
   isOpen,
@@ -217,9 +134,9 @@ const LevelTagManagementModal: React.FC<LevelTagManagementModalProps> = ({
     setFormData(prev => ({ ...prev, color: value }));
   }, []);
 
-  const handleLevelChange = useCallback((value: string) => {
-    setFormData(prev => ({ ...prev, level: parseInt(value) || 0 }));
-  }, []);
+  // const handleLevelChange = useCallback((value: string) => {
+  //   setFormData(prev => ({ ...prev, level: parseInt(value) || 0 }));
+  // }, []);
 
   // 🎯 Level expand/collapse 토글 함수 - 하나의 레벨만 열 수 있음
   const toggleLevelExpansion = useCallback((level: number) => {
@@ -259,27 +176,27 @@ const LevelTagManagementModal: React.FC<LevelTagManagementModalProps> = ({
     return `${index + 1} - ${tag.name}`;
   }, [levelTags]);
 
-  // 🚀 레벨별 스타일 함수를 useCallback으로 최적화
-  const getLevelStyleCallback = useCallback((level: number) => {
-    if (level === 0) {
-      return { color: '#3B82F6', icon: '🏭', label: 'Major Process' };
-    } else if (level === 1) {
-      return { color: '#10B981', icon: '⚙️', label: 'Step' };
-    } else if (level === 2) {
-      return { color: '#EF4444', icon: '⚠️', label: 'Failure Mode' };
-    } else {
-      return { color: '#6B7280', icon: '🏷️', label: `Level ${level}` };
-    }
-  }, []);
+  // 🚀 레벨별 스타일 함수를 useCallback으로 최적화 (사용하지 않음)
+  // const getLevelStyleCallback = useCallback((level: number) => {
+  //   if (level === 0) {
+  //     return { color: '#3B82F6', icon: '🏭', label: 'Major Process' };
+  //   } else if (level === 1) {
+  //     return { color: '#10B981', icon: '⚙️', label: 'Step' };
+  //   } else if (level === 2) {
+  //     return { color: '#EF4444', icon: '⚠️', label: 'Failure Mode' };
+  //   } else {
+  //     return { color: '#6B7280', icon: '🏷️', label: `Level ${level}` };
+  //   }
+  // }, []);
 
-  // 🚀 레벨별 스타일을 useMemo로 메모이제이션
-  const levelStyleMap = useMemo(() => {
-    const map = new Map();
-    levelTags.forEach(tag => {
-      map.set(tag.level, getLevelStyleCallback(tag.level));
-    });
-    return map;
-  }, [levelTags, getLevelStyleCallback]);
+  // 🚀 레벨별 스타일을 useMemo로 메모이제이션 (사용하지 않음)
+  // const levelStyleMap = useMemo(() => {
+  //   const map = new Map();
+  //   levelTags.forEach(tag => {
+  //     map.set(tag.level, getLevelStyleCallback(tag.level));
+  //   });
+  //   return map;
+  // }, [levelTags, getLevelStyleCallback]);
 
   // 🚀 레벨 태그 데이터를 useMemo로 메모이제이션
   const levelContentMap = useMemo(() => {
@@ -314,9 +231,9 @@ const LevelTagManagementModal: React.FC<LevelTagManagementModalProps> = ({
     };
   }, [levelContentMap]);
 
-  const getLevelStyleFromMap = useCallback((level: number) => {
-    return levelStyleMap.get(level) || { color: '#6B7280', icon: '🏷️', label: 'Unknown' };
-  }, [levelStyleMap]);
+  // const getLevelStyleFromMap = useCallback((level: number) => {
+  //   return levelStyleMap.get(level) || { color: '#6B7280', icon: '🏷️', label: 'Unknown' };
+  // }, [levelStyleMap]);
 
   // 🚀 다음 레벨 번호를 자동으로 계산하는 함수
   const getNextLevelNumber = useCallback(() => {

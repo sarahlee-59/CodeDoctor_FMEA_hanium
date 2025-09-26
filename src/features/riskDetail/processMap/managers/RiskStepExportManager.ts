@@ -1,7 +1,7 @@
 import type { FlatItem } from '../../../../entities/flatItem';
-import type { 
-  TreeNodeData 
-} from '../_types/types';
+// import type { 
+//   any 
+// } from '../_types/types';
 import { useRef } from 'react';
 
 export interface ExportData {
@@ -75,7 +75,7 @@ export class RiskStepExportManager {
   /**
    * CSV로 내보내기
    */
-  exportToCSV(data: TreeNodeData[]): ExportResult {
+  exportToCSV(data: any[]): ExportResult {
     try {
       if (!data || data.length === 0) {
         return { success: false, message: '내보낼 데이터가 없습니다.' };
@@ -122,7 +122,7 @@ export class RiskStepExportManager {
   /**
    * JSON으로 내보내기
    */
-  exportToJSON(data: TreeNodeData[]): ExportResult {
+  exportToJSON(data: any[]): ExportResult {
     try {
       if (!data || data.length === 0) {
         return { success: false, message: '내보낼 데이터가 없습니다.' };
@@ -163,7 +163,7 @@ export class RiskStepExportManager {
   /**
    * MySQL로 내보내기
    */
-  exportToMySQL(data: TreeNodeData[]): ExportResult {
+  exportToMySQL(data: any[]): ExportResult {
     try {
       if (!data || data.length === 0) {
         return { success: false, message: '내보낼 데이터가 없습니다.' };
@@ -201,7 +201,7 @@ export class RiskStepExportManager {
   /**
    * JSON 파일에서 가져오기
    */
-  importFromJSON(): Promise<{ success: boolean; data?: TreeNodeData[]; message: string }> {
+  importFromJSON(): Promise<{ success: boolean; data?: any[]; message: string }> {
     return new Promise((resolve) => {
       const fileInput = document.createElement('input');
       fileInput.type = 'file';
@@ -223,7 +223,7 @@ export class RiskStepExportManager {
               return;
             }
 
-            // FlatItem 배열을 TreeNodeData로 변환
+            // FlatItem 배열을 any로 변환
             const importedTreeData = this.convertFlatItemsToTreeData(jsonData.data);
             
             resolve({
@@ -248,7 +248,7 @@ export class RiskStepExportManager {
   /**
    * CSV용 데이터 평면화
    */
-  private flattenDataForCSV(nodes: TreeNodeData[], csvData: CSVDataRow[], level: number = 0): void {
+  private flattenDataForCSV(nodes: any[], csvData: CSVDataRow[], level: number = 0): void {
     nodes.forEach(node => {
       if (node.fmeaData) {
         // Failure Mode 데이터만 CSV로 내보내기
@@ -273,9 +273,9 @@ export class RiskStepExportManager {
   }
 
   /**
-   * TreeNodeData를 FlatItem으로 변환
+   * any를 FlatItem으로 변환
    */
-  private convertToFlatItems(nodes: TreeNodeData[], flatItems: FlatItem[], parentId: string | null = null, level: number = 0): void {
+  private convertToFlatItems(nodes: any[], flatItems: FlatItem[], parentId: string | null = null, level: number = 0): void {
     nodes.forEach((node, index) => {
       const flatItem: FlatItem = {
         id: node.id,
@@ -308,7 +308,7 @@ export class RiskStepExportManager {
    * MySQL용 노드 수집
    */
   private collectAllNodesForMySQL(
-    nodes: TreeNodeData[], 
+    nodes: any[], 
     treeStructureData: MySQLNodeData[], 
     nodeIdMap: Map<string, number>, 
     currentId: number,
@@ -516,10 +516,10 @@ ORDER BY rank_number;
   }
 
   /**
-   * FlatItem을 TreeNodeData로 변환
+   * FlatItem을 any로 변환
    */
-  private convertFlatItemsToTreeData(flatItems: FlatItem[]): TreeNodeData[] {
-    const itemMap = new Map<string, TreeNodeData>();
+  private convertFlatItemsToTreeData(flatItems: FlatItem[]): any[] {
+    const itemMap = new Map<string, any>();
     
     // 모든 아이템을 Map에 추가
     flatItems.forEach(item => {
@@ -533,7 +533,7 @@ ORDER BY rank_number;
     });
     
     // 부모-자식 관계 구성
-    const rootItems: TreeNodeData[] = [];
+    const rootItems: any[] = [];
     flatItems.forEach(item => {
       const treeNode = itemMap.get(item.id)!;
       
@@ -557,7 +557,7 @@ ORDER BY rank_number;
   /**
    * Major Process 찾기
    */
-  private findMajorProcess(node: TreeNodeData, allNodes: TreeNodeData[]): string {
+  private findMajorProcess(node: any, allNodes: any[]): string {
     if (node.level === 0) return node.name;
     if (node.parentId) {
       const parent = this.findNodeInAllNodes(allNodes, node.parentId);
@@ -571,7 +571,7 @@ ORDER BY rank_number;
   /**
    * Step 찾기
    */
-  private findStep(node: TreeNodeData, allNodes: TreeNodeData[]): string {
+  private findStep(node: any, allNodes: any[]): string {
     if (node.level === 1) return node.name;
     if (node.parentId) {
       const parent = this.findNodeInAllNodes(allNodes, node.parentId);
@@ -587,7 +587,7 @@ ORDER BY rank_number;
   /**
    * 모든 노드에서 특정 노드 찾기
    */
-  private findNodeInAllNodes(nodes: TreeNodeData[], nodeId: string): TreeNodeData | null {
+  private findNodeInAllNodes(nodes: any[], nodeId: string): any | null {
     for (const node of nodes) {
       if (node.id === nodeId) return node;
       if (node.children) {
@@ -601,7 +601,7 @@ ORDER BY rank_number;
   /**
    * order 순으로 정렬
    */
-  private sortByOrder(items: TreeNodeData[]): void {
+  private sortByOrder(items: any[]): void {
     items.sort((a, b) => a.order - b.order);
     items.forEach(item => {
       if (item.children && item.children.length > 0) {

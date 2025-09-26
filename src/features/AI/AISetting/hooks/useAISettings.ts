@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import type { AISettings, AIModelType } from '../../entities/aiPrediction/model';
+import type { AISettings, AIModelType } from '../../../../entities/aiPrediction/model';
 
 const AI_SETTINGS_KEY = 'fmea_ai_settings';
 

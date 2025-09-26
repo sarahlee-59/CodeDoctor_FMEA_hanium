@@ -1,5 +1,5 @@
 import React from 'react';
-import { FiSettings, FiZap, FiDollarSign, FiClock, FiCheck } from 'react-icons/fi';
+import { FiZap, FiDollarSign, FiClock, FiCheck } from 'react-icons/fi';
 import MotionModal from '../../../../shared/ui/MotionModal';
 import { useAISettings } from '../hooks/useAISettings';
 import { AI_MODELS, type AIModelType } from '../../../../entities/aiPrediction/model';
@@ -205,7 +205,7 @@ const AISettingsModal: React.FC<AISettingsModalProps> = ({ isOpen, onClose }) =>
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
                 <span className="font-medium text-blue-800">모델:</span>
-                <span className="ml-2 text-blue-700">{AI_MODELS[settings.model]?.name || settings.model}</span>
+                <span className="ml-2 text-blue-700">{(AI_MODELS as any)[settings.model]?.name || settings.model}</span>
               </div>
               <div>
                 <span className="font-medium text-blue-800">창의성:</span>

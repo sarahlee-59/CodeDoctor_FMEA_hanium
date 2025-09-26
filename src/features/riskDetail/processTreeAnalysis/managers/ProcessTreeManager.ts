@@ -19,7 +19,7 @@ export interface ProcessTreeNode {
 }
 
 export class ProcessTreeManager implements BaseManager {
-  private onStateChange?: () => void;
+  // private onStateChange?: () => void;
 
   initialize(): void {
     console.log('ProcessTreeManager 초기화');
@@ -27,13 +27,13 @@ export class ProcessTreeManager implements BaseManager {
 
   cleanup(): void {
     console.log('ProcessTreeManager 정리');
-    this.onStateChange = undefined;
+    // this.onStateChange = undefined;
   }
 
   /**
    * 노드 위치 계산 (좌→우 방향, 겹침 방지)
    */
-  calculateNodePositions(rootNode: ProcessTreeNode, containerWidth: number, containerHeight: number): ProcessTreeNode {
+  calculateNodePositions(rootNode: ProcessTreeNode, _containerWidth: number, containerHeight: number): ProcessTreeNode {
     const NODE_WIDTH = 200;
     const LEVEL_SPACING = 250;
     const NODE_SPACING = 50;
@@ -74,8 +74,8 @@ export class ProcessTreeManager implements BaseManager {
     return calculatePositions(rootNode, 0, 50, containerHeight - 100);
   }
 
-  setOnStateChange(callback: (() => void) | undefined): void {
-    this.onStateChange = callback || undefined;
+  setOnStateChange(_callback: (() => void) | undefined): void {
+    // this.onStateChange = callback || undefined;
   }
 }
 

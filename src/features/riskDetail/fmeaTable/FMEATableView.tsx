@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { FiAlertTriangle, FiBarChart2, FiCheckCircle, FiEdit2, FiEye, FiFilter, FiInfo, FiPlus, FiTrash2, FiUpload, FiXCircle } from 'react-icons/fi';
+import { FiAlertTriangle, FiBarChart2, FiEdit2, FiEye, FiPlus, FiTrash2 } from 'react-icons/fi';
 import type { FlatItem } from '../../../entities/flatItem';
 import {
   addFMEAItem,
@@ -15,7 +15,6 @@ import Button from '../../../shared/ui/Button';
 import Dropdown from '../../../shared/ui/Dropdown';
 import Popup from '../../../shared/ui/Popup';
 import FMEAInfoModal from './FMEAInfoModal';
-import type { TreeNodeData } from '../_types/types';
 
 interface FMEATableViewProps {
   riskGroupId?: number;
@@ -27,7 +26,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ riskGroupId, flatItems = 
   // FMEA 테이블 데이터 가져오기
   const fmeaTableItems = useMemo(() => {
     if (!riskGroupId || !flatItems.length) return [];
-    return getFMEATableItems(riskGroupId, flatItems);
+    return getFMEATableItems(riskGroupId);
   }, [riskGroupId, flatItems]);
 
   const [modalConfig, setModalConfig] = useState<{
@@ -48,54 +47,37 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ riskGroupId, flatItems = 
     { value: 'created-oldest', label: '오래된 생성순' }
   ];
 
-  const [showTreeSelector, setShowTreeSelector] = useState(false);
-  const [showWhitespaceConfirm, setShowWhitespaceConfirm] = useState(false);
+  // const [showTreeSelector, setShowTreeSelector] = useState(false);
+  // const [showWhitespaceConfirm, setShowWhitespaceConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<{ id: string; name: string } | null>(null);
 
-  // 트리 구조를 TreeNodeData로 변환
-  const getTreeStructure = (): TreeNodeData[] => {
+  // 트리 구조를 FlatItem으로 변환
+  const getTreeStructure = (): FlatItem[] => {
     if (!flatItems.length) return [];
     
-    // FlatItem을 TreeNodeData로 변환하는 함수
-    const convertFlatItemsToTreeData = (flatItems: FlatItem[]): TreeNodeData[] => {
-      const itemMap = new Map<string, TreeNodeData>();
+    // FlatItem을 FlatItem으로 변환하는 함수 (정렬만 수행)
+    const convertFlatItemsToTreeData = (flatItems: FlatItem[]): FlatItem[] => {
+      const itemMap = new Map<string, FlatItem>();
       
       // 모든 아이템을 Map에 추가
       flatItems.forEach(item => {
         itemMap.set(item.id, {
-          ...item,
-          children: [],
-          isOpen: true,
-          isSelected: false,
-          isEditing: false
+          ...item
         });
       });
       
-      // 부모-자식 관계 구성
-      const rootItems: TreeNodeData[] = [];
+      // 부모-자식 관계 구성 (FlatItem은 children 속성이 없으므로 정렬만 수행)
+      const rootItems: FlatItem[] = [];
       flatItems.forEach(item => {
-        const treeNode = itemMap.get(item.id)!;
-        
         if (item.parentId === null) {
-          rootItems.push(treeNode);
-        } else {
-          const parent = itemMap.get(item.parentId);
-          if (parent) {
-            if (!parent.children) parent.children = [];
-            parent.children.push(treeNode);
-          }
+          rootItems.push(item);
         }
       });
       
       // 각 레벨에서 order 순으로 정렬
-      const sortByOrder = (items: TreeNodeData[]) => {
+      const sortByOrder = (items: FlatItem[]) => {
         items.sort((a, b) => a.order - b.order);
-        items.forEach(item => {
-          if (item.children && item.children.length > 0) {
-            sortByOrder(item.children);
-          }
-        });
       };
       
       sortByOrder(rootItems);
@@ -143,7 +125,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ riskGroupId, flatItems = 
     const isOnlyWhitespace = fmeaData.potentialFailureModes !== '' && trimmedName === '';
     
     if (isOnlyWhitespace) {
-      setShowWhitespaceConfirm(true);
+      // setShowWhitespaceConfirm(true);
       return;
     }
     
@@ -154,7 +136,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ riskGroupId, flatItems = 
       riskGroupId: riskGroupId
     };
     
-    addFMEAItem(riskGroupId, newFMEAData, flatItems);
+    addFMEAItem(riskGroupId, newFMEAData);
     
     // 모든 항목의 rank 재계산
     recalculateAllRanks(riskGroupId);
@@ -244,7 +226,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ riskGroupId, flatItems = 
       isOpen: false,
       mode: 'add'
     });
-    setShowTreeSelector(false);
+    // setShowTreeSelector(false);
   };
 
   // FMEA 항목 상세 모달 표시
@@ -310,7 +292,7 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ riskGroupId, flatItems = 
                 <Dropdown
                   options={sortOptions}
                   value={sortOrder}
-                  onChange={(value) => setSortOrder(value as 'step-number' | 'rank-number' | 'major-process' | 'created-newest' | 'created-oldest')}
+                  onChange={(value) => setSortOrder(value as 'major-process' | 'created-newest' | 'created-oldest')}
                   className="w-48"
                 />
               </div>
@@ -509,24 +491,18 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ riskGroupId, flatItems = 
       {/* 삭제 확인 팝업 */}
       <Popup
         isOpen={showDeleteConfirm}
-        onClose={() => setShowDeleteConfirm(false)}
-        title="Delete FMEA Record"
         message={`Are you sure you want to delete "${itemToDelete?.name}"? This action cannot be undone.`}
         onConfirm={confirmDelete}
-        confirmText="Delete"
-        confirmVariant="danger"
+        onCancel={() => setShowDeleteConfirm(false)}
       />
 
       {/* 공백 확인 팝업 */}
-      <Popup
+      {/* <Popup
         isOpen={showWhitespaceConfirm}
-        onClose={() => setShowWhitespaceConfirm(false)}
-        title="Invalid Input"
         message="Potential Failure Modes cannot contain only whitespace characters. Please enter valid content."
         onConfirm={() => setShowWhitespaceConfirm(false)}
-        confirmText="OK"
-        confirmVariant="primary"
-      />
+        onCancel={() => setShowWhitespaceConfirm(false)}
+      /> */}
     </div>
   );
 };

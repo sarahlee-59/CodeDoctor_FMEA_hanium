@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import MotionModal from '../../../../shared/ui/MotionModal';
 import type { FlatItem } from '../../../../entities/flatItem';
 import { addFlatItem } from '../../../../entities/flatItem';
+import { addFMEAItem } from '../../../../entities/fmeaData/api';
 
 interface AddFailureModeModalProps {
   isOpen: boolean;
@@ -49,34 +50,28 @@ const AddFailureModeModal: React.FC<AddFailureModeModalProps> = ({
         riskGroupId,
         parentId,
         formData.name,
-        false, // isFolder
-        2 // level (Failure Mode)
+        false // isFolder
       );
 
-      // FMEA 데이터 업데이트
+      // FMEA 데이터 추가
       if (formData.potentialFailureModes || 
           formData.potentialCausesOfFailure || 
           formData.potentialEffectsOfFailure ||
           formData.notes) {
         
-        const updatedItem = {
-          ...newItem,
-          fmeaData: {
-            potentialFailureModes: formData.potentialFailureModes,
-            potentialCausesOfFailure: formData.potentialCausesOfFailure,
-            potentialEffectsOfFailure: formData.potentialEffectsOfFailure,
-            avgO: formData.avgO,
-            avgS: formData.avgS,
-            avgD: formData.avgD,
-            avgRPN: formData.avgO * formData.avgS * formData.avgD,
-            rankNumber: 0,
-            notes: formData.notes
-          }
-        };
+        addFMEAItem(riskGroupId, {
+          flatItemId: newItem.id,
+          potentialFailureModes: formData.potentialFailureModes,
+          potentialCausesOfFailure: formData.potentialCausesOfFailure,
+          potentialEffectsOfFailure: formData.potentialEffectsOfFailure,
+          avgO: formData.avgO,
+          avgS: formData.avgS,
+          avgD: formData.avgD,
+          notes: formData.notes
+        });
 
-        // 실제로는 updateFlatItem을 사용해야 하지만, 여기서는 간단히 처리
         if (onSuccess) {
-          onSuccess(updatedItem);
+          onSuccess(newItem);
         }
       } else {
         if (onSuccess) {

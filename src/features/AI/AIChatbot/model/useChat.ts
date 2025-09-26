@@ -1,5 +1,4 @@
 import { useState, useCallback } from 'react';
-import type { AIPredictionResult } from '../../../../entities/aiPrediction';
 import { aiPredictionAPI } from '../../../../entities/aiPrediction';
 import { useAISettings } from '../../AISetting/hooks/useAISettings';
 

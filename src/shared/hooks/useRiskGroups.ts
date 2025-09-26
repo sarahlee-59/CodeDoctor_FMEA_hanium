@@ -14,12 +14,8 @@ export const useRiskGroups = (page: number = 1, pageSize: number = 10) => {
     gcTime: 10 * 60 * 1000, // 10분
     refetchOnMount: true, // 🎯 컴포넌트 마운트 시 재요청
     refetchOnWindowFocus: false, // 윈도우 포커스 시 재요청 비활성화
-    onSuccess: (data) => {
-      console.log('📊 [USE RISK GROUPS] 쿼리 성공, 데이터 개수:', data?.data?.length || 0);
-    },
-    onError: (error) => {
-      console.error('❌ [USE RISK GROUPS] 쿼리 실패:', error);
-    }
+    // onSuccess와 onError는 React Query v5에서 제거됨
+    // useEffect로 대체하거나 쿼리 결과를 직접 처리
   });
 };
 
@@ -31,7 +27,7 @@ export const useCreateRiskGroup = () => {
     mutationFn: (data: CreateRiskGroupRequest) => {
       return createRiskGroup(data);
     },
-    onSuccess: (data) => {
+    onSuccess: () => {
       // RiskGroup 목록 캐시 무효화
       queryClient.invalidateQueries({ queryKey: ['riskGroups'] });
     },

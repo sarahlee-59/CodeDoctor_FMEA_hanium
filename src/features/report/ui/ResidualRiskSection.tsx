@@ -1,4 +1,3 @@
-import React from 'react';
 import { getFlatItemsForRiskGroup } from '../../../entities/flatItem';
 import { getFMEAItemsForRiskGroup } from '../../../entities/fmeaData';
 import type { RiskMatrixData, ResidualRiskSummary } from '../types';

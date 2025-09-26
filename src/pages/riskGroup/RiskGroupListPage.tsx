@@ -6,9 +6,9 @@ import { useUserStore } from '../../shared/stores/userStore';
 import Layout from '../../app/layout';
 import PropertySettingModal from '../../features/riskGroup/ui/PropertySettingModal';
 import useModal from '../../shared/hooks/useModal';
-import { getCurrentTimestamp } from '../../shared/utils/formatDate';
+// import { getCurrentTimestamp } from '../../shared/utils/formatDate';
 import type { RiskGroup } from '../../entities/riskGroup';
-import { FiEdit, FiTrash2, FiEye, FiPlus } from 'react-icons/fi';
+import { FiEdit, FiTrash2, FiEye } from 'react-icons/fi';
 import useRiskGroupImport from '../../features/riskGroup/model/useRiskGroupImport';
 import RiskGroupInfoToast from '../../features/riskGroup/ui/RiskGroupInfoToast';
 

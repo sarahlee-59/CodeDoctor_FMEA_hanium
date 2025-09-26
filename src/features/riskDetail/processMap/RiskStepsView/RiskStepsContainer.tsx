@@ -44,13 +44,13 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
 
 
   // Manager instances
-  const [treeDataManager] = useRiskStepTreeDataManager(riskGroupId || null, (event) => {
+  const [treeDataManager] = useRiskStepTreeDataManager(riskGroupId || null, () => {
     if (onDataUpdate) {
       onDataUpdate();
     }
   });
 
-  const [searchManager] = useRiskStepSearchManager((searchState) => {
+  const [searchManager] = useRiskStepSearchManager(() => {
     // Search state changed
   });
 
@@ -77,7 +77,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
             };
             
             // FlatItem으로 저장
-            const saved = treeDataManager.updateNode(realId, updatedNode);
+            treeDataManager.updateNode(realId, updatedNode);
             
             return updatedNode;
           } else if (node.children) {
@@ -94,7 +94,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       const numberedData = treeDataManager.assignAutoNumbers(updatedData);
       setData(numberedData);
       
-      const saveResult = treeDataManager.saveTreeData(numberedData);
+      treeDataManager.saveTreeData(numberedData);
       
       // 새로운 노드 추가 후 ProcessFlowChart에 즉시 반영
       if (onDataUpdate) {
@@ -116,7 +116,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
             const updatedNode = { ...node, name: updatedName };
             
             // FlatItem 업데이트
-            const updateResult = treeDataManager.updateNode(nodeId, { name: updatedName });
+            treeDataManager.updateNode(nodeId, { name: updatedName });
             
             return updatedNode;
           } else if (node.children) {
@@ -130,7 +130,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       const numberedData = treeDataManager.assignAutoNumbers(updatedData);
       setData(numberedData);
       
-      const saveResult = treeDataManager.saveTreeData(numberedData);
+      treeDataManager.saveTreeData(numberedData);
       
       // 노드 업데이트 후 ProcessFlowChart에 즉시 반영
       if (onDataUpdate) {
@@ -279,11 +279,19 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
         // Use consistent flatItems
         const conversionResult = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
         
+        console.log('🔍 === RiskStepsContainer 트리 변환 디버깅 ===');
+        console.log('Conversion Result:', conversionResult);
+        console.log('Conversion Success:', conversionResult.success);
+        console.log('Conversion Data:', conversionResult.data);
+        console.log('Conversion Data Length:', conversionResult.data?.length);
+        
         if (conversionResult.success && conversionResult.data && Array.isArray(conversionResult.data)) {
           // 🎯 assignAutoNumbers 호출 제거 - 접두사 일관성만 적용
+          console.log('✅ Setting tree data:', conversionResult.data);
           setData(conversionResult.data);
           treeDataManager.saveTreeData(conversionResult.data);
         } else {
+          console.log('❌ Conversion failed, setting empty data');
           setData([]);
         }
       }

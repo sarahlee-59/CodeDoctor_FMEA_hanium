@@ -8,28 +8,29 @@ import {
   addLevelTag,
   getLevelTagsByRiskGroup
 } from '../../../../entities/levelTag';
-import type { FMEAItem, FlatItem } from '../../../../entities/flatItem';
-import {
-  generateStepId, 
-  generateStepGroupId 
-} from '../../../../shared/utils/flatItemIdGenerator';
-import type { 
-  TreeNodeData, 
-  ConversionResult, 
-  ValidationResult,
-  TreeChangeEvent,
-  TreeOperation,
-  BaseManager,
-  DropPosition,
-  AutoNumberOptions
-} from '../_types/types';
+import type { FlatItem } from '../../../../entities/flatItem';
+import type { RiskStepNode } from '../../_types/types';
+// import {
+//   generateStepId, 
+//   generateStepGroupId 
+// } from '../../../../shared/utils/flatItemIdGenerator';
+// import type { 
+//   FlatItem, 
+//   any, 
+//   any,
+//   any,
+//   TreeOperation,
+//   BaseManager,
+//   any,
+//   any
+// } from '../_types/types';
 import { useRef } from 'react';
 
-export class RiskStepTreeDataManager implements BaseManager {
+export class RiskStepTreeDataManager {
   private riskGroupId: number | undefined;
-  private onDataChange?: (event: TreeChangeEvent) => void;
+  private onDataChange?: (event: any) => void;
 
-  constructor(riskGroupId?: number, onDataChange?: (event: TreeChangeEvent) => void) {
+  constructor(riskGroupId?: number, onDataChange?: (event: any) => void) {
     this.riskGroupId = riskGroupId;
     this.onDataChange = onDataChange;
   }
@@ -42,49 +43,76 @@ export class RiskStepTreeDataManager implements BaseManager {
   }
 
   /**
-   * FlatItem을 TreeNodeData로 변환
+   * FlatItem을 RiskStepNode로 변환 (트리 구조 생성)
    */
-  convertFlatItemsToTreeData(flatItems: FlatItem[]): ConversionResult {
+  convertFlatItemsToTreeData(flatItems: FlatItem[]): any {
     try {
-      const itemMap = new Map<string, TreeNodeData>();
+      console.log('🔍 === convertFlatItemsToTreeData 디버깅 ===');
+      console.log('Input flatItems length:', flatItems.length);
+      console.log('Input flatItems:', flatItems);
       
-      // 모든 아이템을 Map에 추가
+      const itemMap = new Map<string, RiskStepNode>();
+      
+      // 모든 아이템을 Map에 추가하고 RiskStepNode로 변환
       flatItems.forEach(item => {
-        itemMap.set(item.id, {
+        const treeNode = {
           ...item,
           children: [],
           isOpen: false,
           isSelected: false,
           isEditing: false
-        });
+        };
+        itemMap.set(item.id, treeNode);
+        console.log(`Created tree node for ${item.id}:`, treeNode);
       });
       
       // 부모-자식 관계 구성
-      const rootItems: TreeNodeData[] = [];
+      const rootNodes: RiskStepNode[] = [];
       flatItems.forEach(item => {
         const treeNode = itemMap.get(item.id)!;
         
         if (item.parentId === null) {
-          rootItems.push(treeNode);
+          console.log(`Adding root node: ${item.name} (${item.id})`);
+          rootNodes.push(treeNode);
         } else {
           const parent = itemMap.get(item.parentId);
           if (parent) {
             if (!parent.children) parent.children = [];
             parent.children.push(treeNode);
+            console.log(`Added child ${item.name} (${item.id}) to parent ${parent.name} (${parent.id})`);
+          } else {
+            console.log(`❌ Parent not found for ${item.name} (${item.id}), parentId: ${item.parentId}`);
           }
         }
       });
       
-      // order 순으로 정렬
-      this.sortByOrder(rootItems);
+      console.log('Root nodes after building tree:', rootNodes);
+      console.log('Root nodes length:', rootNodes.length);
+      
+      // 각 레벨에서 order 순으로 정렬
+      const sortByOrder = (nodes: RiskStepNode[]) => {
+        nodes.sort((a, b) => a.order - b.order);
+        nodes.forEach(node => {
+          if (node.children && node.children.length > 0) {
+            sortByOrder(node.children);
+          }
+        });
+      };
+      
+      sortByOrder(rootNodes);
+      
+      console.log('Final tree structure:', rootNodes);
       
       return {
         success: true,
-        data: rootItems
+        data: rootNodes,
+        warnings: []
       };
     } catch (error) {
+      console.error('Error converting flat items to tree data:', error);
       return {
         success: false,
+        data: [],
         error: error instanceof Error ? error.message : 'Unknown error',
         warnings: []
       };
@@ -92,12 +120,12 @@ export class RiskStepTreeDataManager implements BaseManager {
   }
 
   /**
-   * TreeNodeData를 FlatItem으로 변환
+   * RiskStepNode를 FlatItem으로 변환
    */
-  convertTreeDataToFlatItems(treeData: TreeNodeData[]): FlatItem[] {
+  convertTreeDataToFlatItems(treeData: RiskStepNode[]): FlatItem[] {
     const result: FlatItem[] = [];
     
-    const flatten = (nodes: TreeNodeData[], parentId: string | null = null, level: number = 0): void => {
+    const flatten = (nodes: RiskStepNode[], parentId: string | null = null, level: number = 0): void => {
       nodes.forEach((node, index) => {
         const flatItem: FlatItem = {
           id: node.id,
@@ -106,13 +134,14 @@ export class RiskStepTreeDataManager implements BaseManager {
           level,
           parentId,
           isFolder: node.isFolder,
-          order: node.order !== undefined ? node.order : index, // 🎯 TreeNodeData의 order 필드를 우선 사용
+          order: node.order !== undefined ? node.order : index, // 🎯 FlatItem의 order 필드를 우선 사용
           fmeaData: node.fmeaData,
           createdAt: node.createdAt || new Date().toISOString(),
           updatedAt: new Date().toISOString()
         };
         result.push(flatItem);
         
+        // children이 있으면 재귀적으로 처리
         if (node.children && node.children.length > 0) {
           flatten(node.children, node.id, level + 1);
         }
@@ -128,7 +157,7 @@ export class RiskStepTreeDataManager implements BaseManager {
   /**
    * 데이터 로드
    */
-  loadTreeData(): ConversionResult {
+  loadTreeData(): any {
     if (!this.riskGroupId) {
       return { success: false, error: 'Risk Group ID가 없습니다.' };
     }
@@ -142,7 +171,7 @@ export class RiskStepTreeDataManager implements BaseManager {
   /**
    * 데이터 저장
    */
-  saveTreeData(treeData: TreeNodeData[]): boolean {
+  saveTreeData(treeData: FlatItem[]): boolean {
     if (!this.riskGroupId) return false;
 
     try {
@@ -162,7 +191,7 @@ export class RiskStepTreeDataManager implements BaseManager {
   /**
    * 새 노드 생성
    */
-  createNode(parentId: string | null, isFolder: boolean, name: string = ''): TreeNodeData {
+  createNode(parentId: string | null, isFolder: boolean, name: string = ''): FlatItem {
     const tempId = `temp-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
     
     // 적절한 order 값 계산
@@ -174,7 +203,7 @@ export class RiskStepTreeDataManager implements BaseManager {
     // 🎯 새로운 level이 감지되면 자동으로 LevelTag 생성
     this.ensureLevelTagExists(newLevel);
     
-    const newNode: TreeNodeData = {
+    const newNode: FlatItem = {
       id: tempId,
       riskGroupId: this.riskGroupId!, // 🎯 riskGroupId 사용
       name: name,
@@ -183,14 +212,14 @@ export class RiskStepTreeDataManager implements BaseManager {
       parentId: parentId,
       isFolder,
       order: newOrder,
-      children: [],
+      // children: [],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-      newContent: true
+      // newContent: true
     };
     
     if (!isFolder) {
-      newNode.fmeaData = {
+      (newNode as any).fmeaData = {
         potentialFailureModes: '',
         potentialCausesOfFailure: 'Enter potential causes of failure...',
         potentialEffectsOfFailure: 'Enter potential effects of failure...',
@@ -209,7 +238,7 @@ export class RiskStepTreeDataManager implements BaseManager {
   /**
    * 노드 업데이트
    */
-  updateNode(nodeId: string, updates: Partial<TreeNodeData>): boolean {
+  updateNode(nodeId: string, updates: Partial<FlatItem>): boolean {
     try {
       // 기존 FlatItem 조회
       const allItems = getFlatItemsFromStorage();
@@ -283,22 +312,22 @@ export class RiskStepTreeDataManager implements BaseManager {
   /**
    * 노드 이동
    */
-  moveNode(draggedId: string, targetId: string, position: DropPosition, currentData: TreeNodeData[]): { success: boolean; updatedData?: TreeNodeData[] } {
+  moveNode(draggedId: string, targetId: string, position: any, currentData: FlatItem[]): { success: boolean; updatedData?: FlatItem[] } {
     if (!this.riskGroupId) return { success: false };
     
     const newData = [...currentData];
     
     // 드래그된 노드 찾기 및 제거
-    let draggedNode: TreeNodeData | null = null;
-    const removeNode = (nodes: TreeNodeData[]): TreeNodeData[] => {
+    let draggedNode: FlatItem | null = null;
+    const removeNode = (nodes: FlatItem[]): FlatItem[] => {
       return nodes.filter(node => {
         if (node.id === draggedId) {
           draggedNode = node;
           return false;
         }
-        if (node.children) {
-          node.children = removeNode(node.children);
-        }
+        // if (node.children) {
+        //   node.children = removeNode(node.children);
+        // }
         return true;
       });
     };
@@ -310,7 +339,7 @@ export class RiskStepTreeDataManager implements BaseManager {
     }
     
     // 타겟 노드 찾기 및 삽입
-    const insertNode = (nodes: TreeNodeData[]): TreeNodeData[] => {
+    const insertNode = (nodes: FlatItem[]): FlatItem[] => {
       for (let i = 0; i < nodes.length; i++) {
         const node = nodes[i];
         
@@ -337,17 +366,17 @@ export class RiskStepTreeDataManager implements BaseManager {
             draggedNode!.level = newLevel;
             draggedNode!.parentId = node.id;
             this.updateNodeLevels(draggedNode!, newLevel);
-            if (!node.children) {
-              node.children = [];
-            }
-            node.children.push(draggedNode!);
+            // if (!node.children) {
+            //   node.children = [];
+            // }
+            // node.children.push(draggedNode!);
             return nodes;
           }
         }
         
-        if (node.children) {
-          node.children = insertNode(node.children);
-        }
+        // if (node.children) {
+        //   node.children = insertNode(node.children);
+        // }
       }
       return nodes;
     };
@@ -361,7 +390,7 @@ export class RiskStepTreeDataManager implements BaseManager {
     const dataWithUpdatedNumbers = this.assignAutoNumbers(dataWithUpdatedOrder);
     
     // FlatItem 저장
-    const saveResult = this.saveTreeData(dataWithUpdatedNumbers);
+    // const saveResult = this.saveTreeData(dataWithUpdatedNumbers);
     
     this.onDataChange?.({
       operation: 'move',
@@ -375,13 +404,13 @@ export class RiskStepTreeDataManager implements BaseManager {
   /**
    * 자동 번호 부여 (name은 수정하지 않고 order만 관리, Level 1부터는 계층적 번호 생성)
    */
-  assignAutoNumbers(nodes: TreeNodeData[], parentNumber: string = '', options?: AutoNumberOptions): TreeNodeData[] {
+  assignAutoNumbers(nodes: FlatItem[], _parentNumber: string = '', options?: any): FlatItem[] {
     return nodes.map((node, index) => {
       if (!node.isFolder && !options?.includeFailureModes) {
         return {
           ...node,
           order: index, // 🎯 order만 업데이트
-          children: node.children ? this.assignAutoNumbers(node.children, parentNumber, options) : []
+          // children: node.children ? this.assignAutoNumbers(node.children, parentNumber, options) : []
         };
       }
       
@@ -390,25 +419,25 @@ export class RiskStepTreeDataManager implements BaseManager {
         const updatedNode = {
           ...node,
           order: index + 1, // 🎯 배열 인덱스 + 1을 order로 설정 (1부터 시작)
-          children: node.children ? this.assignAutoNumbers(node.children, String(index + 1), options) : []
+          // children: node.children ? this.assignAutoNumbers(node.children, String(index + 1), options) : []
         };
         return updatedNode;
       }
       
       // 🎯 Level 1+ (Step, Failure Mode): 계층적 번호 생성
-      let currentNumber: string;
-      if (node.level === 1) {
-        // Level 1: "부모번호.인덱스" 형태
-        currentNumber = `${parentNumber}.${index + 1}`; // 예: "1.1", "1.2"
-      } else {
-        // Level 2+: "부모번호.인덱스" 형태
-        currentNumber = `${parentNumber}.${index + 1}`; // 예: "1.1.1", "1.1.2"
-      }
+      // let currentNumber: string;
+      // if (node.level === 1) {
+      //   // Level 1: "부모번호.인덱스" 형태
+      //   currentNumber = `${parentNumber}.${index + 1}`; // 예: "1.1", "1.2"
+      // } else {
+      //   // Level 2+: "부모번호.인덱스" 형태
+      //   currentNumber = `${parentNumber}.${index + 1}`; // 예: "1.1.1", "1.1.2"
+      // }
       
       const updatedNode = {
         ...node,
         order: index, // 🎯 배열 인덱스를 order로 설정
-        children: node.children ? this.assignAutoNumbers(node.children, currentNumber, options) : []
+          // children: node.children ? this.assignAutoNumbers(node.children, currentNumber, options) : []
       };
       
       return updatedNode;
@@ -418,22 +447,22 @@ export class RiskStepTreeDataManager implements BaseManager {
   /**
    * 데이터 유효성 검사
    */
-  validateTreeData(treeData: TreeNodeData[]): ValidationResult {
+  validateTreeData(treeData: FlatItem[]): any {
     const errors: string[] = [];
     const warnings: string[] = [];
 
-    const validateNode = (node: TreeNodeData, path: string) => {
+    const validateNode = (node: FlatItem, path: string) => {
       if (!node.id) {
         errors.push(`${path}: ID가 없음`);
       }
       if (!node.name || node.name.trim() === '') {
         warnings.push(`${path}: 이름이 비어있음`);
       }
-      if (node.children) {
-        node.children.forEach((child, index) => {
-          validateNode(child, `${path}.children[${index}]`);
-        });
-      }
+      // if (node.children) {
+      //   node.children.forEach((child: any, index: number) => {
+      //     validateNode(child, `${path}.children[${index}]`);
+      //   });
+      // }
     };
 
     treeData.forEach((node, index) => {
@@ -447,15 +476,7 @@ export class RiskStepTreeDataManager implements BaseManager {
     };
   }
 
-  // Private 헬퍼 메서드들
-  private sortByOrder(items: TreeNodeData[]): void {
-    items.sort((a, b) => a.order - b.order);
-    items.forEach(item => {
-      if (item.children && item.children.length > 0) {
-        this.sortByOrder(item.children);
-      }
-    });
-  }
+  // Private 헬퍼 메서드들 (현재 사용하지 않음)
 
   // 🗑️ extractNumberFromName 메서드 제거됨 - StepGroup 변환에만 사용되었음
 
@@ -544,17 +565,17 @@ export class RiskStepTreeDataManager implements BaseManager {
   /**
    * 노드와 자식들의 레벨 업데이트
    */
-  private updateNodeLevels(node: TreeNodeData, newLevel: number): void {
+  private updateNodeLevels(node: FlatItem, newLevel: number): void {
     node.level = newLevel;
-    if (node.children) {
-      node.children.forEach(child => this.updateNodeLevels(child, newLevel + 1));
-    }
+    // if (node.children) {
+    //   node.children.forEach((child: any) => this.updateNodeLevels(child, newLevel + 1));
+    // }
   }
 
   /**
-   * TreeNodeData의 order 필드를 배열 순서에 맞게 업데이트
+   * FlatItem의 order 필드를 배열 순서에 맞게 업데이트
    */
-  private updateOrderInTreeData(nodes: TreeNodeData[]): TreeNodeData[] {
+  private updateOrderInTreeData(nodes: FlatItem[]): FlatItem[] {
     return nodes.map((node, index) => {
       const updatedNode = {
         ...node,
@@ -562,9 +583,9 @@ export class RiskStepTreeDataManager implements BaseManager {
       };
       
       // 자식들도 재귀적으로 처리
-      if (node.children && node.children.length > 0) {
-        updatedNode.children = this.updateOrderInTreeData(node.children);
-      }
+      // if (node.children && node.children.length > 0) {
+      //   updatedNode.children = this.updateOrderInTreeData(node.children);
+      // }
       
       return updatedNode;
     });
@@ -609,7 +630,7 @@ export class RiskStepTreeDataManager implements BaseManager {
 // Hook for using RiskStepTreeDataManager
 export function useRiskStepTreeDataManager(
   riskGroupId: number | null, 
-  onDataChange?: (event: TreeChangeEvent) => void
+  onDataChange?: (event: any) => void
 ): [RiskStepTreeDataManager] {
   const managerRef = useRef<RiskStepTreeDataManager | null>(null);
   

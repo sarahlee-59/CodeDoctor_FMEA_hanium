@@ -58,7 +58,7 @@ export function getFMEAItemById(id: string): FMEAItem | null {
 }
 
 // FMEA 테이블 표시용 데이터 생성 (FlatItem 정보 포함)
-export function getFMEATableItems(riskGroupId: number, flatItems: FlatItem[]): FMEATableItem[] {
+export function getFMEATableItems(riskGroupId: number): FMEATableItem[] {
   const fmeaItems = getFMEAItemsForRiskGroup(riskGroupId);
   
   return fmeaItems.map(fmeaItem => {
@@ -70,35 +70,71 @@ export function getFMEATableItems(riskGroupId: number, flatItems: FlatItem[]): F
 
 // 표시용 이름을 동적으로 생성하는 헬퍼 함수들
 export function getMajorProcessName(flatItemId: string, flatItems: FlatItem[]): string {
+  console.log('🔍 === getMajorProcessName 디버깅 ===');
+  console.log('flatItemId:', flatItemId);
+  console.log('flatItems length:', flatItems.length);
+  
   const majorProcess = findMajorProcess(flatItemId, flatItems);
-  return majorProcess?.name || 'Unknown';
+  const result = majorProcess?.name || 'Unknown';
+  
+  console.log('Major Process Name Result:', result);
+  return result;
 }
 
 export function getStepName(flatItemId: string, flatItems: FlatItem[]): string {
+  console.log('🔍 === getStepName 디버깅 ===');
+  console.log('flatItemId:', flatItemId);
+  console.log('flatItems length:', flatItems.length);
+  
   const step = flatItems.find(item => item.id === flatItemId);
-  return step?.name || 'Unknown';
+  const result = step?.name || 'Unknown';
+  
+  console.log('Step Name Result:', result);
+  return result;
 }
 
 // Major Process 찾기 (재귀적으로 상위로 이동)
 function findMajorProcess(flatItemId: string, flatItems: FlatItem[]): FlatItem | null {
-  const step = flatItems.find(item => item.id === flatItemId);
-  if (!step) return null;
+  console.log('🔍 === findMajorProcess 디버깅 ===');
+  console.log('Looking for Major Process for flatItemId:', flatItemId);
+  console.log('Available flatItems:', flatItems.length);
   
-  if (step.level === 0) return step;
+  const step = flatItems.find(item => item.id === flatItemId);
+  console.log('Found step:', step);
+  
+  if (!step) {
+    console.log('❌ Step not found');
+    return null;
+  }
+  
+  console.log('Step details:', {
+    id: step.id,
+    name: step.name,
+    level: step.level,
+    parentId: step.parentId,
+    isFolder: step.isFolder
+  });
+  
+  // Major Process는 isFolder: true이고 parentId가 null인 항목
+  if (step.isFolder && step.parentId === null) {
+    console.log('✅ Found Major Process:', step.name);
+    return step;
+  }
   
   // 부모를 찾아서 재귀적으로 Major Process 찾기
   if (step.parentId) {
+    console.log('Looking for parent:', step.parentId);
     return findMajorProcess(step.parentId, flatItems);
   }
   
+  console.log('❌ No Major Process found');
   return null;
 }
 
 // 새 FMEA 항목 추가
 export function addFMEAItem(
   riskGroupId: number, 
-  fmeaData: Partial<FMEAItem>, 
-  flatItems: FlatItem[]
+  fmeaData: Partial<FMEAItem>
 ): FMEAItem {
   const id = generateFailureModeId(riskGroupId);
   const timestamp = getCurrentTimestamp();

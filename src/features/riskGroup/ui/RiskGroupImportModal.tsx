@@ -206,7 +206,7 @@ const RiskGroupImportModal: React.FC<RiskGroupImportModalProps> = ({
           <Button
             onClick={handleImport}
             disabled={!selectedFile || isImporting}
-            loading={isImporting}
+            isLoading={isImporting}
           >
             {isImporting ? '가져오는 중...' : '가져오기'}
           </Button>
@@ -218,7 +218,7 @@ const RiskGroupImportModal: React.FC<RiskGroupImportModalProps> = ({
         isOpen={showPropertyModal}
         onClose={() => setShowPropertyModal(false)}
         onSave={handlePropertySave}
-        initialData={importedRiskData}
+        initialData={importedRiskData || undefined}
         isImported={true}
         isNew={false}
       />

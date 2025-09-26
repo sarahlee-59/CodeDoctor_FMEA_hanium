@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { FiCpu, FiX, FiSave, FiRefreshCw } from 'react-icons/fi';
+import { FiCpu, FiSave, FiRefreshCw } from 'react-icons/fi';
 import { useAISettings } from '../features/AI/AISetting/hooks/useAISettings';
 
 interface AISettingsDropdownProps {
@@ -32,7 +32,7 @@ const AISettingsDropdown: React.FC<AISettingsDropdownProps> = ({ isOpen, onClose
 
   // 설정값 변경 핸들러
   const handleSettingChange = (key: string, value: any) => {
-    setLocalSettings(prev => ({
+    setLocalSettings((prev: any) => ({
       ...prev,
       [key]: value
     }));
@@ -77,8 +77,8 @@ const AISettingsDropdown: React.FC<AISettingsDropdownProps> = ({ isOpen, onClose
             AI Model
           </label>
           <select
-            value={localSettings.modelName || 'gemini-2.0-flash'}
-            onChange={(e) => handleSettingChange('modelName', e.target.value)}
+            value={localSettings.model || 'gemini-2.0-flash'}
+            onChange={(e) => handleSettingChange('model', e.target.value)}
             className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>

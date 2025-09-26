@@ -60,7 +60,8 @@ export const notificationHandlers = [
   // 알림 읽음 처리 API
   http.put('/api/notifications/:notificationId/read', async ({ request, params }) => {
     const { notificationId } = params;
-    const { userId } = await request.json();
+    const body = await request.json() as { userId: string };
+    const { userId } = body;
     
     if (!userId || !notificationId) {
       return HttpResponse.json(
@@ -75,8 +76,8 @@ export const notificationHandlers = [
     const userIdNum = parseInt(userId as string);
     const notificationIdNum = parseInt(notificationId as string);
     
-    const userNotifications = mockNotifications[userIdNum as keyof typeof mockNotifications] || [];
-    const notification = userNotifications.find(n => n.id === notificationIdNum);
+    const userNotifications: any[] = mockNotifications[userIdNum as keyof typeof mockNotifications] || [];
+    const notification = userNotifications.find((n: any) => n.id === notificationIdNum);
     
     if (!notification) {
       return HttpResponse.json(
@@ -99,7 +100,8 @@ export const notificationHandlers = [
   
   // 모든 알림 읽음 처리 API
   http.put('/api/notifications/read-all', async ({ request }) => {
-    const { userId } = await request.json();
+    const body = await request.json() as { userId: string };
+    const { userId } = body;
     
     if (!userId) {
       return HttpResponse.json(
@@ -112,7 +114,7 @@ export const notificationHandlers = [
     }
     
     const userIdNum = parseInt(userId);
-    const userNotifications = mockNotifications[userIdNum as keyof typeof mockNotifications] || [];
+    const userNotifications: any[] = mockNotifications[userIdNum as keyof typeof mockNotifications] || [];
     
     if (userNotifications.length === 0) {
       return HttpResponse.json(

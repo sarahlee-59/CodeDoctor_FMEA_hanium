@@ -17,7 +17,7 @@ interface NotificationDropdownProps {
   isClosing?: boolean;
 }
 
-const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onClose, isClosing = false }) => {
+const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ isOpen, onClose: _onClose, isClosing = false }) => {
   const { user } = useUserStore();
   const { notifications, isLoading, error } = useNotificationStore();
   const { refetch } = useNotifications(user?.id);

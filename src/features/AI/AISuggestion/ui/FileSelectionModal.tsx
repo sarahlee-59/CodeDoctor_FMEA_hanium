@@ -208,7 +208,7 @@ const AIFileSelectionModal: React.FC<AIFileSelectionModalProps> = ({
                     <div>
                       <p className="font-medium text-gray-900">{file.name}</p>
                       <p className="text-sm text-gray-500">
-                        {formatFileSize(file.size)} • {new Date(file.uploadedAt).toLocaleString()}
+                        {formatFileSize((file as any).size || 0)} • {new Date(file.uploadedAt).toLocaleString()}
                       </p>
                     </div>
                   </div>

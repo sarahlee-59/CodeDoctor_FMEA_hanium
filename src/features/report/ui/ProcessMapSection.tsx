@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getFlatItemsForRiskGroup } from '../../../entities/flatItem/api';
 import { FiFolder, FiFile, FiChevronDown, FiGrid, FiList } from 'react-icons/fi';
@@ -11,7 +11,7 @@ interface ProcessMapSectionProps {
 export default function ProcessMapSection({ riskGroupId }: ProcessMapSectionProps) {
   const [activeTab, setActiveTab] = useState<'hierarchy' | 'flowchart'>('hierarchy');
   
-  // Flat Items µ¥ÀÌÅÍ Á¶È¸
+  // Flat Items ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½È¸
   const { data: flatItems, isLoading } = useQuery({
     queryKey: ['flatItems', riskGroupId],
     queryFn: () => getFlatItemsForRiskGroup(riskGroupId),
@@ -35,11 +35,11 @@ export default function ProcessMapSection({ riskGroupId }: ProcessMapSectionProp
     );
   }
 
-  // °èÃþ±¸Á¶ µ¥ÀÌÅÍ »ý¼º ÇÔ¼ö
+  // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ô¼ï¿½
   const buildHierarchy = (items: any[], parentId: string | null = null): any[] => {
     return items
       .filter(item => item.parentId === parentId)
-      .sort((a, b) => a.order - b.order) // order ±âÁØÀ¸·Î Á¤·Ä
+      .sort((a, b) => a.order - b.order) // order ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
       .map(item => ({
         ...item,
         children: buildHierarchy(items, item.id)
@@ -48,11 +48,11 @@ export default function ProcessMapSection({ riskGroupId }: ProcessMapSectionProp
 
   const hierarchicalData = buildHierarchy(flatItems);
 
-  // °èÃþ±¸Á¶ ·»´õ¸µ ÇÔ¼ö
+  // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ô¼ï¿½
   const renderHierarchy = (items: any[], level: number = 0) => {
     return items.map((item) => (
       <div key={item.id} className="w-full">
-        {/* ¾ÆÀÌÅÛ Çà */}
+        {/* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ */}
         <div 
           className={`flex items-center p-3 border-b border-slate-600 ${
             level === 0 ? 'bg-slate-800' : 
@@ -60,7 +60,7 @@ export default function ProcessMapSection({ riskGroupId }: ProcessMapSectionProp
           }`}
           style={{ paddingLeft: `${level * 24 + 16}px` }}
         >
-          {/* ¾ÆÀÌÄÜ */}
+          {/* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */}
           <div className="mr-3">
             {item.isFolder ? (
               <FiFolder className={`w-4 h-4 ${
@@ -72,12 +72,12 @@ export default function ProcessMapSection({ riskGroupId }: ProcessMapSectionProp
             )}
           </div>
 
-          {/* µå·Ó´Ù¿î È­»ìÇ¥ (Æú´õÀÎ °æ¿ì¿¡¸¸) */}
+          {/* ï¿½ï¿½Ó´Ù¿ï¿½ È­ï¿½ï¿½Ç¥ (ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ì¿¡ï¿½ï¿½) */}
           {item.isFolder && item.children && item.children.length > 0 && (
             <FiChevronDown className="w-4 h-4 text-slate-400 mr-2" />
           )}
 
-          {/* ¾ÆÀÌÅÛ ÀÌ¸§ */}
+          {/* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ì¸ï¿½ */}
           <span className={`font-medium ${
             level === 0 ? 'text-blue-200' : 
             level === 1 ? 'text-green-200' : 
@@ -86,7 +86,7 @@ export default function ProcessMapSection({ riskGroupId }: ProcessMapSectionProp
             {item.order + 1} - {item.name}
           </span>
 
-          {/* Ãß°¡ Á¤º¸ */}
+          {/* ï¿½ß°ï¿½ ï¿½ï¿½ï¿½ï¿½ */}
           <div className="ml-auto flex items-center space-x-4 text-xs text-slate-400">
             {item.isFolder && (
               <span className="px-2 py-1 bg-slate-600 rounded">
@@ -101,7 +101,7 @@ export default function ProcessMapSection({ riskGroupId }: ProcessMapSectionProp
           </div>
         </div>
 
-        {/* ÀÚ½Ä ¾ÆÀÌÅÛµé (Ç×»ó Ç¥½Ã) */}
+        {/* ï¿½Ú½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ûµï¿½ (ï¿½×»ï¿½ Ç¥ï¿½ï¿½) */}
         {item.children && item.children.length > 0 && (
           <div className="w-full">
             {renderHierarchy(item.children, level + 1)}
@@ -115,7 +115,7 @@ export default function ProcessMapSection({ riskGroupId }: ProcessMapSectionProp
     <div>
       <h3 className="text-lg font-semibold text-white mb-4">Process Map</h3>
       
-      {/* ³»ºÎ ÅÇ */}
+      {/* ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ */}
       <div className="flex space-x-1 mb-4 bg-slate-700 rounded-lg p-1">
         <button
           onClick={() => setActiveTab('hierarchy')}
@@ -141,11 +141,11 @@ export default function ProcessMapSection({ riskGroupId }: ProcessMapSectionProp
         </button>
       </div>
 
-      {/* ÅÇ ³»¿ë */}
+      {/* ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ */}
       {activeTab === 'hierarchy' ? (
         /* Process Map Hierarchy */
         <div className="bg-slate-800 rounded-lg overflow-hidden border border-slate-600">
-          {/* Çì´õ */}
+          {/* ï¿½ï¿½ï¿½ */}
           <div className="bg-slate-900 px-4 py-3 border-b border-slate-600">
             <div className="flex items-center justify-between">
               <h4 className="text-slate-200 font-medium">Process Structure</h4>
@@ -155,12 +155,12 @@ export default function ProcessMapSection({ riskGroupId }: ProcessMapSectionProp
             </div>
           </div>
 
-          {/* °èÃþ±¸Á¶ ³»¿ë */}
+          {/* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ */}
           <div className="max-h-[600px] overflow-y-auto">
             {renderHierarchy(hierarchicalData)}
           </div>
 
-          {/* ¿ä¾à Á¤º¸ */}
+          {/* ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ */}
           <div className="bg-slate-900 px-4 py-3 border-t border-slate-600">
             <div className="grid grid-cols-4 gap-4 text-xs text-slate-400">
               <div className="text-center">
@@ -191,9 +191,9 @@ export default function ProcessMapSection({ riskGroupId }: ProcessMapSectionProp
           </div>
         </div>
       ) : (
-        /* Flowchart View - ReactFlow »ç¿ë */
+        /* Flowchart View - ReactFlow ï¿½ï¿½ï¿½ */
         <div className="bg-slate-800 rounded-lg overflow-hidden border border-slate-600">
-          {/* Çì´õ */}
+          {/* ï¿½ï¿½ï¿½ */}
           <div className="bg-slate-900 px-4 py-3 border-b border-slate-600">
             <div className="flex items-center justify-between">
               <h4 className="text-slate-200 font-medium">Process Flow Visualization</h4>
@@ -203,7 +203,7 @@ export default function ProcessMapSection({ riskGroupId }: ProcessMapSectionProp
             </div>
           </div>
 
-          {/* ReactFlow Flowchart ³»¿ë */}
+          {/* ReactFlow Flowchart ï¿½ï¿½ï¿½ï¿½ */}
           <div className="h-[600px] w-full">
             <RiskFlowChartView
               flatItems={flatItems}

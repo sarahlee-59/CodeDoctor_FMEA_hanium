@@ -10,7 +10,7 @@ interface DebugDropdownProps {
 
 const DebugDropdown: React.FC<DebugDropdownProps> = ({ 
   isOpen, 
-  onClose, 
+  // onClose, 
   isClosing = false 
 }) => {
   const [showDevtools, setShowDevtools] = useState(false);

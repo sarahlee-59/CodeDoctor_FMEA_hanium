@@ -174,7 +174,7 @@ export const createRiskGroupHandler = http.post('/api/risk-groups', async ({ req
     const riskGroupData = {
       name,
       description,
-      status: 'active',
+      status: 'active' as const,
       createdBy: 'admin',
       lastModifiedBy: 'admin',
       patientsPerYear,
@@ -223,7 +223,7 @@ export const updateRiskGroupHandler = http.put('/api/risk-groups/:id', async ({ 
     const updatedRiskGroup = updateRiskGroup(riskGroupId, {
       name: body.name,
       description: body.description,
-      status: body.status,
+      status: body.status as 'active' | 'inactive' | 'archived',
       lastModifiedBy: 'admin',
       patientsPerYear: body.patientsPerYear,
       period: body.period,

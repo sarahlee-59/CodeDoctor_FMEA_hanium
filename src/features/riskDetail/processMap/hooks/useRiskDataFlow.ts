@@ -1,12 +1,9 @@
 import { useState, useEffect } from 'react';
-import { useRiskStepTreeDataManager } from '../managers/RiskStepTreeDataManager';
 import { 
-  getFlatItemsForRiskGroup,
-  getFlatItemsFromStorage,
-  saveFlatItemsToStorage
+  getFlatItemsForRiskGroup
 } from '../../../../entities/flatItem';
 import type { FlatItem } from '../../../../entities/flatItem';
-import type { TreeNodeData } from '../_types/types';
+import type { RiskStepNode } from '../../_types/types';
 import { applyConsistentPrefixToFlatItems } from '../../../../shared/utils/prefixManager';
 
 interface UseRiskDataFlowProps {
@@ -22,121 +19,118 @@ interface UseRiskDataFlowReturn {
   handleDataUpdate: () => void;
 }
 
-// ? 노드 번호 할당 함수 (name을 수정하지 않고 order만 설정, Level 1이하는 자동 번호 할당)
-const assignAutoNumbers = (nodes: TreeNodeData[], parentNumber: string = ''): TreeNodeData[] => {
-  return nodes.map((node, index) => {
-    if (!node.isFolder) {
-      return {
-        ...node,
-        order: index, // ? order를 인덱스로
-        children: node.children && node.children.length > 0 
-          ? assignAutoNumbers(node.children, parentNumber)
-          : []
-      };
-    }
+// ? 노드 번호 할당 함수 (사용하지 않음)
+// const assignAutoNumbers = (nodes: FlatItem[], parentNumber: string = ''): FlatItem[] => {
+//   return nodes.map((node, index) => {
+//     if (!node.isFolder) {
+//       return {
+//         ...node,
+//         order: index // ? order를 인덱스로
+//       };
+//     }
     
-    // ? Level 0 (Major Process): 배열 인덱스 사용
-    if (node.level === 0) {
-      const updatedNode = {
-        ...node,
-        order: index + 1, // ? 배열 인덱스 + 1을 order로 설정 (1부터 시작)
-        children: node.children && node.children.length > 0 
-          ? assignAutoNumbers(node.children, String(index + 1))
-          : []
-      };
-      return updatedNode;
-    }
+//     // ? Level 0 (Major Process): 배열 인덱스 사용
+//     if (node.level === 0) {
+//       const updatedNode = {
+//         ...node,
+//         order: index + 1 // ? 배열 인덱스 + 1을 order로 설정 (1부터 시작)
+//       };
+//       return updatedNode;
+//     }
     
-    // ? Level 1+ (Step, Failure Mode): 부모 번호 사용
-    let currentNumber: string;
-    if (node.level === 1) {
-      // Level 1: "부모번호.인덱스" 형식
-      currentNumber = `${parentNumber}.${index + 1}`; // 예: "1.1", "1.2"
-    } else {
-      // Level 2+: "부모번호.인덱스" 형식
-      currentNumber = `${parentNumber}.${index + 1}`; // 예: "1.1.1", "1.1.2"
-    }
+//     // ? Level 1+ (Step, Failure Mode): 부모 번호 사용
+//     let currentNumber: string;
+//     if (node.level === 1) {
+//       // Level 1: "부모번호.인덱스" 형식
+//       currentNumber = `${parentNumber}.${index + 1}`; // 예: "1.1", "1.2"
+//     } else {
+//       // Level 2+: "부모번호.인덱스" 형식
+//       currentNumber = `${parentNumber}.${index + 1}`; // 예: "1.1.1", "1.1.2"
+//     }
     
-    const updatedNode = {
-      ...node,
-      order: index, // ? 배열 인덱스를 order로 설정
-      children: node.children && node.children.length > 0 
-        ? assignAutoNumbers(node.children, currentNumber)
-        : []
-    };
+//     const updatedNode = {
+//       ...node,
+//       order: index // ? 배열 인덱스를 order로 설정
+//     };
     
-    return updatedNode;
-  });
-};
+//     return updatedNode;
+//   });
+// };
 
-// ? FlatItem을 TreeNodeData로 변환하는 함수
-const convertFlatItemsToTreeData = (flatItems: FlatItem[]): TreeNodeData[] => {
-  const itemMap = new Map<string, TreeNodeData>();
+// ? FlatItem을 RiskStepNode로 변환하는 함수 (트리 구조 생성)
+const convertFlatItemsToTreeData = (flatItems: FlatItem[]): RiskStepNode[] => {
+  const itemMap = new Map<string, RiskStepNode>();
   
+  // 모든 아이템을 Map에 추가하고 RiskStepNode로 변환
   flatItems.forEach(item => {
     itemMap.set(item.id, {
       ...item,
       children: [],
       isOpen: false,
       isSelected: false,
-      isEditing: false,
-      newContent: false
+      isEditing: false
     });
   });
   
   // 부모-자식 관계 구성
-  const rootNodes: TreeNodeData[] = [];
-  
+  const rootNodes: RiskStepNode[] = [];
   flatItems.forEach(item => {
-    const node = itemMap.get(item.id);
-    if (node) {
-      if (item.parentId) {
-        const parent = itemMap.get(item.parentId);
-        if (parent) {
-          if (!parent.children) parent.children = [];
-          parent.children.push(node);
-        }
-      } else {
-        rootNodes.push(node);
+    const treeNode = itemMap.get(item.id)!;
+    
+    if (item.parentId === null) {
+      rootNodes.push(treeNode);
+    } else {
+      const parent = itemMap.get(item.parentId);
+      if (parent) {
+        if (!parent.children) parent.children = [];
+        parent.children.push(treeNode);
       }
     }
   });
   
+  // 각 레벨에서 order 순으로 정렬
+  const sortByOrder = (nodes: RiskStepNode[]) => {
+    nodes.sort((a, b) => a.order - b.order);
+    nodes.forEach(node => {
+      if (node.children && node.children.length > 0) {
+        sortByOrder(node.children);
+      }
+    });
+  };
+  
+  sortByOrder(rootNodes);
   return rootNodes;
 };
 
-// ? TreeNodeData를 FlatItem으로 변환하는 함수
-const convertTreeDataToFlatItems = (treeData: TreeNodeData[], riskGroupId: number): FlatItem[] => {
-  const flatItems: FlatItem[] = [];
+// ? RiskStepNode를 FlatItem으로 변환하는 함수
+const convertTreeDataToFlatItems = (treeData: RiskStepNode[], riskGroupId: number): FlatItem[] => {
+  const result: FlatItem[] = [];
   
-  const processNode = (node: TreeNodeData, level: number, parentId: string | null = null): void => {
-    const flatItem: FlatItem = {
-      id: node.id,
-      riskGroupId,
-      name: node.name,
-      level,
-      isFolder: node.isFolder || false,
-      parentId,
-      order: 0,
-      stepOrder: 0,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
-    
-    flatItems.push(flatItem);
-    
-    if (node.children && node.children.length > 0) {
-      node.children.forEach((child, index) => {
-        processNode(child, level + 1, node.id);
-      });
-    }
+  const flatten = (nodes: RiskStepNode[], parentId: string | null = null, level: number = 0): void => {
+    nodes.forEach((node, index) => {
+      const flatItem: FlatItem = {
+        id: node.id,
+        riskGroupId,
+        name: node.name,
+        level,
+        parentId,
+        isFolder: node.isFolder,
+        order: node.order !== undefined ? node.order : index,
+        fmeaData: node.fmeaData,
+        createdAt: node.createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      result.push(flatItem);
+      
+      // children이 있으면 재귀적으로 처리
+      if (node.children && node.children.length > 0) {
+        flatten(node.children, node.id, level + 1);
+      }
+    });
   };
   
-  treeData.forEach((node, index) => {
-    processNode(node, 0);
-  });
-  
-  return flatItems;
+  flatten(treeData);
+  return result;
 };
 
 export const useRiskDataFlow = ({ riskGroupId, flatItems: propFlatItems }: UseRiskDataFlowProps): UseRiskDataFlowReturn => {

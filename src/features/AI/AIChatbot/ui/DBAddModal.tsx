@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { FiBarChart2, FiCheckCircle, FiFilter, FiXCircle, FiPlus } from 'react-icons/fi';
 import type { FlatItem } from '../../../../entities/flatItem';
-import type { TreeNodeData } from '../../../riskDetail/_types/types';
 
 interface UIFormState {
   selectedParentId: string | null;
@@ -15,7 +14,7 @@ interface DBAddModalProps {
   onAdd: (data: any) => void;
   riskGroupId?: number;
   flatItems?: FlatItem[];
-  getTreeStructure?: () => TreeNodeData[];
+  getTreeStructure?: () => FlatItem[];
   getNodePath?: (nodeId: string | null) => string;
 }
 
@@ -24,8 +23,6 @@ const DBAddModal: React.FC<DBAddModalProps> = ({
   onClose,
   data,
   onAdd,
-  riskGroupId,
-  flatItems = [],
   getTreeStructure,
   getNodePath
 }) => {
@@ -35,8 +32,8 @@ const DBAddModal: React.FC<DBAddModalProps> = ({
     selectedParentPath: '루트'
   });
   const [showTreeSelector, setShowTreeSelector] = useState(false);
-  const [treeData, setTreeData] = useState<TreeNodeData[]>([]);
-  const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
+  const [treeData, setTreeData] = useState<FlatItem[]>([]);
+  const [expandedNodes] = useState<Set<string>>(new Set());
 
   // 트리 데이터 로드 (getTreeStructure가 변경될 때만)
   useEffect(() => {
@@ -67,9 +64,14 @@ const DBAddModal: React.FC<DBAddModalProps> = ({
     setShowTreeSelector(false);
   };
 
-  // 트리 노드 렌더링 (FMEAInfoModal에서 그대로 가져옴)
+  // 자식 노드들을 찾는 함수
+  const getChildNodes = (parentId: string | null): FlatItem[] => {
+    return treeData.filter(item => item.parentId === parentId);
+  };
+
+  // 트리 노드 렌더링 (FlatItem 기반으로 수정)
   const TreeSelectorNode: React.FC<{
-    node: TreeNodeData;
+    node: FlatItem;
     level: number;
     onSelect: (nodeId: string | null, path: string) => void;
     selectedId: string | null;
@@ -77,6 +79,7 @@ const DBAddModal: React.FC<DBAddModalProps> = ({
   }> = ({ node, level, onSelect, selectedId, expandedNodes }) => {
     const [isExpanded, setIsExpanded] = useState(expandedNodes.has(node.id));
     const isSelected = selectedId === node.id;
+    const childNodes = getChildNodes(node.id);
 
     return (
       <div>
@@ -96,7 +99,7 @@ const DBAddModal: React.FC<DBAddModalProps> = ({
           }}
         >
           {/* 확장/축소 버튼 */}
-          {node.isFolder && node.children && node.children.length > 0 && (
+          {node.isFolder && childNodes.length > 0 && (
             <button
               className="w-5 h-5 flex items-center justify-center text-slate-400 hover:text-blue-400 hover:bg-slate-700 rounded mr-2 transition-colors"
               onClick={(e) => {
@@ -160,9 +163,9 @@ const DBAddModal: React.FC<DBAddModalProps> = ({
         </div>
         
         {/* 자식 노드들 */}
-        {isExpanded && node.children && (
+        {isExpanded && childNodes.length > 0 && (
           <div className="ml-4 border-l border-slate-600">
-            {node.children.map((child) => (
+            {childNodes.map((child) => (
               <TreeSelectorNode
                 key={child.id}
                 node={child}

@@ -72,15 +72,9 @@ export function applyConsistentPrefix(
     const cleanTitle = extractCleanTitle(item.name);
     const newName = `${currentPrefix} - ${cleanTitle}`;
     
-    // 자식 노드들도 재귀적으로 처리
-    const processedChildren = item.children 
-      ? applyConsistentPrefix(item.children, currentPrefix)
-      : undefined;
-    
     return {
       ...item,
-      name: newName,
-      children: processedChildren
+      name: newName
     };
   });
 }
@@ -107,43 +101,17 @@ export function applyConsistentPrefixToFlatItems(flatItems: FlatItem[]): FlatIte
  * 평면화된 FlatItem 배열을 트리 구조로 변환
  */
 function buildTreeFromFlatItems(flatItems: FlatItem[]): FlatItem[] {
-  const itemMap = new Map<string, FlatItem>();
   const rootItems: FlatItem[] = [];
   
-  // 모든 아이템을 맵에 저장
+  // 루트 아이템들만 찾아서 반환 (children 속성 없이)
   flatItems.forEach(item => {
-    itemMap.set(item.id, { ...item, children: [] });
-  });
-  
-  // 부모-자식 관계 설정
-  flatItems.forEach(item => {
-    const node = itemMap.get(item.id);
-    if (node) {
-      if (item.parentId) {
-        const parent = itemMap.get(item.parentId);
-        if (parent) {
-          if (!parent.children) parent.children = [];
-          parent.children.push(node);
-        }
-      } else {
-        rootItems.push(node);
-      }
+    if (!item.parentId) {
+      rootItems.push(item);
     }
   });
   
   // 루트 아이템들을 order로 정렬
   rootItems.sort((a, b) => (a.order || 0) - (b.order || 0));
-  
-  // 모든 자식 노드들도 order로 정렬
-  const sortChildren = (items: FlatItem[]) => {
-    items.forEach(item => {
-      if (item.children && item.children.length > 0) {
-        item.children.sort((a, b) => (a.order || 0) - (b.order || 0));
-        sortChildren(item.children);
-      }
-    });
-  };
-  sortChildren(rootItems);
   
   return rootItems;
 }
@@ -152,21 +120,8 @@ function buildTreeFromFlatItems(flatItems: FlatItem[]): FlatItem[] {
  * 트리 구조를 평면화된 배열로 변환
  */
 function flattenTreeToItems(treeItems: FlatItem[]): FlatItem[] {
-  const result: FlatItem[] = [];
-  
-  function traverse(items: FlatItem[]) {
-    items.forEach(item => {
-      const { children, ...itemWithoutChildren } = item;
-      result.push(itemWithoutChildren);
-      
-      if (children && children.length > 0) {
-        traverse(children);
-      }
-    });
-  }
-  
-  traverse(treeItems);
-  return result;
+  // 이미 평면화된 구조이므로 그대로 반환
+  return treeItems;
 }
 
 /**

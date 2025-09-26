@@ -16,7 +16,7 @@ interface DownloadDropdownProps {
   isClosing?: boolean;
 }
 
-const DownloadDropdown: React.FC<DownloadDropdownProps> = ({ isOpen, onClose, isClosing = false }) => {
+const DownloadDropdown: React.FC<DownloadDropdownProps> = ({ isOpen, onClose: _onClose, isClosing = false }) => {
   // 🎯 다운로드 기록 데이터 (실제로는 API에서 가져올 예정)
   const [downloadRecords] = React.useState<DownloadRecord[]>([
     {

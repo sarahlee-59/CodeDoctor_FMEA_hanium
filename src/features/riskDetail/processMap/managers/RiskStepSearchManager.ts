@@ -1,16 +1,16 @@
-import type { 
-  SearchState, 
-  SearchResult,
-  BaseManager,
-  TreeNodeData
-} from '../_types/types';
+// import type { 
+//   any, 
+//   any,
+//   BaseManager,
+//   any
+// } from '../_types/types';
 import { useRef } from 'react';
 
-export class RiskStepSearchManager implements BaseManager {
-  private searchState: SearchState;
-  private onStateChange?: (state: SearchState) => void;
+export class RiskStepSearchManager {
+  private searchState: any;
+  private onStateChange?: (state: any) => void;
 
-  constructor(onStateChange?: (state: SearchState) => void) {
+  constructor(onStateChange?: (state: any) => void) {
     this.searchState = {
       term: '',
       isSearchExpanded: false,
@@ -91,7 +91,7 @@ export class RiskStepSearchManager implements BaseManager {
   /**
    * 검색 필터링
    */
-  filterNodes(nodes: TreeNodeData[]): TreeNodeData[] {
+  filterNodes(nodes: any[]): any[] {
     if (!this.searchState.term) {
       this.notifyStateChange();
       return nodes;
@@ -106,10 +106,10 @@ export class RiskStepSearchManager implements BaseManager {
   /**
    * 재귀적 필터링
    */
-  private filterNodesRecursive(nodes: TreeNodeData[]): TreeNodeData[] {
+  private filterNodesRecursive(nodes: any[]): any[] {
     const term = this.searchState.term.toLowerCase();
     
-    return nodes.reduce((filtered: TreeNodeData[], node) => {
+    return nodes.reduce((filtered: any[], node) => {
       const matchesSearch = node.name.toLowerCase().includes(term);
       const filteredChildren = node.children ? this.filterNodesRecursive(node.children) : [];
       
@@ -129,13 +129,13 @@ export class RiskStepSearchManager implements BaseManager {
   /**
    * 검색 결과가 포함된 노드들의 상위 폴더 ID들을 수집
    */
-  getExpandedIdsForSearch(nodes: TreeNodeData[]): Set<string> {
+  getExpandedIdsForSearch(nodes: any[]): Set<string> {
     if (!this.searchState.term) return new Set<string>();
     
     const expandedIds = new Set<string>();
     const term = this.searchState.term.toLowerCase();
     
-    const collectParentIds = (nodeList: TreeNodeData[], parentIds: string[] = []): void => {
+    const collectParentIds = (nodeList: any[], parentIds: string[] = []): void => {
       nodeList.forEach(node => {
         const currentPath = [...parentIds, node.id];
         
@@ -158,7 +158,7 @@ export class RiskStepSearchManager implements BaseManager {
   /**
    * 노드로 이동 (네비게이션)
    */
-  navigateToNode(nodeId: string, nodes: TreeNodeData[]): {
+  navigateToNode(nodeId: string, nodes: any[]): {
     parentIds: string[];
     success: boolean;
   } {
@@ -185,7 +185,7 @@ export class RiskStepSearchManager implements BaseManager {
   /**
    * 모든 상위 노드 ID 찾기
    */
-  private findAllParentIds(targetNodeId: string, nodes: TreeNodeData[]): string[] {
+  private findAllParentIds(targetNodeId: string, nodes: any[]): string[] {
     const parentIds: string[] = [];
     
     // 타겟 노드 찾기
@@ -214,7 +214,7 @@ export class RiskStepSearchManager implements BaseManager {
   /**
    * 노드 데이터에서 특정 노드 찾기
    */
-  private findNodeInData(nodes: TreeNodeData[], nodeId: string): TreeNodeData | null {
+  private findNodeInData(nodes: any[], nodeId: string): any | null {
     for (const node of nodes) {
       if (node.id === nodeId) return node;
       if (node.children) {
@@ -228,13 +228,13 @@ export class RiskStepSearchManager implements BaseManager {
   /**
    * 검색 결과 상세 정보 생성
    */
-  generateSearchResults(nodes: TreeNodeData[]): SearchResult[] {
+  generateanys(nodes: any[]): any[] {
     if (!this.searchState.term) return [];
     
-    const results: SearchResult[] = [];
+    const results: any[] = [];
     const term = this.searchState.term.toLowerCase();
     
-    const collectResults = (nodeList: TreeNodeData[], path: string[] = []): void => {
+    const collectResults = (nodeList: any[], path: string[] = []): void => {
       nodeList.forEach(node => {
         const currentPath = [...path, node.name];
         
@@ -317,7 +317,7 @@ export class RiskStepSearchManager implements BaseManager {
   }
 
   // Getter 메서드들
-  getSearchState(): SearchState {
+  getany(): any {
     return { 
       ...this.searchState,
       originalExpandedIds: new Set(this.searchState.originalExpandedIds)
@@ -347,14 +347,14 @@ export class RiskStepSearchManager implements BaseManager {
   /**
    * 상태 변경 콜백 설정
    */
-  setOnStateChange(callback: ((state: SearchState) => void) | undefined): void {
+  setOnStateChange(callback: ((state: any) => void) | undefined): void {
     this.onStateChange = callback;
   }
 }
 
 // Hook for using RiskStepSearchManager
 export function useRiskStepSearchManager(
-  onStateChange?: (state: SearchState) => void
+  onStateChange?: (state: any) => void
 ): [RiskStepSearchManager] {
   const managerRef = useRef<RiskStepSearchManager | null>(null);
   

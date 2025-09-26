@@ -1021,8 +1021,8 @@ const RiskFlowChartViewInner: React.FC<RiskFlowChartViewProps> = ({
   }
 
   // FlatItem에서 통계 계산
-  const majorProcessCount = activeFlatItems.filter(item => item.level === 0 && item.isFolder).length;
-  const totalStepCount = activeFlatItems.filter(item => item.level >= 1 && item.isFolder).length;
+  // const majorProcessCount = activeFlatItems.filter(item => item.level === 0 && item.isFolder).length;
+  // const totalStepCount = activeFlatItems.filter(item => item.level >= 1 && item.isFolder).length;
 
   return (
     <div className="w-full h-full bg-slate-800 rounded-lg shadow-sm border border-slate-700 overflow-hidden flex flex-col">

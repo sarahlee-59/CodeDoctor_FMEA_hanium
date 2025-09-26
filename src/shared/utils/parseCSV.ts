@@ -2,12 +2,12 @@ import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 import type { FlatItem } from '../../entities/flatItem';
 import type { FMEAItem } from '../../entities/fmeaData';
-import type { TreeNodeData } from '../types/tree';
+// import type { TreeNodeData } from '../types/tree';
 import { 
   generateFolderId,
-  generateFailureModeId,
-  generateUCID,
-  setMaxIndexNo
+  generateFailureModeId
+  // generateUCID,
+  // setMaxIndexNo
 } from './flatItemIdGenerator';
 import { 
   getFMEAItemsFromStorage, 
@@ -84,7 +84,7 @@ interface CSVRawData {
 }
 
 // 🎯 1단계: 원시 데이터를 FMEA 항목으로 매핑
-const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): any[] => {
+const mapRawDataToFMEAItems = (rawData: CSVRawData[], _riskGroupId?: number): any[] => {
   
   // 유효한 데이터만 필터링 (step이 있는 항목만)
   const validData = rawData.filter((item: CSVRawData) => 
@@ -93,17 +93,17 @@ const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): any
   
   
   // Step # 컬럼 자동 감지
-  let stepNumberColumn: string | null = null;
+  // let stepNumberColumn: string | null = null;
   if (validData.length > 0) {
-    const firstItem = validData[0];
-    const possibleKeys = Object.keys(firstItem).filter(key => 
-      key.toLowerCase().includes('step') && 
-      (key.includes('#') || key.toLowerCase().includes('number'))
-    );
-    stepNumberColumn = possibleKeys.find(key => key.trim() === 'Step #') ||
-                     possibleKeys.find(key => key.trim() === 'Step#') ||
-                     possibleKeys.find(key => key.toLowerCase().includes('step') && key.toLowerCase().includes('number')) ||
-                     possibleKeys[0] || null;
+    // const firstItem = validData[0];
+    // const possibleKeys = Object.keys(firstItem).filter(key => 
+    //   key.toLowerCase().includes('step') && 
+    //   (key.includes('#') || key.toLowerCase().includes('number'))
+    // );
+    // stepNumberColumn = possibleKeys.find(key => key.trim() === 'Step #') ||
+    //                  possibleKeys.find(key => key.trim() === 'Step#') ||
+    //                  possibleKeys.find(key => key.toLowerCase().includes('step') && key.toLowerCase().includes('number')) ||
+    //                  possibleKeys[0] || null;
   }
 
   // 🎯 Order 파싱 및 자동 번호 부여

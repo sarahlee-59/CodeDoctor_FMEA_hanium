@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import {
   FiCpu,
   FiCheck,
-  FiCopy,
   FiPlus,
   FiRefreshCw,
   FiStar,
@@ -318,7 +317,7 @@ const StepModal: React.FC<StepModalProps> = ({
       
       console.log('🔄 Failure Mode 추가:', { suggestion, newName, parentId: target.id });
       
-      const newItem = addFlatItem(riskGroupId, target.id, newName, false, target.level + 1);
+      const newItem = addFlatItem(riskGroupId, target.id, newName, false);
       
       if (newItem) {
         console.log('✅ Failure Mode 추가 완료:', newItem);

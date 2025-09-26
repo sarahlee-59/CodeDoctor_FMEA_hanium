@@ -1,4 +1,3 @@
-import React from 'react';
 import type { UpdateLog } from '../types';
 
 interface UpdateLogSectionProps {
@@ -6,7 +5,7 @@ interface UpdateLogSectionProps {
 }
 
 export default function UpdateLogSection({ updateLogs }: UpdateLogSectionProps) {
-  // updateLogs°¡ ¾ø°Å³ª ºó ¹è¿­ÀÎ °æ¿ì Ã³¸®
+  // updateLogsï¿½ï¿½ ï¿½ï¿½ï¿½Å³ï¿½ ï¿½ï¿½ ï¿½è¿­ï¿½ï¿½ ï¿½ï¿½ï¿½ Ã³ï¿½ï¿½
   if (!updateLogs || updateLogs.length === 0) {
     return (
       <div className="text-center py-8">

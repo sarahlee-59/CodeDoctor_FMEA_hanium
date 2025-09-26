@@ -245,27 +245,27 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
     );
   };
 
-  const findParentOrder = (parentId: string | null, targetLevel: number): number => {
-    if (!parentId) return 0;
-    
-    const findNodeInTree = (nodes: any[], searchId: string): any | null => {
-      for (const node of nodes) {
-        if (node.id === searchId) {
-          return node;
-        }
-        if (node.children) {
-          const found = findNodeInTree(node.children, searchId);
-          if (found) return found;
-        }
-      }
-      return null;
-    };
-    
-    const parentNode = findNodeInTree(data, parentId);
-    if (!parentNode) return 0;
-    
-    return parentNode.order;
-  };
+  // const findParentOrder = (parentId: string | null, targetLevel: number): number => {
+  //   if (!parentId) return 0;
+  //   
+  //   const findNodeInTree = (nodes: any[], searchId: string): any | null => {
+  //     for (const node of nodes) {
+  //       if (node.id === searchId) {
+  //         return node;
+  //       }
+  //       if (node.children) {
+  //         const found = findNodeInTree(node.children, searchId);
+  //         if (found) return found;
+  //       }
+  //     }
+  //     return null;
+  //   };
+  //   
+  //   const parentNode = findNodeInTree(data, parentId);
+  //   if (!parentNode) return 0;
+  //   
+  //   return parentNode.order;
+  // };
 
   const generateFullPathNumber = (node: any): string => {
     if (!(node as any).isFolder && (node as any).level >= 2) {
@@ -633,7 +633,7 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
               onAfterApply={() => {
                 setShowAIModal(false);
               }}
-              suggestAPI={async ({ mode, currentTitle, riskGroupId }) => {
+              suggestAPI={async ({ currentTitle, riskGroupId }) => {
                 try {
                   const response = await processAISuggestionRequest({
                     type: 'majorProcess',
@@ -671,7 +671,7 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
               onAfterApply={() => {
                 setShowAIModal(false);
               }}
-              suggestAPI={async ({ mode, currentTitle, riskGroupId }) => {
+              suggestAPI={async ({ currentTitle, riskGroupId }) => {
                 try {
                   const response = await processAISuggestionRequest({
                     type: 'step',
