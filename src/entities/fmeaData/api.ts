@@ -1,9 +1,9 @@
 // ? FMEA 관련 API 함수들
 
-import { getCurrentTimestamp } from '../../shared/utils/formatDate';
 import { generateFailureModeId } from '../../shared/utils/flatItemIdGenerator';
-import type { FMEAItem, FMEATableItem } from './model';
+import { getCurrentTimestamp } from '../../shared/utils/formatDate';
 import type { FlatItem } from '../flatItem';
+import type { FMEAItem, FMEATableItem } from './model';
 
 // ? FMEA 저장소 키
 const FMEA_STORAGE_KEY = 'fmeaData';
@@ -70,64 +70,41 @@ export function getFMEATableItems(riskGroupId: number): FMEATableItem[] {
 
 // 표시용 이름을 동적으로 생성하는 헬퍼 함수들
 export function getMajorProcessName(flatItemId: string, flatItems: FlatItem[]): string {
-  console.log('🔍 === getMajorProcessName 디버깅 ===');
-  console.log('flatItemId:', flatItemId);
-  console.log('flatItems length:', flatItems.length);
-  
   const majorProcess = findMajorProcess(flatItemId, flatItems);
-  const result = majorProcess?.name || 'Unknown';
-  
-  console.log('Major Process Name Result:', result);
-  return result;
+  return majorProcess?.name || 'Unknown';
 }
 
 export function getStepName(flatItemId: string, flatItems: FlatItem[]): string {
-  console.log('🔍 === getStepName 디버깅 ===');
-  console.log('flatItemId:', flatItemId);
-  console.log('flatItems length:', flatItems.length);
+  // flatItemId는 Failure Mode(level 2)의 ID이므로, 먼저 해당 항목을 찾아야 함
+  const failureMode = flatItems.find(item => item.id === flatItemId);
   
-  const step = flatItems.find(item => item.id === flatItemId);
-  const result = step?.name || 'Unknown';
+  if (!failureMode) {
+    return 'Unknown';
+  }
   
-  console.log('Step Name Result:', result);
-  return result;
+  // Failure Mode의 부모(parentId)가 Step(level 1)임
+  const step = flatItems.find(item => item.id === failureMode.parentId);
+  return step?.name || 'Unknown';
 }
 
 // Major Process 찾기 (재귀적으로 상위로 이동)
 function findMajorProcess(flatItemId: string, flatItems: FlatItem[]): FlatItem | null {
-  console.log('🔍 === findMajorProcess 디버깅 ===');
-  console.log('Looking for Major Process for flatItemId:', flatItemId);
-  console.log('Available flatItems:', flatItems.length);
+  const item = flatItems.find(i => i.id === flatItemId);
   
-  const step = flatItems.find(item => item.id === flatItemId);
-  console.log('Found step:', step);
-  
-  if (!step) {
-    console.log('❌ Step not found');
+  if (!item) {
     return null;
   }
   
-  console.log('Step details:', {
-    id: step.id,
-    name: step.name,
-    level: step.level,
-    parentId: step.parentId,
-    isFolder: step.isFolder
-  });
-  
-  // Major Process는 isFolder: true이고 parentId가 null인 항목
-  if (step.isFolder && step.parentId === null) {
-    console.log('✅ Found Major Process:', step.name);
-    return step;
+  // Major Process는 level 0인 항목
+  if (item.level === 0) {
+    return item;
   }
   
   // 부모를 찾아서 재귀적으로 Major Process 찾기
-  if (step.parentId) {
-    console.log('Looking for parent:', step.parentId);
-    return findMajorProcess(step.parentId, flatItems);
+  if (item.parentId) {
+    return findMajorProcess(item.parentId, flatItems);
   }
   
-  console.log('❌ No Major Process found');
   return null;
 }
 

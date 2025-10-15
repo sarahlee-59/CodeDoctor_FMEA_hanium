@@ -1,21 +1,21 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { FiFolder, FiX, FiSearch } from 'react-icons/fi';
+import { FiFolder, FiSearch, FiX } from 'react-icons/fi';
 import { CreateConfirmModal, DeleteConfirmModal, UpdateConfirmModal } from '../../../../shared/ui/Modal';
 import {
   generateStepGroupId,
   generateStepId
 } from '../../../../shared/utils/flatItemIdGenerator';
-import type { RiskStepsViewProps, RiskStepNode } from '../../_types/types';
-import RiskStepsView, { type RiskStepsViewRef } from './RiskStepsView';
+import type { RiskStepNode, RiskStepsViewProps } from '../../_types/types';
 import { RiskStepEditManager, type EditManagerCallbacks } from '../managers/RiskStepEditManager';
+import RiskStepsView, { type RiskStepsViewRef } from './RiskStepsView';
 
-import { useRiskStepSearchManager } from '../managers/RiskStepSearchManager';
-import { useRiskStepTreeDataManager } from '../managers/RiskStepTreeDataManager';
+import { addFlatItem, deleteFlatItem, getFlatItemsForRiskGroup } from '../../../../entities/flatItem/api';
 import { getFMEAItemById } from '../../../../entities/fmeaData';
-import { addFlatItem, getFlatItemsForRiskGroup, deleteFlatItem } from '../../../../entities/flatItem/api';
 import { MajorProcessModal } from '../../../../features/AI/AISuggestion';
 import { applyConsistentPrefixToFlatItems } from '../../../../shared/utils/prefixManager';
+import { useRiskStepSearchManager } from '../managers/RiskStepSearchManager';
+import { useRiskStepTreeDataManager } from '../managers/RiskStepTreeDataManager';
 
 const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({ 
   flatItems, 
@@ -243,57 +243,18 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
     }
 
     try {
-
-      const loadResult = treeDataManager.loadTreeData();
+      // 🎯 항상 props의 flatItems를 우선 사용 (localStorage 로드는 사용하지 않음)
+      // ⚠️ 접두사 일관성 적용 비활성화: applyConsistentPrefixToFlatItems 함수가 root만 반환하는 버그가 있음
+      const consistentFlatItems = flatItems;
       
-      if (loadResult.success && loadResult.data && Array.isArray(loadResult.data) && loadResult.data.length > 0) {
-
-        // 🎯 localStorage 데이터에도 접두사 일관성 적용
-        try {
-          // TreeData를 FlatItems로 변환
-          const flatItemsFromTree = treeDataManager.convertTreeDataToFlatItems(loadResult.data);
-          
-          // 접두사 일관성 적용
-          const consistentFlatItems = applyConsistentPrefixToFlatItems(flatItemsFromTree);
-          
-          // 다시 TreeData로 변환
-          const conversionResult = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
-          if (conversionResult.success && conversionResult.data) {
-            setData(conversionResult.data);
-            treeDataManager.saveTreeData(conversionResult.data);
-          } else {
-            setData(loadResult.data);
-          }
-        } catch (error) {
-          setData(loadResult.data);
-        }
-      } else {  
-        // 🎯 접두사 일관성 적용
-        let consistentFlatItems;
-        try {
-          consistentFlatItems = applyConsistentPrefixToFlatItems(flatItems);
-        } catch (error) {
-          consistentFlatItems = flatItems; // fallback to original
-        }
-        
-        // Use consistent flatItems
-        const conversionResult = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
-        
-        console.log('🔍 === RiskStepsContainer 트리 변환 디버깅 ===');
-        console.log('Conversion Result:', conversionResult);
-        console.log('Conversion Success:', conversionResult.success);
-        console.log('Conversion Data:', conversionResult.data);
-        console.log('Conversion Data Length:', conversionResult.data?.length);
-        
-        if (conversionResult.success && conversionResult.data && Array.isArray(conversionResult.data)) {
-          // 🎯 assignAutoNumbers 호출 제거 - 접두사 일관성만 적용
-          console.log('✅ Setting tree data:', conversionResult.data);
-          setData(conversionResult.data);
-          treeDataManager.saveTreeData(conversionResult.data);
-        } else {
-          console.log('❌ Conversion failed, setting empty data');
-          setData([]);
-        }
+      // FlatItems를 TreeData로 변환
+      const conversionResult = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
+      
+      if (conversionResult.success && conversionResult.data && Array.isArray(conversionResult.data)) {
+        setData(conversionResult.data);
+      } else {
+        console.error('Tree conversion failed:', conversionResult.error);
+        setData([]);
       }
     } catch (error) {
       setData([]);

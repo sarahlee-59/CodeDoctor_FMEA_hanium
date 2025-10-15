@@ -1,3 +1,4 @@
+import type { FlatItem } from '../../../../entities/flatItem';
 import {
   getFlatItemsForRiskGroup,
   getFlatItemsFromStorage,
@@ -8,7 +9,6 @@ import {
   addLevelTag,
   getLevelTagsByRiskGroup
 } from '../../../../entities/levelTag';
-import type { FlatItem } from '../../../../entities/flatItem';
 import type { RiskStepNode } from '../../_types/types';
 // import {
 //   generateStepId, 
@@ -47,10 +47,6 @@ export class RiskStepTreeDataManager {
    */
   convertFlatItemsToTreeData(flatItems: FlatItem[]): any {
     try {
-      console.log('🔍 === convertFlatItemsToTreeData 디버깅 ===');
-      console.log('Input flatItems length:', flatItems.length);
-      console.log('Input flatItems:', flatItems);
-      
       const itemMap = new Map<string, RiskStepNode>();
       
       // 모든 아이템을 Map에 추가하고 RiskStepNode로 변환
@@ -63,7 +59,6 @@ export class RiskStepTreeDataManager {
           isEditing: false
         };
         itemMap.set(item.id, treeNode);
-        console.log(`Created tree node for ${item.id}:`, treeNode);
       });
       
       // 부모-자식 관계 구성
@@ -72,22 +67,15 @@ export class RiskStepTreeDataManager {
         const treeNode = itemMap.get(item.id)!;
         
         if (item.parentId === null) {
-          console.log(`Adding root node: ${item.name} (${item.id})`);
           rootNodes.push(treeNode);
         } else {
           const parent = itemMap.get(item.parentId);
           if (parent) {
             if (!parent.children) parent.children = [];
             parent.children.push(treeNode);
-            console.log(`Added child ${item.name} (${item.id}) to parent ${parent.name} (${parent.id})`);
-          } else {
-            console.log(`❌ Parent not found for ${item.name} (${item.id}), parentId: ${item.parentId}`);
           }
         }
       });
-      
-      console.log('Root nodes after building tree:', rootNodes);
-      console.log('Root nodes length:', rootNodes.length);
       
       // 각 레벨에서 order 순으로 정렬
       const sortByOrder = (nodes: RiskStepNode[]) => {
@@ -100,8 +88,6 @@ export class RiskStepTreeDataManager {
       };
       
       sortByOrder(rootNodes);
-      
-      console.log('Final tree structure:', rootNodes);
       
       return {
         success: true,
@@ -176,7 +162,6 @@ export class RiskStepTreeDataManager {
 
     try {
       const flatItems = this.convertTreeDataToFlatItems(treeData);
-      
       const allFlatItems = getFlatItemsFromStorage();
       const otherRiskItems = allFlatItems.filter(item => item.riskGroupId !== this.riskGroupId);
       const updatedAllItems = [...otherRiskItems, ...flatItems];
