@@ -14,5 +14,25 @@ export default defineConfig({
       // 로컬 개발 환경에서는 기본 설정 사용
       // clientPort: 443, // 이 설정 제거
     }
-  }
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          // React 관련 라이브러리를 별도 청크로 분리
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          // ReactFlow 관련 라이브러리를 별도 청크로 분리
+          'reactflow-vendor': ['reactflow'],
+          // HTML/PDF 관련 라이브러리를 별도 청크로 분리
+          'export-vendor': ['html2canvas', 'jspdf', 'jspdf-autotable'],
+          // 유틸리티 라이브러리를 별도 청크로 분리
+          'utils-vendor': ['papaparse', 'xlsx', 'zustand'],
+          // 애니메이션 및 마크다운 라이브러리를 별도 청크로 분리
+          'ui-vendor': ['framer-motion', 'react-markdown', 'react-icons', 'react-tabs'],
+        },
+      },
+    },
+    // 청크 크기 경고 한도를 1000kB로 증가
+    chunkSizeWarningLimit: 1000,
+  },
 })

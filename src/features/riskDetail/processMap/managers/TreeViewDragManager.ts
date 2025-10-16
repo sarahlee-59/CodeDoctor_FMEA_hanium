@@ -83,20 +83,34 @@ export class TreeViewDragManager implements BaseManager {
    * 드래그&드롭 이동 처리 (확인 팝업 포함)
    */
   handleMoveWithConfirmation(
-    draggedId: string, 
-    targetId: string, 
+    draggedId: string,
+    targetId: string,
     position: 'before' | 'after' | 'inside'
   ): void {
+    console.log('🔔 [DRAG MANAGER] handleMoveWithConfirmation called', {
+      draggedId,
+      targetId,
+      position
+    });
+
     const draggedNode = this.findNodeById(draggedId);
     const targetNode = this.findNodeById(targetId);
 
+    console.log('🔔 [DRAG MANAGER] Node lookup', {
+      draggedNodeFound: !!draggedNode,
+      targetNodeFound: !!targetNode,
+      draggedNodeName: draggedNode?.name,
+      targetNodeName: targetNode?.name
+    });
+
     if (!draggedNode || !targetNode) {
+      console.log('❌ [DRAG MANAGER] Node not found, aborting');
       return;
     }
 
     // 모든 노드 이동 시 확인 팝업 표시
     const moveInfo = this.getMoveType(draggedNode, targetNode, position);
-    
+
     this.pendingMove = {
       draggedId,
       targetId,
@@ -106,6 +120,12 @@ export class TreeViewDragManager implements BaseManager {
       moveType: moveInfo
     };
     this.showMoveConfirmModal = true;
+
+    console.log('🔔 [DRAG MANAGER] Showing confirmation modal', {
+      showModal: this.showMoveConfirmModal,
+      pendingMove: this.pendingMove
+    });
+
     this.notifyStateChange();
   }
 
@@ -113,13 +133,19 @@ export class TreeViewDragManager implements BaseManager {
    * 이동 확인 처리
    */
   confirmMove(): void {
+    console.log('✅ [DRAG MANAGER] confirmMove called', {
+      hasPendingMove: !!this.pendingMove,
+      hasCallback: !!this.callbacks.onNodeMove
+    });
+
     if (this.pendingMove && this.callbacks.onNodeMove) {
+      console.log('✅ [DRAG MANAGER] Calling onNodeMove callback');
       this.callbacks.onNodeMove(
-        this.pendingMove.draggedId, 
-        this.pendingMove.targetId, 
+        this.pendingMove.draggedId,
+        this.pendingMove.targetId,
         this.pendingMove.position
       );
-      
+
       // 이동 성공 토스트 표시
       this.callbacks.onShowToast?.(`Item movement completed: ${this.pendingMove.draggedNodeName}`, 'success');
     }

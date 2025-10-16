@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
-import { 
+import {
   getFlatItemsForRiskGroup
 } from '../../../../entities/flatItem';
 import type { FlatItem } from '../../../../entities/flatItem';
 import type { RiskStepNode } from '../../_types/types';
-import { applyConsistentPrefixToFlatItems } from '../../../../shared/utils/prefixManager';
+// import { applyConsistentPrefixToFlatItems } from '../../../../shared/utils/prefixManager';
 
 interface UseRiskDataFlowProps {
   riskGroupId: number;
@@ -149,16 +149,16 @@ export const useRiskDataFlow = ({ riskGroupId, flatItems: propFlatItems }: UseRi
       
       // propFlatItems가 있는 경우, 새로 전달된 데이터를 사용
       if (propFlatItems && propFlatItems.length > 0) {
-        // 🎯 접두사 일관성 적용
-        const consistentFlatItems = applyConsistentPrefixToFlatItems(propFlatItems);
+        // ⚠️ 접두사 일관성 적용 비활성화: applyConsistentPrefixToFlatItems 함수가 root만 반환하는 버그가 있음
+        const consistentFlatItems = propFlatItems; // applyConsistentPrefixToFlatItems(propFlatItems);
         setFlatItems(consistentFlatItems);
       } else if (storedFlatItems.length > 0) {
-        // 🎯 저장된 데이터에도 접두사 일관성 적용
-        const consistentStoredItems = applyConsistentPrefixToFlatItems(storedFlatItems);
+        // ⚠️ 접두사 일관성 적용 비활성화: applyConsistentPrefixToFlatItems 함수가 root만 반환하는 버그가 있음
+        const consistentStoredItems = storedFlatItems; // applyConsistentPrefixToFlatItems(storedFlatItems);
         const treeData = convertFlatItemsToTreeData(consistentStoredItems);
         // 🎯 assignAutoNumbers 호출 제거 - 접두사 일관성만 적용
         const flatItems = convertTreeDataToFlatItems(treeData, riskGroupId);
-        
+
         setFlatItems(flatItems);
       } else {
         setFlatItems([]);

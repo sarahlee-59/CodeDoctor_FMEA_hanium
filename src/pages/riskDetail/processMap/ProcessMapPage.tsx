@@ -66,25 +66,13 @@ export default function ProcessMapPage() {
 
   // 🔍 새로고침 시 데이터 무결성 검증
   useEffect(() => {
-    console.log('🔍 === 새로고침 후 데이터 무결성 검증 ===');
-    console.log('Current URL:', window.location.href);
-    console.log('Parsed RiskGroup ID:', parsedRiskGroupId);
-    console.log('Is Data Loaded:', isDataLoaded);
-    console.log('FlatItems Length:', flatItems?.length || 0);
-    
     // localStorage 직접 확인
     const rawFlatItems = localStorage.getItem('flat_items');
     const rawRiskGroups = localStorage.getItem('risk_groups');
     
-    console.log('Raw localStorage flat_items:', rawFlatItems);
-    console.log('Raw localStorage risk_groups:', rawRiskGroups);
-    
     if (rawFlatItems) {
       try {
-        const parsedFlatItems = JSON.parse(rawFlatItems);
-        console.log('Parsed flat_items length:', parsedFlatItems.length);
-        const riskGroupIds = [...new Set(parsedFlatItems.map((item: any) => item.riskGroupId))];
-        console.log('RiskGroup IDs in flat_items:', riskGroupIds);
+        JSON.parse(rawFlatItems);
       } catch (e) {
         console.error('Failed to parse flat_items:', e);
       }
@@ -92,111 +80,12 @@ export default function ProcessMapPage() {
     
     if (rawRiskGroups) {
       try {
-        const parsedRiskGroups = JSON.parse(rawRiskGroups);
-        console.log('Parsed risk_groups length:', parsedRiskGroups.length);
-        const riskGroupIds = parsedRiskGroups.map((group: any) => group.id);
-        console.log('RiskGroup IDs in risk_groups:', riskGroupIds);
+        JSON.parse(rawRiskGroups);
       } catch (e) {
         console.error('Failed to parse risk_groups:', e);
       }
     }
   }, [parsedRiskGroupId, isDataLoaded, flatItems]);
-
-  // 🔍 FMEA 데이터 디버깅 로그
-  useEffect(() => {
-    if (isDataLoaded && flatItems && flatItems.length > 0) {
-      console.log('🔍 === Process Map FMEA 데이터 디버깅 ===');
-      console.log('Risk Group ID:', parsedRiskGroupId);
-      console.log('Total FlatItems:', flatItems.length);
-      console.log('Is Data Loaded:', isDataLoaded);
-      
-      // 레벨별 아이템 분석
-      const level0Items = flatItems.filter(item => item.level === 0);
-      const level1Items = flatItems.filter(item => item.level === 1);
-      const level2Items = flatItems.filter(item => item.level === 2);
-      const level3PlusItems = flatItems.filter(item => item.level >= 3);
-      
-      console.log('\n--- 레벨별 아이템 분석 ---');
-      console.log('Level 0 (Major Process):', level0Items.length);
-      console.log('Level 1 (Step):', level1Items.length);
-      console.log('Level 2 (Failure Mode):', level2Items.length);
-      console.log('Level 3+ (Sub-items):', level3PlusItems.length);
-      
-      // 각 FlatItem의 세부 속성 로깅
-      console.log('\n--- 모든 FlatItem 상세 정보 ---');
-      flatItems.forEach((item, index) => {
-        console.log(`\n--- FlatItem ${index + 1} ---`);
-        console.log('ID:', item.id);
-        console.log('Name:', item.name);
-        console.log('Level:', item.level);
-        console.log('Parent ID:', item.parentId);
-        console.log('Is Folder:', item.isFolder);
-        console.log('Order:', item.order);
-        console.log('Risk Group ID:', item.riskGroupId);
-        console.log('Created At:', item.createdAt);
-        console.log('Updated At:', item.updatedAt);
-        
-        if (item.fmeaData) {
-          console.log('FMEA Data:', item.fmeaData);
-          console.log('  - Potential Failure Modes:', item.fmeaData.potentialFailureModes);
-          console.log('  - Potential Causes:', item.fmeaData.potentialCausesOfFailure);
-          console.log('  - Potential Effects:', item.fmeaData.potentialEffectsOfFailure);
-          console.log('  - Avg O:', item.fmeaData.avgO);
-          console.log('  - Avg S:', item.fmeaData.avgS);
-          console.log('  - Avg D:', item.fmeaData.avgD);
-          console.log('  - Notes:', item.fmeaData.notes);
-        } else {
-          console.log('FMEA Data: None');
-        }
-      });
-      
-      // 트리 구조 분석
-      console.log('\n--- 트리 구조 분석 ---');
-      const rootItems = flatItems.filter(item => !item.parentId);
-      console.log('Root Items (Major Processes):', rootItems.length);
-      rootItems.forEach((rootItem, index) => {
-        console.log(`  ${index + 1}. ${rootItem.name} (Level: ${rootItem.level})`);
-        
-        // 자식 아이템들 찾기
-        const children = flatItems.filter(item => item.parentId === rootItem.id);
-        console.log(`    Children: ${children.length}개`);
-        children.forEach((child, childIndex) => {
-          console.log(`      ${childIndex + 1}. ${child.name} (Level: ${child.level})`);
-          
-          // 손자 아이템들 찾기
-          const grandchildren = flatItems.filter(item => item.parentId === child.id);
-          if (grandchildren.length > 0) {
-            console.log(`        Grandchildren: ${grandchildren.length}개`);
-            grandchildren.forEach((grandchild, grandIndex) => {
-              console.log(`          ${grandIndex + 1}. ${grandchild.name} (Level: ${grandchild.level})`);
-            });
-          }
-        });
-      });
-      
-      // 부모-자식 관계 검증
-      console.log('\n--- 부모-자식 관계 검증 ---');
-      flatItems.forEach(item => {
-        if (item.parentId) {
-          const parent = flatItems.find(p => p.id === item.parentId);
-          if (parent) {
-            console.log(`✅ ${item.name} (Level ${item.level}) -> Parent: ${parent.name} (Level ${parent.level})`);
-          } else {
-            console.log(`❌ ${item.name} (Level ${item.level}) -> Parent ID ${item.parentId} NOT FOUND`);
-          }
-        } else {
-          console.log(`🏠 ${item.name} (Level ${item.level}) -> ROOT ITEM`);
-        }
-      });
-      
-      console.log('🔍 === 디버깅 로그 끝 ===\n');
-    } else {
-      console.log('🔍 === Process Map 데이터 상태 ===');
-      console.log('Is Data Loaded:', isDataLoaded);
-      console.log('FlatItems:', flatItems);
-      console.log('FlatItems Length:', flatItems?.length || 0);
-    }
-  }, [isDataLoaded, flatItems, parsedRiskGroupId]);
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);

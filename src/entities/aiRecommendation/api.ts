@@ -1,12 +1,13 @@
-import type { 
-  FailureModeRecommendation, 
-  FailureModeRecommendationRequest, 
+import type {
+  FailureModeRecommendation,
+  FailureModeRecommendationRequest,
   FailureModeRecommendationResponse,
   NodeFile,
   AISuggestion,
   AISuggestionRequest,
   AISuggestionResponse
 } from './model';
+import { fetchGeminiPrediction } from '../../shared/utils/fetchPrediction';
 
 // 🎯 다중 노드 선택 기반 실패모드 제목 추천 API
 export const getFailureModeRecommendations = async (
@@ -83,8 +84,6 @@ export async function processAISuggestionRequest(
 ): Promise<AISuggestionResponse> {
   try {
     // AI 제안 로직 구현
-    const { fetchGeminiPrediction } = await import('../../shared/utils/fetchPrediction');
-    
     // Major Process 제안을 위한 특화된 프롬프트 생성
     const prompt = `You are an expert in healthcare FMEA analysis. Generate 3 alternative Major Process titles for the given context.
 
@@ -258,8 +257,6 @@ export async function processFailureModeRecommendationRequest(
 ): Promise<FailureModeRecommendationResponse> {
   try {
     // AI 추천 로직 구현
-    const { fetchGeminiPrediction } = await import('../../shared/utils/fetchPrediction');
-    
     // 프롬프트 생성 (간단한 예시)
     const prompt = `다음 노드들에 대한 실패모드 추천을 생성해주세요:
     

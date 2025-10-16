@@ -11,20 +11,6 @@ export function getFlatItemsFromStorage(): FlatItem[] {
     const storedItems = localStorage.getItem(FLAT_ITEMS_STORAGE_KEY);
     const parsedItems = storedItems ? JSON.parse(storedItems) : [];
     
-    console.log('🔍 === getFlatItemsFromStorage 디버깅 ===');
-    console.log('Raw stored data:', storedItems);
-    console.log('Parsed items length:', parsedItems.length);
-    console.log('Parsed items:', parsedItems);
-    
-    // RiskGroupID별 분석
-    const riskGroupIds = [...new Set(parsedItems.map((item: any) => item.riskGroupId))];
-    console.log('Unique RiskGroup IDs:', riskGroupIds);
-    
-    riskGroupIds.forEach((riskGroupId: any) => {
-      const itemsForGroup = parsedItems.filter((item: any) => item.riskGroupId === riskGroupId);
-      console.log(`RiskGroup ${riskGroupId}: ${itemsForGroup.length} items`);
-    });
-    
     return parsedItems;
   } catch (error) {
     console.error('Failed to load flat items from storage:', error);
@@ -34,21 +20,7 @@ export function getFlatItemsFromStorage(): FlatItem[] {
 
 export function saveFlatItemsToStorage(flatItems: FlatItem[]): void {
   try {
-    console.log('🔍 === saveFlatItemsToStorage 디버깅 ===');
-    console.log('Saving flatItems length:', flatItems.length);
-    console.log('Saving flatItems:', flatItems);
-    
-    // RiskGroupID별 분석
-    const riskGroupIds = [...new Set(flatItems.map((item: any) => item.riskGroupId))];
-    console.log('Unique RiskGroup IDs being saved:', riskGroupIds);
-    
-    riskGroupIds.forEach((riskGroupId: any) => {
-      const itemsForGroup = flatItems.filter((item: any) => item.riskGroupId === riskGroupId);
-      console.log(`Saving RiskGroup ${riskGroupId}: ${itemsForGroup.length} items`);
-    });
-    
     localStorage.setItem(FLAT_ITEMS_STORAGE_KEY, JSON.stringify(flatItems));
-    console.log('✅ Successfully saved to localStorage');
   } catch (error) {
     console.error('Failed to save flat items to storage:', error);
   }
@@ -56,35 +28,7 @@ export function saveFlatItemsToStorage(flatItems: FlatItem[]): void {
 
 export function getFlatItemsForRiskGroup(riskGroupId: number): FlatItem[] {
   const allItems = getFlatItemsFromStorage();
-  console.log('🔍 === getFlatItemsForRiskGroup 디버깅 ===');
-  console.log('Requested Risk Group ID:', riskGroupId, '(type:', typeof riskGroupId, ')');
-  console.log('All Items from Storage Length:', allItems.length);
-  
-  // 각 아이템의 riskGroupId 타입과 값 확인
-  allItems.forEach((item, index) => {
-    console.log(`Item ${index + 1}: ID=${item.id}, riskGroupId=${item.riskGroupId} (type: ${typeof item.riskGroupId}), level=${item.level}`);
-  });
-  
-  const filteredItems = allItems.filter(item => {
-    const matches = item.riskGroupId === riskGroupId;
-    console.log(`Item ${item.id}: riskGroupId=${item.riskGroupId} === ${riskGroupId} ? ${matches}`);
-    return matches;
-  });
-  
-  console.log('Filtered Items for Risk Group:', filteredItems);
-  console.log('Filtered Items Length:', filteredItems.length);
-  
-  // 레벨별 분석
-  const level0 = filteredItems.filter(item => item.level === 0);
-  const level1 = filteredItems.filter(item => item.level === 1);
-  const level2 = filteredItems.filter(item => item.level === 2);
-  console.log('Level 0 (Major Process):', level0.length);
-  console.log('Level 1 (Step):', level1.length);
-  console.log('Level 2 (Failure Mode):', level2.length);
-  
-  // 타입 불일치 확인
-  const typeMismatches = allItems.filter(item => item.riskGroupId != riskGroupId);
-  console.log('Type mismatches (loose equality):', typeMismatches.length);
+  const filteredItems = allItems.filter(item => item.riskGroupId === riskGroupId);
   
   return filteredItems;
 }

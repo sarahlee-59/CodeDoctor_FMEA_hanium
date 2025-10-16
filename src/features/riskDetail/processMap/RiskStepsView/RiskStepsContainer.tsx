@@ -168,9 +168,10 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       // 🎯 삭제 후 데이터 다시 로드하여 UI에 반영
       if (riskGroupId) {
         const items = getFlatItemsForRiskGroup(riskGroupId);
-        const consistentFlatItems = applyConsistentPrefixToFlatItems(items);
+        // ⚠️ 접두사 일관성 적용 비활성화: applyConsistentPrefixToFlatItems 함수가 root만 반환하는 버그가 있음
+        const consistentFlatItems = items; // applyConsistentPrefixToFlatItems(items);
         const treeData = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
-        setData(treeData);
+        setData(treeData.data || []);
       }
       
       // ? 노드 삭제 후 ProcessFlowChart에 즉시 반영
@@ -462,16 +463,33 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
   };
 
   const handleNodeMove = (draggedId: string, targetId: string, position: 'before' | 'after' | 'inside') => {
+    console.log('📦 [CONTAINER] handleNodeMove called', {
+      draggedId,
+      targetId,
+      position,
+      dataLength: data.length
+    });
+
     const result = treeDataManager.moveNode(draggedId, targetId, position, data);
+
+    console.log('📦 [CONTAINER] moveNode result', {
+      success: result.success,
+      hasUpdatedData: !!result.updatedData,
+      error: result.error
+    });
+
     if (result.success && result.updatedData) {
+      console.log('✅ [CONTAINER] Updating data');
       setData(result.updatedData);
-      
+
       // ? 드래그&드롭 후 상위 컴포넌트에 데이터 변경 알림
       if (onDataUpdate) {
         setTimeout(() => {
           onDataUpdate();
         }, 100);
       }
+    } else {
+      console.log('❌ [CONTAINER] Move failed or no updated data');
     }
   };
 
@@ -1039,9 +1057,10 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
               // 데이터 다시 로드하여 UI에 반영
               if (riskGroupId) {
                 const items = getFlatItemsForRiskGroup(riskGroupId);
-                const consistentFlatItems = applyConsistentPrefixToFlatItems(items);
+                // ⚠️ 접두사 일관성 적용 비활성화: applyConsistentPrefixToFlatItems 함수가 root만 반환하는 버그가 있음
+                const consistentFlatItems = items; // applyConsistentPrefixToFlatItems(items);
                 const treeData = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
-                setData(treeData);
+                setData(treeData.data || []);
               }
               
               if (onDataUpdate) {

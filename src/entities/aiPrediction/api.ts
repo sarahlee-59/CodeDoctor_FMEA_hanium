@@ -2,11 +2,13 @@ import { getCurrentTimestamp } from '../../shared/utils/formatDate';
 import { generateFailureModeId } from '../../shared/utils/flatItemIdGenerator';
 import type { AIPredictionResult, AIPredictionRequest, AIPredictionResponse } from './model';
 import type { FlatItem } from '../flatItem';
+import { getFlatItemsForRiskGroup, getFlatItemsFromStorage } from '../flatItem';
+import { fetchGeminiPrediction, PredictionParser } from '../../shared/utils/fetchPrediction';
+import { PromptGenerator } from '../../shared/lib/promptGenerator';
 
 // 🎯 AI 예측 데이터셋 관련 함수들
 export async function getFMEADatasetFromRiskGroup(riskGroupId: number): Promise<AIPredictionResult[]> {
   // 최신 브랜치의 flatItem API 사용
-  const { getFlatItemsForRiskGroup } = await import('../flatItem');
   const flatItems = getFlatItemsForRiskGroup(riskGroupId);
   
   return flatItems
@@ -26,7 +28,6 @@ export async function getFMEADatasetFromRiskGroup(riskGroupId: number): Promise<
 
 export async function getAllFMEADataset(): Promise<AIPredictionResult[]> {
   // 최신 브랜치의 flatItem API 사용
-  const { getFlatItemsFromStorage } = await import('../flatItem');
   const allFlatItems = getFlatItemsFromStorage();
   
   return allFlatItems
@@ -86,9 +87,6 @@ export async function processAIPredictionRequest(
 ): Promise<AIPredictionResponse> {
   try {
     // AI 예측 로직 구현
-    const { fetchGeminiPrediction } = await import('../../shared/utils/fetchPrediction');
-    const { PromptGenerator } = await import('../../shared/lib/promptGenerator');
-    
     // 프롬프트 생성
     const prompt = request.dataset && request.dataset.length > 0
       ? PromptGenerator.generateMultipleExamplesPrompt(
@@ -117,9 +115,8 @@ export async function processAIPredictionRequest(
       request.temperature || 0.7,
       request.maxTokens || 2000
     );
-    
+
     // 응답 파싱
-    const { PredictionParser } = await import('../../shared/utils/fetchPrediction');
     const examples = PredictionParser.parseMultipleFMEAResponse(response);
     
     return {

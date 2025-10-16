@@ -251,40 +251,26 @@ const MajorProcessSuggestionModal: React.FC<MajorProcessSuggestionModalProps> = 
   };
 
 
-  // B: 하위 Step 추가 (번호 프리픽스 자동 계산)
+  // B: 하위 Step 추가 (번호 없이 제목만 사용)
   const addChildStep = (suggestion: string) => {
     try {
-      // 자식 노드들의 prefix 자동 계산
-      const flatItems = getFlatItemsForRiskGroup(riskGroupId);
-      const children = flatItems.filter(
-        (item: any) => item.parentId === target.id && item.level === target.level + 1
-      );
-      
-      // 부모의 순수한 접두사만 사용 (중복 방지)
-      const parentPrefix = extractPrefixNumber(target.name) || "1";
-      const childNumbers = children
-        .map((s) => extractPrefixNumber(s.name))
-        .filter(Boolean)
-        .map((p) => parseInt(p!.split(".").pop()!, 10));
-      
-      const next = childNumbers.length > 0 ? Math.max(...childNumbers) + 1 : 1;
-      const prefix = `${parentPrefix}.${next}`;
-      const newName = `${prefix} - ${suggestion}`;
-      
-      console.log('🔄 하위 Step 추가:', { suggestion, newName, parentId: target.id });
-      
+      // suggestion에서 기존 prefix 제거 (있다면)
+      const cleanedSuggestion = suggestion.replace(/^\s*[\d.]+\s*-\s*/, "").trim();
+
+      console.log('🔄 하위 Step 추가:', { suggestion: cleanedSuggestion, parentId: target.id });
+
       const newItem = addFlatItem(
         riskGroupId,
         target.id,
-        newName,
+        cleanedSuggestion,
         true
       );
-      
+
       if (newItem) {
         console.log('✅ 하위 Step 추가 완료:', newItem);
         // 즉시 UI 반영을 위한 이벤트 발생
-        window.dispatchEvent(new CustomEvent('flatItemAdded', { 
-          detail: { newItem, parentId: target.id } 
+        window.dispatchEvent(new CustomEvent('flatItemAdded', {
+          detail: { newItem, parentId: target.id }
         }));
         onAfterApply?.({ expandId: target.id });
       } else {

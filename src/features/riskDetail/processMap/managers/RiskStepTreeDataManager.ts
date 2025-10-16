@@ -157,7 +157,7 @@ export class RiskStepTreeDataManager {
   /**
    * 데이터 저장
    */
-  saveTreeData(treeData: FlatItem[]): boolean {
+  saveTreeData(treeData: RiskStepNode[]): boolean {
     if (!this.riskGroupId) return false;
 
     try {
@@ -165,10 +165,11 @@ export class RiskStepTreeDataManager {
       const allFlatItems = getFlatItemsFromStorage();
       const otherRiskItems = allFlatItems.filter(item => item.riskGroupId !== this.riskGroupId);
       const updatedAllItems = [...otherRiskItems, ...flatItems];
-      
+
       saveFlatItemsToStorage(updatedAllItems);
       return true;
     } catch (error) {
+      console.error('Error saving tree data:', error);
       return false;
     }
   }
@@ -188,19 +189,18 @@ export class RiskStepTreeDataManager {
     // 🎯 새로운 level이 감지되면 자동으로 LevelTag 생성
     this.ensureLevelTagExists(newLevel);
     
-    const newNode: FlatItem = {
+    const newNode: any = {
       id: tempId,
       riskGroupId: this.riskGroupId!, // 🎯 riskGroupId 사용
       name: name,
       level: newLevel,
-      
+
       parentId: parentId,
       isFolder,
       order: newOrder,
-      // children: [],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-      // newContent: true
+      newContent: true // ✅ Flag to indicate this is a newly created node
     };
     
     if (!isFolder) {
@@ -295,88 +295,142 @@ export class RiskStepTreeDataManager {
   }
 
   /**
-   * 노드 이동
+   * 노드 이동 (RiskStepNode[] 트리 구조 지원)
    */
-  moveNode(draggedId: string, targetId: string, position: any, currentData: FlatItem[]): { success: boolean; updatedData?: FlatItem[] } {
-    if (!this.riskGroupId) return { success: false };
-    
-    const newData = [...currentData];
-    
-    // 드래그된 노드 찾기 및 제거
-    let draggedNode: FlatItem | null = null;
-    const removeNode = (nodes: FlatItem[]): FlatItem[] => {
+  moveNode(draggedId: string, targetId: string, position: any, currentData: RiskStepNode[]): { success: boolean; updatedData?: RiskStepNode[] } {
+    if (!this.riskGroupId) {
+      console.log('❌ [MOVE NODE] No riskGroupId');
+      return { success: false };
+    }
+
+    console.log('🔧 [MOVE NODE] Starting move operation', {
+      draggedId,
+      targetId,
+      position,
+      dataLength: currentData.length
+    });
+
+    let draggedNode: RiskStepNode | null = null;
+    let draggedNodeWithChildren: RiskStepNode | null = null;
+
+    // 🎯 Step 1: 드래그된 노드를 트리에서 찾아서 제거 (children 포함)
+    const removeNode = (nodes: RiskStepNode[]): RiskStepNode[] => {
       return nodes.filter(node => {
         if (node.id === draggedId) {
           draggedNode = node;
-          return false;
+          draggedNodeWithChildren = JSON.parse(JSON.stringify(node)); // Deep copy with children
+          console.log('✅ [MOVE NODE] Found dragged node', {
+            nodeId: node.id,
+            nodeName: node.name,
+            hasChildren: !!node.children,
+            childrenCount: node.children?.length || 0
+          });
+          return false; // Remove from tree
         }
-        // if (node.children) {
-        //   node.children = removeNode(node.children);
-        // }
+        if (node.children && node.children.length > 0) {
+          const updatedChildren = removeNode(node.children);
+          if (updatedChildren.length !== node.children.length) {
+            // Child was removed, update this node's children
+            node.children = updatedChildren;
+          }
+        }
         return true;
       });
     };
-    
-    const filteredData = removeNode(newData);
-    
-    if (!draggedNode) {
+
+    const dataAfterRemoval = removeNode(JSON.parse(JSON.stringify(currentData)));
+
+    if (!draggedNode || !draggedNodeWithChildren) {
+      console.log('❌ [MOVE NODE] Dragged node not found');
       return { success: false };
     }
-    
-    // 타겟 노드 찾기 및 삽입
-    const insertNode = (nodes: FlatItem[]): FlatItem[] => {
+
+    // 🎯 Step 2: 타겟 노드를 찾아서 올바른 위치에 삽입
+    let inserted = false;
+    const insertNode = (nodes: RiskStepNode[]): RiskStepNode[] => {
+      const result: RiskStepNode[] = [];
+
       for (let i = 0; i < nodes.length; i++) {
         const node = nodes[i];
-        
-        if (node.id === targetId) {
+
+        if (node.id === targetId && !inserted) {
+          console.log('✅ [MOVE NODE] Found target node', {
+            targetId: node.id,
+            targetName: node.name,
+            position
+          });
+
           if (position === 'before') {
-            // 타겟 노드 앞에 삽입
-            const newLevel = node.level;
-            draggedNode!.level = newLevel;
-            draggedNode!.parentId = node.parentId;
-            this.updateNodeLevels(draggedNode!, newLevel);
-            nodes.splice(i, 0, draggedNode!);
-            return nodes;
+            // Insert before target
+            const movedNode = {
+              ...draggedNodeWithChildren!,
+              level: node.level,
+              parentId: node.parentId
+            };
+            result.push(movedNode);
+            result.push(node);
+            inserted = true;
+            console.log('✅ [MOVE NODE] Inserted before target');
           } else if (position === 'after') {
-            // 타겟 노드 뒤에 삽입
-            const newLevel = node.level;
-            draggedNode!.level = newLevel;
-            draggedNode!.parentId = node.parentId;
-            this.updateNodeLevels(draggedNode!, newLevel);
-            nodes.splice(i + 1, 0, draggedNode!);
-            return nodes;
+            // Insert after target
+            result.push(node);
+            const movedNode = {
+              ...draggedNodeWithChildren!,
+              level: node.level,
+              parentId: node.parentId
+            };
+            result.push(movedNode);
+            inserted = true;
+            console.log('✅ [MOVE NODE] Inserted after target');
           } else if (position === 'inside' && node.isFolder) {
-            // 타겟 폴더 내부에 삽입
-            const newLevel = node.level + 1;
-            draggedNode!.level = newLevel;
-            draggedNode!.parentId = node.id;
-            this.updateNodeLevels(draggedNode!, newLevel);
-            // if (!node.children) {
-            //   node.children = [];
-            // }
-            // node.children.push(draggedNode!);
-            return nodes;
+            // Insert inside target folder
+            const movedNode = {
+              ...draggedNodeWithChildren!,
+              level: node.level + 1,
+              parentId: node.id
+            };
+            const updatedNode = {
+              ...node,
+              children: [...(node.children || []), movedNode]
+            };
+            result.push(updatedNode);
+            inserted = true;
+            console.log('✅ [MOVE NODE] Inserted inside target folder');
+          } else {
+            result.push(node);
+          }
+        } else {
+          // Process children recursively
+          if (node.children && node.children.length > 0 && !inserted) {
+            const updatedChildren = insertNode(node.children);
+            result.push({
+              ...node,
+              children: updatedChildren
+            });
+          } else {
+            result.push(node);
           }
         }
-        
-        // if (node.children) {
-        //   node.children = insertNode(node.children);
-        // }
       }
-      return nodes;
+
+      return result;
     };
-    
-    const updatedData = insertNode(filteredData);
-    
-    // order 필드를 배열 순서에 맞게 업데이트
-    const dataWithUpdatedOrder = this.updateOrderInTreeData(updatedData);
-    
-    // 자동 번호 재부여
-    const dataWithUpdatedNumbers = this.assignAutoNumbers(dataWithUpdatedOrder);
-    
-    // FlatItem 저장
-    // const saveResult = this.saveTreeData(dataWithUpdatedNumbers);
-    
+
+    const dataAfterInsertion = insertNode(dataAfterRemoval);
+
+    if (!inserted) {
+      console.log('❌ [MOVE NODE] Failed to insert node');
+      return { success: false };
+    }
+
+    // 🎯 Step 3: 자동 번호 재부여
+    const dataWithUpdatedNumbers = this.assignAutoNumbers(dataAfterInsertion);
+
+    // 🎯 Step 4: localStorage에 저장
+    this.saveTreeData(dataWithUpdatedNumbers);
+
+    console.log('✅ [MOVE NODE] Move completed successfully');
+
     this.onDataChange?.({
       operation: 'move',
       nodeId: draggedId,
@@ -389,42 +443,36 @@ export class RiskStepTreeDataManager {
   /**
    * 자동 번호 부여 (name은 수정하지 않고 order만 관리, Level 1부터는 계층적 번호 생성)
    */
-  assignAutoNumbers(nodes: FlatItem[], _parentNumber: string = '', options?: any): FlatItem[] {
+  assignAutoNumbers(nodes: RiskStepNode[], _parentNumber: string = '', options?: any): RiskStepNode[] {
     return nodes.map((node, index) => {
+      // Process children first if they exist
+      const children = node.children ? this.assignAutoNumbers(node.children, '', options) : [];
+
       if (!node.isFolder && !options?.includeFailureModes) {
         return {
           ...node,
           order: index, // 🎯 order만 업데이트
-          // children: node.children ? this.assignAutoNumbers(node.children, parentNumber, options) : []
+          children
         };
       }
-      
+
       // 🎯 Level 0 (Major Process): 배열 인덱스 기반
       if (node.level === 0) {
         const updatedNode = {
           ...node,
           order: index + 1, // 🎯 배열 인덱스 + 1을 order로 설정 (1부터 시작)
-          // children: node.children ? this.assignAutoNumbers(node.children, String(index + 1), options) : []
+          children
         };
         return updatedNode;
       }
-      
+
       // 🎯 Level 1+ (Step, Failure Mode): 계층적 번호 생성
-      // let currentNumber: string;
-      // if (node.level === 1) {
-      //   // Level 1: "부모번호.인덱스" 형태
-      //   currentNumber = `${parentNumber}.${index + 1}`; // 예: "1.1", "1.2"
-      // } else {
-      //   // Level 2+: "부모번호.인덱스" 형태
-      //   currentNumber = `${parentNumber}.${index + 1}`; // 예: "1.1.1", "1.1.2"
-      // }
-      
       const updatedNode = {
         ...node,
         order: index, // 🎯 배열 인덱스를 order로 설정
-          // children: node.children ? this.assignAutoNumbers(node.children, currentNumber, options) : []
+        children
       };
-      
+
       return updatedNode;
     });
   }

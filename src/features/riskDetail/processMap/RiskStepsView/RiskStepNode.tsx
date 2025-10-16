@@ -66,7 +66,6 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
   const textRef = useRef<HTMLSpanElement>(null);
   const [textHeight, setTextHeight] = useState(0);
   
-  const [isDragEnabled, setIsDragEnabled] = useState(false);
   const [mouseDownTime, setMouseDownTime] = useState<number | null>(null);
   const dragTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [isEscPressed, setIsEscPressed] = useState(false);
@@ -182,22 +181,15 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
   const handleMouseDown = () => {
     const currentTime = Date.now();
     setMouseDownTime(currentTime);
-    setIsDragEnabled(false);  
-
-    dragTimeoutRef.current = setTimeout(() => {
-      setIsDragEnabled(true);
-    }, 400);
   };
 
   const handleMouseUp = () => {
     setMouseDownTime(null);
-    
+
     if (dragTimeoutRef.current) {
       clearTimeout(dragTimeoutRef.current);
       dragTimeoutRef.current = null;
     }
-    
-    setIsDragEnabled(false);
   };
 
   const handleMouseLeave = () => {
@@ -206,7 +198,6 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
       dragTimeoutRef.current = null;
     }
     setMouseDownTime(null);
-    setIsDragEnabled(false);
   };
 
   const calculateDragPosition = (e: React.DragEvent) => {
@@ -317,8 +308,8 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
           ${dragOver && dragPosition === 'before' ? 'border-t-4 border-blue-500' : ''}
           ${dragOver && dragPosition === 'after' ? 'border-b-4 border-blue-500' : ''}
           ${dragOver && dragPosition === 'inside' ? 'bg-slate-600 border-2 border-blue-300' : ''}
-          ${isDragEnabled && !isEditing ? 'cursor-move bg-slate-600 border-l-2 border-green-400' : 'cursor-pointer'}
-          ${mouseDownTime && !isDragEnabled && !isEditing ? 'bg-slate-600' : ''}
+          ${!isEditing ? 'cursor-move' : 'cursor-pointer'}
+          ${mouseDownTime && !isEditing ? 'bg-slate-600' : ''}
         `}
         style={{ 
           paddingLeft: `${level * 24 + 8}px`,
@@ -337,11 +328,13 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
           }
         }}
         onDragStart={!isEditing ? (e) => {
-          if (!isDragEnabled) {
-            e.preventDefault();
-            return;
-          }
-          
+          console.log('🎯 [DRAG START]', {
+            nodeId: node.id,
+            nodeName: (node as any).name,
+            level: level,
+            isEditing: isEditing
+          });
+
           const dragData = {
             id: node.id,
             name: (node as any).name || 'Unknown',
@@ -349,7 +342,7 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
             level: level,
             ucid: (node as any).ucid || node.id
           };
-          
+
           e.dataTransfer.setData('application/json', JSON.stringify(dragData));
           e.dataTransfer.setData('text/plain', node.id);
           e.dataTransfer.effectAllowed = 'move';
@@ -371,14 +364,26 @@ const RiskStepNodeComponent: React.FC<RiskStepNodeProps> = ({
           e.preventDefault();
           setDragOver(false);
           const draggedId = e.dataTransfer.getData('text/plain');
-          
+
+          console.log('🎯 [DROP]', {
+            draggedId: draggedId,
+            targetId: node.id,
+            targetName: (node as any).name,
+            position: dragPosition,
+            onNodeMoveExists: !!onNodeMove
+          });
+
           if (draggedId === node.id) {
+            console.log('⚠️ [DROP] Same node, skipping');
             setDragPosition(null);
             return;
           }
-          
+
           if (onNodeMove && dragPosition) {
+            console.log('✅ [DROP] Calling onNodeMove');
             onNodeMove(draggedId, node.id, dragPosition);
+          } else {
+            console.log('❌ [DROP] onNodeMove or dragPosition missing');
           }
           setDragPosition(null);
         } : undefined}

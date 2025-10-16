@@ -354,22 +354,56 @@ const prepareFishboneFlowData = (flatItems: FlatItem[], expandedProcesses: Set<n
         currentYOffset++; // 현재 Step이 한 자리 차지
         
         // 🎯 Step 관련 데이터 계산 - level 조건 제거하고 parentId로만 직계 자식 판단
-        const childSteps = flatItems.filter(item => 
-          item.isFolder && 
+        const childSteps = flatItems.filter(item =>
+          item.isFolder &&
           item.parentId === step.id  // parentId만으로 직계 자식 판단 (level 조건 제거)
         ).sort((a, b) => a.order - b.order);
-        
+
         const childStepCount = childSteps.length;
         const isStepExpanded = expandedSteps.has(stepNodeId);
-        
-        // Step 레이블 생성
-        let stepLabel = step.name;
-        const fullStepLabel = step.name;
-        
+
+        // 🐛 디버그: Step 노드 렌더링 정보
         if (childStepCount > 0) {
-          stepLabel = `${step.name} (${childStepCount} steps)`;
+          console.log(`📊 Step 노드 렌더링:`, {
+            stepName: step.name,
+            stepNodeId,
+            childStepCount,
+            isStepExpanded,
+            childSteps: childSteps.map(c => ({ id: c.id, name: c.name }))
+          });
         }
         
+        // 🎯 Step 번호 계산 - order 속성 기반으로 좌측 컨테이너와 일치
+        const calculateStepNumber = (item: FlatItem, flatItems: FlatItem[]): string => {
+          const numbers: number[] = [];
+          let currentItem: FlatItem | undefined = item;
+
+          // 루트까지 거슬러 올라가며 각 레벨에서의 order 수집
+          while (currentItem) {
+            if (currentItem.level === 0) {
+              // Major Process level
+              numbers.unshift(currentItem.order + 1); // order는 0부터 시작하므로 +1
+              break;
+            } else {
+              // Step levels
+              numbers.unshift(currentItem.order + 1);
+              currentItem = flatItems.find(i => i.id === currentItem!.parentId);
+            }
+          }
+
+          return numbers.join('.');
+        };
+
+        const stepNumber = calculateStepNumber(step, flatItems);
+
+        // Step 레이블 생성
+        let stepLabel = `${stepNumber} ${step.name}`;
+        const fullStepLabel = `${stepNumber} ${step.name}`;
+
+        if (childStepCount > 0) {
+          stepLabel = `${stepNumber} ${step.name} (${childStepCount} steps)`;
+        }
+
         if (stepLabel.length > 80) {
           stepLabel = stepLabel.substring(0, 77) + '...';
         }
@@ -435,7 +469,17 @@ const prepareFishboneFlowData = (flatItems: FlatItem[], expandedProcesses: Set<n
         // 사용자가 직접 클릭해서 확장한 경우에만 하위 Step들 렌더링
         // 단순히 expandedSteps에 있다고 자동 확장하지 않음
         if (isStepExpanded && childSteps.length > 0) {
+          console.log(`🔽 하위 Step 렌더링 시작:`, {
+            parentStep: step.name,
+            childCount: childSteps.length
+          });
           renderStepAtPosition(childSteps, currentStepIndexPath);
+        } else if (childSteps.length > 0) {
+          console.log(`⏸️ 하위 Step 렌더링 건너뜀 (확장되지 않음):`, {
+            parentStep: step.name,
+            isStepExpanded,
+            childCount: childSteps.length
+          });
         }
       });
     };
@@ -460,13 +504,13 @@ const prepareFishboneFlowData = (flatItems: FlatItem[], expandedProcesses: Set<n
     
     // Major Process 노드들 생성
     const { majorNode, badgeNode, spinePointNode } = createMajorProcessNode(
-      index, 
-      majorProcess, 
-      isExpanded, 
-      isUpper, 
+      index,
+      majorProcess,
+      isExpanded,
+      isUpper,
       spineStartX
     );
-    
+
     nodes.push(majorNode, badgeNode, spinePointNode);
     
     // Spine point에서 Major Process로 연결
@@ -558,10 +602,10 @@ const prepareFishboneFlowData = (flatItems: FlatItem[], expandedProcesses: Set<n
 };
 
 const createMajorProcessNode = (
-  index: number, 
-  majorProcess: FlatItem, 
-  isExpanded: boolean, 
-  isUpper: boolean, 
+  index: number,
+  majorProcess: FlatItem,
+  isExpanded: boolean,
+  isUpper: boolean,
   spineStartX: number
 ): { majorNode: Node; badgeNode: Node; spinePointNode: Node } => {
   const majorNodeWidth = 180;
@@ -574,7 +618,7 @@ const createMajorProcessNode = (
   const backgroundColor = '#d3deee';
   const borderColor = '#9ca3af';
   
-  // Major Process 노드
+  // Major Process 노드 (배지에 번호가 있으므로 label에는 번호 제외)
   const majorNode = createNode(
     majorNodeId,
     majorProcess.name,
@@ -594,17 +638,17 @@ const createMajorProcessNode = (
     isUpper ? Position.Bottom : Position.Top,
     isUpper ? Position.Bottom : Position.Top,
     false,
-    { 
+    {
       fullLabel: majorProcess.name,
       flatItemId: majorProcess.id,
       processNumber: index + 1
     }
   );
 
-  // 번호 배지 노드
+  // 번호 배지 노드 (order 기반으로 좌측 컨테이너와 일치)
   const badgeNode = createNode(
     `badge-${index}`,
-    (index + 1).toString(),
+    (majorProcess.order + 1).toString(),
     { x: majorNodeX - 12, y: majorNodeY - 12 },
     'default',
     24,
@@ -851,11 +895,20 @@ const RiskFlowChartViewInner: React.FC<RiskFlowChartViewProps> = ({
       setExpandedSteps(prev => {
         const newSet = new Set(prev);
         const wasExpanded = newSet.has(stepNodeId);
-        
+
+        console.log(`🖱️ Step 노드 클릭:`, {
+          stepNodeId,
+          stepName: stepFlatItem.name,
+          wasExpanded,
+          childStepCount: stepData.childStepCount,
+          currentExpandedSteps: Array.from(prev)
+        });
+
         if (wasExpanded) {
           // 간단한 토글: 클릭된 노드만 접기
           newSet.delete(stepNodeId);
-          
+          console.log(`➖ Step 접기:`, stepNodeId);
+
           onItemSelect?.({
             type: 'step',
             majorProcessIndex,
@@ -866,15 +919,19 @@ const RiskFlowChartViewInner: React.FC<RiskFlowChartViewProps> = ({
           // 하위 Step이 있는 경우에만 확장
           if (stepData.childStepCount > 0) {
             newSet.add(stepNodeId);
+            console.log(`➕ Step 확장:`, stepNodeId);
+          } else {
+            console.log(`⚠️ 하위 Step 없음, 확장 안함:`, stepNodeId);
           }
-          
+
           onItemSelect?.({
             type: 'step',
             majorProcessIndex,
             stepIndex
           });
         }
-        
+
+        console.log(`🔄 업데이트된 expandedSteps:`, Array.from(newSet));
         return newSet;
       });
     }

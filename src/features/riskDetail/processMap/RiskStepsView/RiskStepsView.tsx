@@ -87,7 +87,37 @@ const RiskStepsView = React.forwardRef<RiskStepsViewRef, RiskStepsViewProps>(({
   // Drag Manager 초기화 및 정리
   useEffect(() => {
     dragManager.initialize();
-    dragManager.setData(data);
+
+    // 🎯 TreeViewDragManager expects FlatItem[], but we have RiskStepNode[] (hierarchical tree)
+    // Convert tree to flat array for drag manager
+    const convertTreeToFlatArray = (nodes: RiskStepNode[], parentId: string | null = null): any[] => {
+      const result: any[] = [];
+      nodes.forEach(node => {
+        result.push({
+          id: node.id,
+          name: node.name,
+          level: node.level,
+          parentId: node.parentId || parentId,
+          isFolder: node.isFolder,
+          order: node.order,
+          riskGroupId: node.riskGroupId,
+          createdAt: node.createdAt,
+          updatedAt: node.updatedAt
+        });
+        if (node.children && node.children.length > 0) {
+          result.push(...convertTreeToFlatArray(node.children, node.id));
+        }
+      });
+      return result;
+    };
+
+    const flatData = convertTreeToFlatArray(data);
+    console.log('🔄 [VIEW] Converting tree to flat for drag manager', {
+      treeDataLength: data.length,
+      flatDataLength: flatData.length
+    });
+
+    dragManager.setData(flatData);
     dragManager.setCallbacks({
       onNodeMove,
       onShowToast: (message, type) => toastManager.showSuccessToast(message, type),

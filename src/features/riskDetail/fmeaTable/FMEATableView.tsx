@@ -247,12 +247,29 @@ const FMEATableView: React.FC<FMEATableViewProps> = ({ riskGroupId, flatItems = 
       if (sortOrder === 'created-oldest') {
         return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
       }
-      // major-process 정렬
-      const aMajorProcess = getMajorProcessName(a.flatItemId, flatItems);
-      const bMajorProcess = getMajorProcessName(b.flatItemId, flatItems);
-      if (aMajorProcess !== bMajorProcess) {
-        return aMajorProcess.localeCompare(bMajorProcess);
+      // major-process 정렬 - order 속성으로 숫자 비교
+      // 1. 각 flatItemId에서 Major Process를 찾기
+      const findMajorProcess = (flatItemId: string): FlatItem | null => {
+        const item = flatItems.find(i => i.id === flatItemId);
+        if (!item) return null;
+        if (item.level === 0) return item;
+        // 재귀적으로 부모를 찾아 올라감
+        if (item.parentId) return findMajorProcess(item.parentId);
+        return null;
+      };
+
+      const aMajorProcess = findMajorProcess(a.flatItemId);
+      const bMajorProcess = findMajorProcess(b.flatItemId);
+
+      // 2. order 속성으로 숫자 비교 (없으면 name으로 폴백)
+      if (aMajorProcess && bMajorProcess) {
+        const aOrder = aMajorProcess.order;
+        const bOrder = bMajorProcess.order;
+        if (aOrder !== bOrder) {
+          return aOrder - bOrder; // 숫자 비교
+        }
       }
+
       // 같은 Major Process 내에서는 생성 순서로 정렬
       return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
     });
