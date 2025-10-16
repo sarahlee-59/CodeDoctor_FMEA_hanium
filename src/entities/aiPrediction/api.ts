@@ -52,8 +52,11 @@ export function convertAIPredictionToFlatItem(
   parentId: string,
   order: number
 ): FlatItem {
+  // FlatItem의 ID를 먼저 생성 (이 ID를 fmeaData의 flatItemId로도 사용)
+  const newItemId = generateFailureModeId(riskGroupId);
+  
   return {
-    id: generateFailureModeId(riskGroupId),
+    id: newItemId,
     riskGroupId,
     name: prediction.failureModes,
     level: 2, // Failure Mode 레벨
@@ -63,7 +66,7 @@ export function convertAIPredictionToFlatItem(
     fmeaData: {
       id: `fmea_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       riskGroupId,
-      flatItemId: generateFailureModeId(riskGroupId),
+      flatItemId: newItemId, // ✅ 동일한 ID 사용
       potentialFailureModes: prediction.failureModes,
       potentialCausesOfFailure: prediction.causes,
       potentialEffectsOfFailure: prediction.effects,

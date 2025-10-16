@@ -153,6 +153,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       deleteFlatItem(nodeId);
       
       const newData = deleteNodeFromTree(data);
+      // 🎯 삭제 후 order를 순차적으로 재할당 (1, 2, 3 형태 유지)
       const numberedData = treeDataManager.assignAutoNumbers(newData);
       setData(numberedData);
       treeDataManager.saveTreeData(numberedData);
@@ -474,8 +475,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
 
     console.log('📦 [CONTAINER] moveNode result', {
       success: result.success,
-      hasUpdatedData: !!result.updatedData,
-      error: result.error
+      hasUpdatedData: !!result.updatedData
     });
 
     if (result.success && result.updatedData) {

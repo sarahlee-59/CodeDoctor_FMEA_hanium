@@ -442,6 +442,7 @@ export class RiskStepTreeDataManager {
 
   /**
    * 자동 번호 부여 (name은 수정하지 않고 order만 관리, Level 1부터는 계층적 번호 생성)
+   * 🎯 배열 순서대로 order를 재할당하여 빈 번호 없이 연속적으로 만듦
    */
   assignAutoNumbers(nodes: RiskStepNode[], _parentNumber: string = '', options?: any): RiskStepNode[] {
     return nodes.map((node, index) => {
@@ -451,25 +452,25 @@ export class RiskStepTreeDataManager {
       if (!node.isFolder && !options?.includeFailureModes) {
         return {
           ...node,
-          order: index, // 🎯 order만 업데이트
+          order: index, // 🎯 배열 인덱스를 order로 설정 (0부터 시작)
           children
         };
       }
 
-      // 🎯 Level 0 (Major Process): 배열 인덱스 기반
+      // 🎯 Level 0 (Major Process): 배열 인덱스 기반으로 순차적으로 재할당
       if (node.level === 0) {
         const updatedNode = {
           ...node,
-          order: index + 1, // 🎯 배열 인덱스 + 1을 order로 설정 (1부터 시작)
+          order: index, // 🎯 배열 인덱스를 order로 설정 (0부터 시작)
           children
         };
         return updatedNode;
       }
 
-      // 🎯 Level 1+ (Step, Failure Mode): 계층적 번호 생성
+      // 🎯 Level 1+ (Step, Failure Mode): 계층적 번호 생성, 배열 인덱스 기반
       const updatedNode = {
         ...node,
-        order: index, // 🎯 배열 인덱스를 order로 설정
+        order: index, // 🎯 배열 인덱스를 order로 설정 (0부터 시작)
         children
       };
 
