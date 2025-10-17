@@ -57,6 +57,12 @@ export function getFMEAItemById(id: string): FMEAItem | null {
   return allItems.find(item => item.id === id) || null;
 }
 
+// Get FMEA item by FlatItem ID (searches by flatItemId field)
+export function getFMEAItemByFlatItemId(flatItemId: string): FMEAItem | null {
+  const allItems = getFMEAItemsFromStorage();
+  return allItems.find(item => item.flatItemId === flatItemId) || null;
+}
+
 // FMEA 테이블 표시용 데이터 생성 (FlatItem 정보 포함)
 export function getFMEATableItems(riskGroupId: number): FMEATableItem[] {
   const fmeaItems = getFMEAItemsForRiskGroup(riskGroupId);
@@ -150,7 +156,12 @@ export function addFMEAItem(
   
   const updatedItems = [...getFMEAItemsFromStorage(), newFMEAItem];
   saveFMEAItemsToStorage(updatedItems);
-  
+
+  // FMEA 항목 추가 이벤트 발생
+  window.dispatchEvent(new CustomEvent('fmeaItemAdded', {
+    detail: { newItem: newFMEAItem }
+  }));
+
   return newFMEAItem;
 }
 
@@ -182,12 +193,17 @@ export function updateFMEAItem(id: string, updates: Partial<FMEAItem>): FMEAItem
   ];
   
   saveFMEAItemsToStorage(updatedItems);
-  
+
+  // FMEA 항목 업데이트 이벤트 발생
+  window.dispatchEvent(new CustomEvent('fmeaItemUpdated', {
+    detail: { itemId: id, updatedItem }
+  }));
+
   // RPN이 변경되었으면 해당 Risk Group의 rank 재계산
   if (updates.avgO !== undefined || updates.avgS !== undefined || updates.avgD !== undefined) {
     recalculateAllRanks(updatedItem.riskGroupId);
   }
-  
+
   return updatedItem;
 }
 
@@ -200,10 +216,15 @@ export function deleteFMEAItem(id: string): boolean {
   
   const filteredItems = allItems.filter(item => item.id !== id);
   saveFMEAItemsToStorage(filteredItems);
-  
+
+  // FMEA 항목 삭제 이벤트 발생
+  window.dispatchEvent(new CustomEvent('fmeaItemDeleted', {
+    detail: { itemId: id }
+  }));
+
   // 삭제 후 해당 Risk Group의 rank 재계산
   recalculateAllRanks(itemToDelete.riskGroupId);
-  
+
   return true;
 }
 

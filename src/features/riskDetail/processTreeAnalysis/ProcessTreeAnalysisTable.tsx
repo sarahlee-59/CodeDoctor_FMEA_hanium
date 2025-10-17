@@ -57,15 +57,40 @@ const columns: FaultAnalysisColumnConfig[] = [
   { key: 'rankNumber', label: 'Rank', align: 'center' },
 ];
 
-const ProcessTreeAnalysisTable: React.FC<ProcessTreeAnalysisTableProps> = ({ 
-  riskGroupId, 
+const ProcessTreeAnalysisTable: React.FC<ProcessTreeAnalysisTableProps> = ({
+  riskGroupId,
   riskId,
-  maxHeightClass, 
-  onSelectionChange 
+  maxHeightClass,
+  onSelectionChange
 }) => {
   const effectiveRiskGroupId = (riskGroupId ?? riskId)!;
   const { config } = useProcessTreeConfig(effectiveRiskGroupId);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  // Storage 변경 감지를 위한 이벤트 리스너
+  useEffect(() => {
+    const handleStorageChange = () => {
+      setRefreshTrigger(prev => prev + 1);
+    };
+
+    // FlatItem이나 FMEAItem이 추가/수정/삭제될 때 발생하는 이벤트 리스너
+    window.addEventListener('flatItemAdded', handleStorageChange);
+    window.addEventListener('flatItemUpdated', handleStorageChange);
+    window.addEventListener('flatItemDeleted', handleStorageChange);
+    window.addEventListener('fmeaItemAdded', handleStorageChange);
+    window.addEventListener('fmeaItemUpdated', handleStorageChange);
+    window.addEventListener('fmeaItemDeleted', handleStorageChange);
+
+    return () => {
+      window.removeEventListener('flatItemAdded', handleStorageChange);
+      window.removeEventListener('flatItemUpdated', handleStorageChange);
+      window.removeEventListener('flatItemDeleted', handleStorageChange);
+      window.removeEventListener('fmeaItemAdded', handleStorageChange);
+      window.removeEventListener('fmeaItemUpdated', handleStorageChange);
+      window.removeEventListener('fmeaItemDeleted', handleStorageChange);
+    };
+  }, []);
 
   // config 객체의 참조를 안정화하여 useMemo 의존성 문제 해결
   const memoizedNodes = useMemo(() => config?.nodes, [config?.nodes]);
@@ -177,7 +202,7 @@ const ProcessTreeAnalysisTable: React.FC<ProcessTreeAnalysisTableProps> = ({
 
       return {
         itemId: item.id,
-        stepNumber: String(item.stepOrder ?? extractIndexNo(item.id) ?? '0'),
+        stepNumber: String(item.stepOrder ?? extractIndexNo(item.id) ?? 1),
         majorProcesses: findMajorProcessName(item, flatItemsWithFMEA),
         step: findStepName(item, flatItems),
         failureMode: displayLabel,
@@ -185,14 +210,15 @@ const ProcessTreeAnalysisTable: React.FC<ProcessTreeAnalysisTableProps> = ({
         avgS: item.fmeaData?.avgS ?? 1,
         avgD: item.fmeaData?.avgD ?? 1,
         avgRPN: item.fmeaData?.avgRPN ?? 1,
-        rankNumber: item.fmeaData?.rankNumber ?? 0,
+        rankNumber: item.fmeaData?.rankNumber ?? 1,
         gateType,
         notes: item.fmeaData?.notes ?? '',
       };
     });
 
     return result;
-  }, [effectiveRiskGroupId, memoizedNodes, memoizedSteps]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effectiveRiskGroupId, memoizedNodes, memoizedSteps, refreshTrigger]);
 
   const sortOptions = [
     { value: 'step-number', label: 'Step Number' },

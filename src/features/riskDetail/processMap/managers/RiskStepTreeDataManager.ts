@@ -5,7 +5,7 @@ import {
   saveFlatItemsToStorage,
   updateFlatItem
 } from '../../../../entities/flatItem';
-import { getFMEAItemById } from '../../../../entities/fmeaData';
+import { getFMEAItemByFlatItemId } from '../../../../entities/fmeaData';
 import {
   addLevelTag,
   getLevelTagsByRiskGroup
@@ -55,7 +55,9 @@ export class RiskStepTreeDataManager {
         // 🎯 FMEA 데이터 로드 (FlatItem에 없으면 API에서 조회)
         let fmeaData = item.fmeaData;
         if (!fmeaData && !item.isFolder) {
-          fmeaData = getFMEAItemById(item.id);
+          // 🎯 FlatItem의 ID로 FMEA 데이터를 검색 (flatItemId 필드 기준)
+          const foundFmeaData = getFMEAItemByFlatItemId(item.id);
+          fmeaData = foundFmeaData || undefined;
         }
 
         const treeNode = {

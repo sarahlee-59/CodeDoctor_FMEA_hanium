@@ -104,7 +104,12 @@ export function addFlatItem(riskGroupId: number, parentId: string | null, name: 
   const updatedItems = [...allItems, newItem];
   console.log('Updated items length:', updatedItems.length);
   saveFlatItemsToStorage(updatedItems);
-  
+
+  // FlatItem 추가 이벤트 발생
+  window.dispatchEvent(new CustomEvent('flatItemAdded', {
+    detail: { newItem, parentId }
+  }));
+
   return newItem;
 }
 
@@ -125,8 +130,14 @@ export function updateFlatItem(itemId: string, updates: Partial<FlatItem>): Flat
     updatedItem,
     ...allItems.slice(itemIndex + 1)
   ];
-  
+
   saveFlatItemsToStorage(updatedItems);
+
+  // FlatItem 업데이트 이벤트 발생
+  window.dispatchEvent(new CustomEvent('flatItemUpdated', {
+    detail: { itemId, updatedItem }
+  }));
+
   return updatedItem;
 }
 
@@ -148,10 +159,15 @@ export function deleteFlatItem(itemId: string): boolean {
   
   const childIds = findAllChildren(itemId);
   const idsToDelete = [itemId, ...childIds];
-  
+
   const filteredItems = allItems.filter(item => !idsToDelete.includes(item.id));
   saveFlatItemsToStorage(filteredItems);
-  
+
+  // FlatItem 삭제 이벤트 발생
+  window.dispatchEvent(new CustomEvent('flatItemDeleted', {
+    detail: { itemId, deletedIds: idsToDelete }
+  }));
+
   return true;
 }
 

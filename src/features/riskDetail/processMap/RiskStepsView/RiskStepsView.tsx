@@ -6,7 +6,7 @@ import { TreeViewToastManager } from '../../fmeaTable/managers/TreeViewToastMana
 import { TreeViewDragManager } from '../managers/TreeViewDragManager';
 import RiskStepNodeComponent from './RiskStepNode';
 import FMEADataToast from './FMEADataToast';
-import { getFMEAItemById } from '../../../../entities/fmeaData';
+import { getFMEAItemByFlatItemId } from '../../../../entities/fmeaData';
 
 interface RiskStepsViewProps {
   data: RiskStepNode[];
@@ -166,14 +166,14 @@ const RiskStepsView = React.forwardRef<RiskStepsViewRef, RiskStepsViewProps>(({
       // 🎯 FlatItem에 이미 fmeaData가 포함되어 있는 경우 직접 사용
       // AI Prediction으로 추가된 항목도 포함됨
       let fmeaData = node.fmeaData;
-      
-      // 🎯 fmeaData가 없는 경우에만 API에서 조회 (후방 호환성 유지)
+
+      // 🎯 fmeaData가 없는 경우에만 API에서 조회 (FlatItem ID로 검색)
       if (!fmeaData) {
-        fmeaData = getFMEAItemById(node.id);
+        fmeaData = getFMEAItemByFlatItemId(node.id);
       }
-      
+
       const currentFmeaToast = toastManager.getFMEAToastState();
-      
+
       // 같은 노드를 다시 클릭했을 때 토스트 닫기
       if (currentFmeaToast.show && currentFmeaToast.nodeId === node.id) {
         toastManager.closeFMEAToast();

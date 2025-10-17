@@ -11,7 +11,7 @@ import { RiskStepEditManager, type EditManagerCallbacks } from '../managers/Risk
 import RiskStepsView, { type RiskStepsViewRef } from './RiskStepsView';
 
 import { addFlatItem, deleteFlatItem, getFlatItemsForRiskGroup } from '../../../../entities/flatItem/api';
-import { getFMEAItemById } from '../../../../entities/fmeaData';
+import { getFMEAItemByFlatItemId } from '../../../../entities/fmeaData';
 import { MajorProcessModal } from '../../../../features/AI/AISuggestion';
 import { applyConsistentPrefixToFlatItems } from '../../../../shared/utils/prefixManager';
 import { useRiskStepSearchManager } from '../managers/RiskStepSearchManager';
@@ -907,10 +907,10 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                 setSelectedNodeId(node.id);
                 if (!node.isFolder) {
                   // FMEA 데이터가 있는지 확인하고 Modal 열기
-                  // 먼저 node에 포함된 fmeaData를 확인하고, 없으면 API에서 조회
+                  // 먼저 node에 포함된 fmeaData를 확인하고, 없으면 API에서 조회 (FlatItem ID로 검색)
                   let fmeaData = node.fmeaData;
                   if (!fmeaData) {
-                    fmeaData = getFMEAItemById(node.id);
+                    fmeaData = getFMEAItemByFlatItemId(node.id);
                   }
                   if (fmeaData) {
                     editManager.toggleFailureModeInfo(node.id);
