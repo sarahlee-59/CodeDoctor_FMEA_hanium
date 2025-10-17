@@ -13,6 +13,7 @@ import {
   updateFlatItem,
   getFlatItemsForRiskGroup,
 } from "../../../../entities/flatItem/api";
+import { addFMEAItem } from "../../../../entities/fmeaData/api";
 
 /** ===== 타입 ===== */
 type Mode = "step";
@@ -303,27 +304,33 @@ const StepModal: React.FC<StepModalProps> = ({
     }
   };
 
-  // D: 하위 Failure Mode 추가 (번호 프리픽스 자동 계산)
+  // D: 하위 Failure Mode 추가 (인덱싱 번호 없이 제목만 사용)
   const addFailureMode = (suggestion: string) => {
     try {
-      // 자식 노드들의 prefix 자동 계산
-      const flatItems = getFlatItemsForRiskGroup(riskGroupId);
-      const children = flatItems.filter(
-        (item: any) => item.parentId === target.id && item.level === target.level + 1
-      );
-      
-      const prefix = getNextPrefix(children, target.name, true);
-      const newName = `${prefix} - ${suggestion}`;
-      
-      console.log('🔄 Failure Mode 추가:', { suggestion, newName, parentId: target.id });
-      
-      const newItem = addFlatItem(riskGroupId, target.id, newName, false);
-      
+      // AI Suggestions For Step에서 추가되는 Failure Mode는 인덱싱 번호 없이 제목만 사용
+      console.log('🔄 Failure Mode 추가:', { suggestion, parentId: target.id });
+
+      const newItem = addFlatItem(riskGroupId, target.id, suggestion, false);
+
       if (newItem) {
         console.log('✅ Failure Mode 추가 완료:', newItem);
+
+        // 🎯 FMEA 데이터도 함께 생성 (기본값으로)
+        const newFMEAItem = addFMEAItem(riskGroupId, {
+          flatItemId: newItem.id,
+          potentialFailureModes: suggestion,
+          potentialCausesOfFailure: '',
+          potentialEffectsOfFailure: '',
+          avgO: 1,
+          avgS: 1,
+          avgD: 1,
+          notes: 'AI 제안으로 추가됨'
+        });
+        console.log('✅ FMEA 데이터 생성 완료:', newFMEAItem);
+
         // 즉시 UI 반영을 위한 이벤트 발생
-        window.dispatchEvent(new CustomEvent('flatItemAdded', { 
-          detail: { newItem, parentId: target.id } 
+        window.dispatchEvent(new CustomEvent('flatItemAdded', {
+          detail: { newItem, parentId: target.id }
         }));
         onAfterApply?.({ expandId: target.id });
       } else {

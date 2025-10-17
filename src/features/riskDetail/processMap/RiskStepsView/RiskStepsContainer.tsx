@@ -58,27 +58,29 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
 
   const editManagerCallbacks: EditManagerCallbacks = {
     onNodeCreate: (nodeId: string, finalTitle: string) => {
-      
+      // 🎯 현재 확장 상태 저장
+      const previousExpandedIds = new Set(expandedIds);
+
       // 임시 노드를 실제 노드로 변환
       const updateNodeInTree = (nodes: RiskStepNode[]): RiskStepNode[] => {
         return nodes.map(node => {
           if (node.id === nodeId) {
             // 실제 ID 생성
-            const realId = node.isFolder ? 
-              generateStepGroupId() : 
+            const realId = node.isFolder ?
+              generateStepGroupId() :
               generateStepId(riskGroupId!);
-            
-            
+
+
             const updatedNode = {
               ...node,
               id: realId,
               name: finalTitle,
               newContent: undefined // newContent 플래그 제거
             };
-            
+
             // FlatItem으로 저장
             treeDataManager.updateNode(realId, updatedNode);
-            
+
             return updatedNode;
           } else if (node.children) {
             return {
@@ -89,13 +91,16 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
           return node;
         });
       };
-      
+
       const updatedData = updateNodeInTree(data);
       const numberedData = treeDataManager.assignAutoNumbers(updatedData);
       setData(numberedData);
-      
+
       treeDataManager.saveTreeData(numberedData);
-      
+
+      // 🎯 확장 상태 복원
+      setExpandedIds(previousExpandedIds);
+
       // 새로운 노드 추가 후 ProcessFlowChart에 즉시 반영
       if (onDataUpdate) {
         setTimeout(() => {
@@ -104,6 +109,9 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       }
     },
     onNodeUpdate: (nodeId: string, newName: string) => {
+      // 🎯 현재 확장 상태 저장
+      const previousExpandedIds = new Set(expandedIds);
+
       // 노드 이름 업데이트
       const updateNodeName = (nodes: RiskStepNode[]): RiskStepNode[] => {
         return nodes.map(node => {
@@ -114,10 +122,10 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
             const cleanValue = newName.trim() || 'Untitled';
             const updatedName = numberPart ? `${numberPart}${cleanValue}` : cleanValue;
             const updatedNode = { ...node, name: updatedName };
-            
+
             // FlatItem 업데이트
             treeDataManager.updateNode(nodeId, { name: updatedName });
-            
+
             return updatedNode;
           } else if (node.children) {
             return { ...node, children: updateNodeName(node.children) };
@@ -129,9 +137,12 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       const updatedData = updateNodeName(data);
       const numberedData = treeDataManager.assignAutoNumbers(updatedData);
       setData(numberedData);
-      
+
       treeDataManager.saveTreeData(numberedData);
-      
+
+      // 🎯 확장 상태 복원
+      setExpandedIds(previousExpandedIds);
+
       // 노드 업데이트 후 ProcessFlowChart에 즉시 반영
       if (onDataUpdate) {
         setTimeout(() => {
@@ -140,7 +151,9 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       }
     },
     onNodeDelete: (nodeId: string) => {
-      
+      // 🎯 현재 확장 상태 저장
+      const previousExpandedIds = new Set(expandedIds);
+
       // RiskStepNode에서 노드 제거
       const deleteNodeFromTree = (nodes: RiskStepNode[]): RiskStepNode[] => {
         return nodes.filter(node => node.id !== nodeId).map(node => ({
@@ -148,16 +161,16 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
           children: node.children ? deleteNodeFromTree(node.children) : []
         }));
       };
-      
+
       // FlatItem에서도 삭제 (자식 노드들도 재귀적으로 삭제)
       deleteFlatItem(nodeId);
-      
+
       const newData = deleteNodeFromTree(data);
       // 🎯 삭제 후 order를 순차적으로 재할당 (1, 2, 3 형태 유지)
       const numberedData = treeDataManager.assignAutoNumbers(newData);
       setData(numberedData);
       treeDataManager.saveTreeData(numberedData);
-      
+
       // 삭제 이벤트 발생 (Flow Visualization에 즉시 반영)
       window.dispatchEvent(new CustomEvent('flatItemDeleted', {
         detail: {
@@ -165,7 +178,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
           riskGroupId: riskGroupId
         }
       }));
-      
+
       // 🎯 삭제 후 데이터 다시 로드하여 UI에 반영
       if (riskGroupId) {
         const items = getFlatItemsForRiskGroup(riskGroupId);
@@ -174,7 +187,11 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
         const treeData = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
         setData(treeData.data || []);
       }
-      
+
+      // 🎯 확장 상태 복원 (삭제된 노드 제외)
+      previousExpandedIds.delete(nodeId);
+      setExpandedIds(previousExpandedIds);
+
       // ? 노드 삭제 후 ProcessFlowChart에 즉시 반영
       if (onDataUpdate) {
         setTimeout(() => {
@@ -226,6 +243,31 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       editManager.cleanup();
     };
   }, []);
+
+  // 🎯 flatItemAdded 이벤트 리스너 추가 (AI Suggestion으로 추가된 항목 반영)
+  useEffect(() => {
+    const handleFlatItemAdded = (event: CustomEvent) => {
+      console.log('🎯 flatItemAdded 이벤트 수신:', event.detail);
+      const { parentId } = event.detail;
+
+      // 데이터 다시 로드
+      if (riskGroupId) {
+        const items = getFlatItemsForRiskGroup(riskGroupId);
+        const treeData = treeDataManager.convertFlatItemsToTreeData(items);
+        setData(treeData.data || []);
+
+        // 🎯 부모 폴더 확장 (새로 추가된 항목을 보이게 함)
+        if (parentId) {
+          setExpandedIds(prev => new Set([...prev, parentId]));
+        }
+      }
+    };
+
+    window.addEventListener('flatItemAdded', handleFlatItemAdded as EventListener);
+    return () => {
+      window.removeEventListener('flatItemAdded', handleFlatItemAdded as EventListener);
+    };
+  }, [riskGroupId, treeDataManager]);
 
   // Load initial data
   useEffect(() => {
@@ -863,9 +905,13 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
               }}
               onNodeClick={(node: RiskStepNode) => {
                 setSelectedNodeId(node.id);
-                if (!(node as any).isFolder) {
+                if (!node.isFolder) {
                   // FMEA 데이터가 있는지 확인하고 Modal 열기
-                  const fmeaData = getFMEAItemById(node.id);
+                  // 먼저 node에 포함된 fmeaData를 확인하고, 없으면 API에서 조회
+                  let fmeaData = node.fmeaData;
+                  if (!fmeaData) {
+                    fmeaData = getFMEAItemById(node.id);
+                  }
                   if (fmeaData) {
                     editManager.toggleFailureModeInfo(node.id);
                   }
@@ -1017,26 +1063,13 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
           onApply={(newTitle: string) => {
             if (!riskGroupId) return;
             try {
-              // 기존 Major Process들의 최대 번호 찾기
-              const existingMajorProcesses = data.filter(item => item.isFolder && !item.parentId);
-              const maxNumber = existingMajorProcesses.reduce((max, item) => {
-                const match = item.name.match(/^(\d+)\s*-\s*/);
-                if (match) {
-                  const num = parseInt(match[1], 10);
-                  return Math.max(max, num);
-                }
-                return max;
-              }, 0);
-              
-              // 다음 번호로 접두사 생성
-              const nextNumber = maxNumber + 1;
-              const prefixedTitle = `${nextNumber} - ${newTitle}`;
-              
+              // AI Prediction으로 추가되는 Major Process는 인덱싱 번호 없이 제목만 사용
+
               // 새 Major Process 추가 (level 0, isFolder: true)
               addFlatItem(
                 riskGroupId,
                 null, // parentId는 null (최상위)
-                prefixedTitle,
+                newTitle, // 인덱싱 번호 없이 제목만 사용
                 true // isFolder
               );
               
@@ -1046,7 +1079,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                 detail: {
                   newItem: {
                     id: `temp_${Date.now()}`,
-                    name: prefixedTitle,
+                    name: newTitle,
                     isFolder: true,
                     parentId: null
                   },

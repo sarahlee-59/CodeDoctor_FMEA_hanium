@@ -5,6 +5,7 @@ import {
   saveFlatItemsToStorage,
   updateFlatItem
 } from '../../../../entities/flatItem';
+import { getFMEAItemById } from '../../../../entities/fmeaData';
 import {
   addLevelTag,
   getLevelTagsByRiskGroup
@@ -48,11 +49,18 @@ export class RiskStepTreeDataManager {
   convertFlatItemsToTreeData(flatItems: FlatItem[]): any {
     try {
       const itemMap = new Map<string, RiskStepNode>();
-      
+
       // 모든 아이템을 Map에 추가하고 RiskStepNode로 변환
       flatItems.forEach(item => {
+        // 🎯 FMEA 데이터 로드 (FlatItem에 없으면 API에서 조회)
+        let fmeaData = item.fmeaData;
+        if (!fmeaData && !item.isFolder) {
+          fmeaData = getFMEAItemById(item.id);
+        }
+
         const treeNode = {
           ...item,
+          fmeaData, // 🎯 FMEA 데이터 포함
           children: [],
           isOpen: false,
           isSelected: false,
@@ -60,12 +68,12 @@ export class RiskStepTreeDataManager {
         };
         itemMap.set(item.id, treeNode);
       });
-      
+
       // 부모-자식 관계 구성
       const rootNodes: RiskStepNode[] = [];
       flatItems.forEach(item => {
         const treeNode = itemMap.get(item.id)!;
-        
+
         if (item.parentId === null) {
           rootNodes.push(treeNode);
         } else {
@@ -76,7 +84,7 @@ export class RiskStepTreeDataManager {
           }
         }
       });
-      
+
       // 각 레벨에서 order 순으로 정렬
       const sortByOrder = (nodes: RiskStepNode[]) => {
         nodes.sort((a, b) => a.order - b.order);
@@ -86,9 +94,9 @@ export class RiskStepTreeDataManager {
           }
         });
       };
-      
+
       sortByOrder(rootNodes);
-      
+
       return {
         success: true,
         data: rootNodes,

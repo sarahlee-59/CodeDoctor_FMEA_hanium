@@ -229,9 +229,8 @@ The response must start with "{" and end with "}".
                                        <button
                        className="mt-3 w-full px-3 py-2 rounded-md bg-emerald-600 text-white hover:bg-emerald-700 text-sm"
                        onClick={() => {
-                         const nextNumber = getNextMajorProcessNumber();
-                         const titleWithPrefix = `${nextNumber} - ${s.title}`;
-                         onApply(titleWithPrefix);
+                         // AI Prediction으로 추가되는 Major Process는 인덱싱 번호 없이 제목만 사용
+                         onApply(s.title);
                          onClose();
                        }}
                      >

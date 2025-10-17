@@ -162,9 +162,15 @@ const RiskStepsView = React.forwardRef<RiskStepsViewRef, RiskStepsViewProps>(({
     }
 
     // Failure Mode가 있는 노드를 클릭했을 때 Toast를 표시
-    if (!(node as any).isFolder && showFailureModeToast) {
-      // FMEAItem API에서 데이터 조회 (실제 구현에서는 API 호출)
-      const fmeaData = getFMEAItemById(node.id);
+    if (!node.isFolder && showFailureModeToast) {
+      // 🎯 FlatItem에 이미 fmeaData가 포함되어 있는 경우 직접 사용
+      // AI Prediction으로 추가된 항목도 포함됨
+      let fmeaData = node.fmeaData;
+      
+      // 🎯 fmeaData가 없는 경우에만 API에서 조회 (후방 호환성 유지)
+      if (!fmeaData) {
+        fmeaData = getFMEAItemById(node.id);
+      }
       
       const currentFmeaToast = toastManager.getFMEAToastState();
       
@@ -174,7 +180,7 @@ const RiskStepsView = React.forwardRef<RiskStepsViewRef, RiskStepsViewProps>(({
       } else {
         // 다른 노드이거나 토스트가 닫혀있을 때 새로 표시
         // fmeaData가 없어도 기본 정보 표시 (undefined/NaN으로 표시)
-        toastManager.showFMEAToast(fmeaData as any || undefined, (node as any).name, node.id);
+        toastManager.showFMEAToast(fmeaData || undefined, node.name, node.id);
       }
     }
   };
