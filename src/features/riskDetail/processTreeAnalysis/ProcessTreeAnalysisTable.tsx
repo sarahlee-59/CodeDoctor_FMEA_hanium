@@ -4,7 +4,6 @@ import { getFlatItemsForRiskGroup } from '../../../entities/flatItem';
 import type { FMEAItem } from '../../../entities/fmeaData';
 import { getFMEAItemsForRiskGroup } from '../../../entities/fmeaData';
 import Dropdown from '../../../shared/ui/Dropdown';
-import { extractIndexNo } from '../../../shared/utils/flatItemIdGenerator';
 import type { FaultAnalysisColumnConfig, FaultAnalysisRow, FaultGateType } from '../_types/types';
 import { useProcessTreeConfig } from './processTreeStorage';
 
@@ -196,13 +195,14 @@ const ProcessTreeAnalysisTable: React.FC<ProcessTreeAnalysisTableProps> = ({
         }
       }
 
-      const displayLabel = memoizedNodes?.[item.id]?.customLabel || 
-        item.fmeaData?.potentialFailureModes || 
+      const displayLabel = memoizedNodes?.[item.id]?.customLabel ||
+        item.fmeaData?.potentialFailureModes ||
         item.name || '';
 
       return {
         itemId: item.id,
-        stepNumber: String(item.stepOrder ?? extractIndexNo(item.id) ?? 1),
+        // stepNumber는 렌더링 시 index + 1로 계산됨
+        stepNumber: '',
         majorProcesses: findMajorProcessName(item, flatItemsWithFMEA),
         step: findStepName(item, flatItems),
         failureMode: displayLabel,
@@ -231,25 +231,20 @@ const ProcessTreeAnalysisTable: React.FC<ProcessTreeAnalysisTableProps> = ({
 
   const sortedRows = useMemo(() => {
     const cloned = [...rows];
-    
+
     if (sortOrder === 'step-number') {
-      cloned.sort((a, b) => {
-        const aNum = parseInt(a.stepNumber) || 0;
-        const bNum = parseInt(b.stepNumber) || 0;
-        return aNum - bNum;
-      });
+      // step-number 정렬은 기본 순서 유지 (정렬 안 함)
+      // Step number는 렌더링 시 index + 1로 표시됨
+      return cloned;
     } else if (sortOrder === 'rank-number') {
       cloned.sort((a, b) => (a.rankNumber || 0) - (b.rankNumber || 0));
     } else if (sortOrder === 'major-process') {
       cloned.sort((a, b) => {
         const majorCmp = a.majorProcesses.localeCompare(b.majorProcesses);
-        if (majorCmp !== 0) return majorCmp;
-        const aNum = parseInt(a.stepNumber) || 0;
-        const bNum = parseInt(b.stepNumber) || 0;
-        return aNum - bNum;
+        return majorCmp;
       });
     }
-    
+
     return cloned;
   }, [rows, sortOrder]);
 
@@ -360,7 +355,7 @@ const ProcessTreeAnalysisTable: React.FC<ProcessTreeAnalysisTableProps> = ({
             </tr>
           </thead>
           <tbody>
-            {sortedRows.map(row => (
+            {sortedRows.map((row, index) => (
               <tr key={row.itemId} className="odd:bg-white even:bg-gray-50 hover:bg-blue-50">
                 <td className="px-3 py-1.5 text-sm text-gray-800">
                   <input
@@ -371,7 +366,7 @@ const ProcessTreeAnalysisTable: React.FC<ProcessTreeAnalysisTableProps> = ({
                   />
                 </td>
                 <td className="px-2 py-1.5 text-sm text-gray-800 text-center w-[70px]">
-                  {row.stepNumber || '-'}
+                  {index + 1}
                 </td>
                 <td className="px-2 py-1.5 text-sm text-gray-800 w-[180px]">
                   <div className="leading-tight">
