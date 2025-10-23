@@ -22,7 +22,7 @@ export interface AIPredictionResponse {
 }
 
 // 🎯 AI 모델 설정 타입
-export type AIModelType = 'gemini-2.0-flash' | 'gemini-1.5-flash';
+export type AIModelType = 'gemini-2.5-flash-lite' | 'gemini-2.5-flash' | 'gemini-2.0-flash';
 
 export interface AISettings {
   model: AIModelType;
@@ -33,18 +33,25 @@ export interface AISettings {
 
 // 🎯 AI 모델 정보
 export const AI_MODELS = {
-  'gemini-2.0-flash': {
-    name: 'Gemini 2.0 Flash',
-    description: '고성능 최신 모델',
-    cost: '표준',
+  'gemini-2.5-flash-lite': {
+    name: 'Gemini 2.5 Flash Lite',
+    description: '경량화된 최신 모델 (빠르고 경제적)',
+    cost: '저렴',
     performance: '우수',
+    speed: '매우 빠름'
+  },
+  'gemini-2.5-flash': {
+    name: 'Gemini 2.5 Flash',
+    description: '최신 고성능 모델 (2025)',
+    cost: '표준',
+    performance: '최고',
     speed: '빠름'
   },
-  'gemini-1.5-flash': {
-    name: 'Gemini 1.5 Flash',
-    description: '빠르고 경제적인 모델',
-    cost: '저렴',
-    performance: '표준',
+  'gemini-2.0-flash': {
+    name: 'Gemini 2.0 Flash',
+    description: '고성능 모델',
+    cost: '표준',
+    performance: '우수',
     speed: '빠름'
   }
 } as const;

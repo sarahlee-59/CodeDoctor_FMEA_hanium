@@ -123,10 +123,10 @@ CRITICAL: Respond with ONLY valid JSON. No markdown, no code blocks, no extra te
     const response = await fetchGeminiPrediction(
       prompt,
       apiKey,
-      request.modelName || 'gemini-1.5-flash',
+      request.modelName || 'gemini-2.5-flash-lite',
       'text',
       request.temperature || 0.7,
-      request.maxTokens || 1000
+      request.maxTokens || 4096
     );
     
     // 응답 파싱 (JSON 구조 처리)
@@ -241,7 +241,7 @@ CRITICAL: Respond with ONLY valid JSON. No markdown, no code blocks, no extra te
     return {
       suggestions,
       processingTime: Date.now(),
-      modelUsed: request.modelName || 'gemini-1.5-flash',
+      modelUsed: request.modelName || 'gemini-2.5-flash-lite',
       requestId: `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
     };
     
@@ -275,10 +275,10 @@ export async function processFailureModeRecommendationRequest(
     const response = await fetchGeminiPrediction(
       prompt,
       apiKey,
-      request.modelName || 'gemini-1.5-flash',
+      request.modelName || 'gemini-2.5-flash-lite',
       'text',
       request.temperature || 0.7,
-      request.maxTokens || 2000
+      request.maxTokens || 4096
     );
     
     // 응답 파싱 (간단한 추천 생성)
@@ -299,7 +299,7 @@ export async function processFailureModeRecommendationRequest(
     return {
       recommendations,
       processingTime: Date.now(),
-      modelUsed: request.modelName || 'gemini-1.5-flash',
+      modelUsed: request.modelName || 'gemini-2.5-flash-lite',
       requestId: `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
     };
     

@@ -113,10 +113,10 @@ export async function processAIPredictionRequest(
     const response = await fetchGeminiPrediction(
       prompt,
       apiKey,
-      request.modelName || 'gemini-1.5-flash',
+      request.modelName || 'gemini-2.5-flash-lite',
       'text',
       request.temperature || 0.7,
-      request.maxTokens || 2000
+      request.maxTokens || 4096
     );
 
     // 응답 파싱
@@ -125,7 +125,7 @@ export async function processAIPredictionRequest(
     return {
       examples,
       processingTime: Date.now(),
-      modelUsed: request.modelName || 'gemini-1.5-flash',
+      modelUsed: request.modelName || 'gemini-2.5-flash-lite',
       requestId: `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
     } as AIPredictionResponse;
     

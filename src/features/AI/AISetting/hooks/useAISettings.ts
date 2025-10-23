@@ -5,9 +5,9 @@ const AI_SETTINGS_KEY = 'fmea_ai_settings';
 
 // 🎯 기본 AI 설정 (환경변수 우선)
 const DEFAULT_AI_SETTINGS: AISettings = {
-  model: (import.meta.env.VITE_AI_DEFAULT_MODEL as any) || 'gemini-2.0-flash',
+  model: (import.meta.env.VITE_AI_DEFAULT_MODEL as any) || 'gemini-2.5-flash-lite',
   temperature: parseFloat(import.meta.env.VITE_AI_DEFAULT_TEMPERATURE || '0.7'),
-  maxTokens: parseInt(import.meta.env.VITE_AI_DEFAULT_MAX_TOKENS || '2000'),
+  maxTokens: parseInt(import.meta.env.VITE_AI_DEFAULT_MAX_TOKENS || '4096'),
   deidentify: import.meta.env.VITE_AI_DEFAULT_DEIDENTIFY === 'true'
 };
 
