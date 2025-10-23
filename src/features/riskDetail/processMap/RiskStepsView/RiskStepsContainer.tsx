@@ -1,21 +1,21 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { FiFolder, FiX, FiSearch } from 'react-icons/fi';
+import { FiFolder, FiSearch, FiX } from 'react-icons/fi';
 import { CreateConfirmModal, DeleteConfirmModal, UpdateConfirmModal } from '../../../../shared/ui/Modal';
 import {
   generateStepGroupId,
   generateStepId
 } from '../../../../shared/utils/flatItemIdGenerator';
-import type { RiskStepsViewProps, RiskStepNode } from '../../_types/types';
-import RiskStepsView, { type RiskStepsViewRef } from './RiskStepsView';
+import type { RiskStepNode, RiskStepsViewProps } from '../../_types/types';
 import { RiskStepEditManager, type EditManagerCallbacks } from '../managers/RiskStepEditManager';
+import RiskStepsView, { type RiskStepsViewRef } from './RiskStepsView';
 
-import { useRiskStepSearchManager } from '../managers/RiskStepSearchManager';
-import { useRiskStepTreeDataManager } from '../managers/RiskStepTreeDataManager';
-import { getFMEAItemById } from '../../../../entities/fmeaData';
-import { addFlatItem, getFlatItemsForRiskGroup, deleteFlatItem } from '../../../../entities/flatItem/api';
+import { addFlatItem, deleteFlatItem, getFlatItemsForRiskGroup } from '../../../../entities/flatItem/api';
+import { getFMEAItemByFlatItemId } from '../../../../entities/fmeaData';
 import { MajorProcessModal } from '../../../../features/AI/AISuggestion';
 import { applyConsistentPrefixToFlatItems } from '../../../../shared/utils/prefixManager';
+import { useRiskStepSearchManager } from '../managers/RiskStepSearchManager';
+import { useRiskStepTreeDataManager } from '../managers/RiskStepTreeDataManager';
 
 const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({ 
   flatItems, 
@@ -44,13 +44,13 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
 
 
   // Manager instances
-  const [treeDataManager] = useRiskStepTreeDataManager(riskGroupId || null, (event) => {
+  const [treeDataManager] = useRiskStepTreeDataManager(riskGroupId || null, () => {
     if (onDataUpdate) {
       onDataUpdate();
     }
   });
 
-  const [searchManager] = useRiskStepSearchManager((searchState) => {
+  const [searchManager] = useRiskStepSearchManager(() => {
     // Search state changed
   });
 
@@ -58,27 +58,29 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
 
   const editManagerCallbacks: EditManagerCallbacks = {
     onNodeCreate: (nodeId: string, finalTitle: string) => {
-      
+      // 🎯 현재 확장 상태 저장
+      const previousExpandedIds = new Set(expandedIds);
+
       // 임시 노드를 실제 노드로 변환
       const updateNodeInTree = (nodes: RiskStepNode[]): RiskStepNode[] => {
         return nodes.map(node => {
           if (node.id === nodeId) {
             // 실제 ID 생성
-            const realId = node.isFolder ? 
-              generateStepGroupId() : 
+            const realId = node.isFolder ?
+              generateStepGroupId() :
               generateStepId(riskGroupId!);
-            
-            
+
+
             const updatedNode = {
               ...node,
               id: realId,
               name: finalTitle,
               newContent: undefined // newContent 플래그 제거
             };
-            
+
             // FlatItem으로 저장
-            const saved = treeDataManager.updateNode(realId, updatedNode);
-            
+            treeDataManager.updateNode(realId, updatedNode);
+
             return updatedNode;
           } else if (node.children) {
             return {
@@ -89,13 +91,16 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
           return node;
         });
       };
-      
+
       const updatedData = updateNodeInTree(data);
       const numberedData = treeDataManager.assignAutoNumbers(updatedData);
       setData(numberedData);
-      
-      const saveResult = treeDataManager.saveTreeData(numberedData);
-      
+
+      treeDataManager.saveTreeData(numberedData);
+
+      // 🎯 확장 상태 복원
+      setExpandedIds(previousExpandedIds);
+
       // 새로운 노드 추가 후 ProcessFlowChart에 즉시 반영
       if (onDataUpdate) {
         setTimeout(() => {
@@ -104,6 +109,9 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       }
     },
     onNodeUpdate: (nodeId: string, newName: string) => {
+      // 🎯 현재 확장 상태 저장
+      const previousExpandedIds = new Set(expandedIds);
+
       // 노드 이름 업데이트
       const updateNodeName = (nodes: RiskStepNode[]): RiskStepNode[] => {
         return nodes.map(node => {
@@ -114,10 +122,10 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
             const cleanValue = newName.trim() || 'Untitled';
             const updatedName = numberPart ? `${numberPart}${cleanValue}` : cleanValue;
             const updatedNode = { ...node, name: updatedName };
-            
+
             // FlatItem 업데이트
-            const updateResult = treeDataManager.updateNode(nodeId, { name: updatedName });
-            
+            treeDataManager.updateNode(nodeId, { name: updatedName });
+
             return updatedNode;
           } else if (node.children) {
             return { ...node, children: updateNodeName(node.children) };
@@ -129,9 +137,12 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       const updatedData = updateNodeName(data);
       const numberedData = treeDataManager.assignAutoNumbers(updatedData);
       setData(numberedData);
-      
-      const saveResult = treeDataManager.saveTreeData(numberedData);
-      
+
+      treeDataManager.saveTreeData(numberedData);
+
+      // 🎯 확장 상태 복원
+      setExpandedIds(previousExpandedIds);
+
       // 노드 업데이트 후 ProcessFlowChart에 즉시 반영
       if (onDataUpdate) {
         setTimeout(() => {
@@ -140,7 +151,9 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
       }
     },
     onNodeDelete: (nodeId: string) => {
-      
+      // 🎯 현재 확장 상태 저장
+      const previousExpandedIds = new Set(expandedIds);
+
       // RiskStepNode에서 노드 제거
       const deleteNodeFromTree = (nodes: RiskStepNode[]): RiskStepNode[] => {
         return nodes.filter(node => node.id !== nodeId).map(node => ({
@@ -148,15 +161,16 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
           children: node.children ? deleteNodeFromTree(node.children) : []
         }));
       };
-      
+
       // FlatItem에서도 삭제 (자식 노드들도 재귀적으로 삭제)
       deleteFlatItem(nodeId);
-      
+
       const newData = deleteNodeFromTree(data);
+      // 🎯 삭제 후 order를 순차적으로 재할당 (1, 2, 3 형태 유지)
       const numberedData = treeDataManager.assignAutoNumbers(newData);
       setData(numberedData);
       treeDataManager.saveTreeData(numberedData);
-      
+
       // 삭제 이벤트 발생 (Flow Visualization에 즉시 반영)
       window.dispatchEvent(new CustomEvent('flatItemDeleted', {
         detail: {
@@ -164,15 +178,20 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
           riskGroupId: riskGroupId
         }
       }));
-      
+
       // 🎯 삭제 후 데이터 다시 로드하여 UI에 반영
       if (riskGroupId) {
         const items = getFlatItemsForRiskGroup(riskGroupId);
-        const consistentFlatItems = applyConsistentPrefixToFlatItems(items);
+        // ⚠️ 접두사 일관성 적용 비활성화: applyConsistentPrefixToFlatItems 함수가 root만 반환하는 버그가 있음
+        const consistentFlatItems = items; // applyConsistentPrefixToFlatItems(items);
         const treeData = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
-        setData(treeData);
+        setData(treeData.data || []);
       }
-      
+
+      // 🎯 확장 상태 복원 (삭제된 노드 제외)
+      previousExpandedIds.delete(nodeId);
+      setExpandedIds(previousExpandedIds);
+
       // ? 노드 삭제 후 ProcessFlowChart에 즉시 반영
       if (onDataUpdate) {
         setTimeout(() => {
@@ -225,6 +244,31 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
     };
   }, []);
 
+  // 🎯 flatItemAdded 이벤트 리스너 추가 (AI Suggestion으로 추가된 항목 반영)
+  useEffect(() => {
+    const handleFlatItemAdded = (event: CustomEvent) => {
+      console.log('🎯 flatItemAdded 이벤트 수신:', event.detail);
+      const { parentId } = event.detail;
+
+      // 데이터 다시 로드
+      if (riskGroupId) {
+        const items = getFlatItemsForRiskGroup(riskGroupId);
+        const treeData = treeDataManager.convertFlatItemsToTreeData(items);
+        setData(treeData.data || []);
+
+        // 🎯 부모 폴더 확장 (새로 추가된 항목을 보이게 함)
+        if (parentId) {
+          setExpandedIds(prev => new Set([...prev, parentId]));
+        }
+      }
+    };
+
+    window.addEventListener('flatItemAdded', handleFlatItemAdded as EventListener);
+    return () => {
+      window.removeEventListener('flatItemAdded', handleFlatItemAdded as EventListener);
+    };
+  }, [riskGroupId, treeDataManager]);
+
   // Load initial data
   useEffect(() => {
     if (!riskGroupId) {
@@ -243,49 +287,18 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
     }
 
     try {
-
-      const loadResult = treeDataManager.loadTreeData();
+      // 🎯 항상 props의 flatItems를 우선 사용 (localStorage 로드는 사용하지 않음)
+      // ⚠️ 접두사 일관성 적용 비활성화: applyConsistentPrefixToFlatItems 함수가 root만 반환하는 버그가 있음
+      const consistentFlatItems = flatItems;
       
-      if (loadResult.success && loadResult.data && Array.isArray(loadResult.data) && loadResult.data.length > 0) {
-
-        // 🎯 localStorage 데이터에도 접두사 일관성 적용
-        try {
-          // TreeData를 FlatItems로 변환
-          const flatItemsFromTree = treeDataManager.convertTreeDataToFlatItems(loadResult.data);
-          
-          // 접두사 일관성 적용
-          const consistentFlatItems = applyConsistentPrefixToFlatItems(flatItemsFromTree);
-          
-          // 다시 TreeData로 변환
-          const conversionResult = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
-          if (conversionResult.success && conversionResult.data) {
-            setData(conversionResult.data);
-            treeDataManager.saveTreeData(conversionResult.data);
-          } else {
-            setData(loadResult.data);
-          }
-        } catch (error) {
-          setData(loadResult.data);
-        }
-      } else {  
-        // 🎯 접두사 일관성 적용
-        let consistentFlatItems;
-        try {
-          consistentFlatItems = applyConsistentPrefixToFlatItems(flatItems);
-        } catch (error) {
-          consistentFlatItems = flatItems; // fallback to original
-        }
-        
-        // Use consistent flatItems
-        const conversionResult = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
-        
-        if (conversionResult.success && conversionResult.data && Array.isArray(conversionResult.data)) {
-          // 🎯 assignAutoNumbers 호출 제거 - 접두사 일관성만 적용
-          setData(conversionResult.data);
-          treeDataManager.saveTreeData(conversionResult.data);
-        } else {
-          setData([]);
-        }
+      // FlatItems를 TreeData로 변환
+      const conversionResult = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
+      
+      if (conversionResult.success && conversionResult.data && Array.isArray(conversionResult.data)) {
+        setData(conversionResult.data);
+      } else {
+        console.error('Tree conversion failed:', conversionResult.error);
+        setData([]);
       }
     } catch (error) {
       setData([]);
@@ -493,16 +506,32 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
   };
 
   const handleNodeMove = (draggedId: string, targetId: string, position: 'before' | 'after' | 'inside') => {
+    console.log('📦 [CONTAINER] handleNodeMove called', {
+      draggedId,
+      targetId,
+      position,
+      dataLength: data.length
+    });
+
     const result = treeDataManager.moveNode(draggedId, targetId, position, data);
+
+    console.log('📦 [CONTAINER] moveNode result', {
+      success: result.success,
+      hasUpdatedData: !!result.updatedData
+    });
+
     if (result.success && result.updatedData) {
+      console.log('✅ [CONTAINER] Updating data');
       setData(result.updatedData);
-      
+
       // ? 드래그&드롭 후 상위 컴포넌트에 데이터 변경 알림
       if (onDataUpdate) {
         setTimeout(() => {
           onDataUpdate();
         }, 100);
       }
+    } else {
+      console.log('❌ [CONTAINER] Move failed or no updated data');
     }
   };
 
@@ -876,9 +905,13 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
               }}
               onNodeClick={(node: RiskStepNode) => {
                 setSelectedNodeId(node.id);
-                if (!(node as any).isFolder) {
+                if (!node.isFolder) {
                   // FMEA 데이터가 있는지 확인하고 Modal 열기
-                  const fmeaData = getFMEAItemById(node.id);
+                  // 먼저 node에 포함된 fmeaData를 확인하고, 없으면 API에서 조회 (FlatItem ID로 검색)
+                  let fmeaData = node.fmeaData;
+                  if (!fmeaData) {
+                    fmeaData = getFMEAItemByFlatItemId(node.id);
+                  }
                   if (fmeaData) {
                     editManager.toggleFailureModeInfo(node.id);
                   }
@@ -1030,26 +1063,13 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
           onApply={(newTitle: string) => {
             if (!riskGroupId) return;
             try {
-              // 기존 Major Process들의 최대 번호 찾기
-              const existingMajorProcesses = data.filter(item => item.isFolder && !item.parentId);
-              const maxNumber = existingMajorProcesses.reduce((max, item) => {
-                const match = item.name.match(/^(\d+)\s*-\s*/);
-                if (match) {
-                  const num = parseInt(match[1], 10);
-                  return Math.max(max, num);
-                }
-                return max;
-              }, 0);
-              
-              // 다음 번호로 접두사 생성
-              const nextNumber = maxNumber + 1;
-              const prefixedTitle = `${nextNumber} - ${newTitle}`;
-              
+              // AI Prediction으로 추가되는 Major Process는 인덱싱 번호 없이 제목만 사용
+
               // 새 Major Process 추가 (level 0, isFolder: true)
               addFlatItem(
                 riskGroupId,
                 null, // parentId는 null (최상위)
-                prefixedTitle,
+                newTitle, // 인덱싱 번호 없이 제목만 사용
                 true // isFolder
               );
               
@@ -1059,7 +1079,7 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
                 detail: {
                   newItem: {
                     id: `temp_${Date.now()}`,
-                    name: prefixedTitle,
+                    name: newTitle,
                     isFolder: true,
                     parentId: null
                   },
@@ -1070,9 +1090,10 @@ const RiskStepsContainer: React.FC<RiskStepsViewProps> = ({
               // 데이터 다시 로드하여 UI에 반영
               if (riskGroupId) {
                 const items = getFlatItemsForRiskGroup(riskGroupId);
-                const consistentFlatItems = applyConsistentPrefixToFlatItems(items);
+                // ⚠️ 접두사 일관성 적용 비활성화: applyConsistentPrefixToFlatItems 함수가 root만 반환하는 버그가 있음
+                const consistentFlatItems = items; // applyConsistentPrefixToFlatItems(items);
                 const treeData = treeDataManager.convertFlatItemsToTreeData(consistentFlatItems);
-                setData(treeData);
+                setData(treeData.data || []);
               }
               
               if (onDataUpdate) {

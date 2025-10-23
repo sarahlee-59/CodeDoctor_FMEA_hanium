@@ -9,7 +9,9 @@ const FLAT_ITEMS_STORAGE_KEY = 'flat_items';
 export function getFlatItemsFromStorage(): FlatItem[] {
   try {
     const storedItems = localStorage.getItem(FLAT_ITEMS_STORAGE_KEY);
-    return storedItems ? JSON.parse(storedItems) : [];
+    const parsedItems = storedItems ? JSON.parse(storedItems) : [];
+    
+    return parsedItems;
   } catch (error) {
     console.error('Failed to load flat items from storage:', error);
     return [];
@@ -26,7 +28,9 @@ export function saveFlatItemsToStorage(flatItems: FlatItem[]): void {
 
 export function getFlatItemsForRiskGroup(riskGroupId: number): FlatItem[] {
   const allItems = getFlatItemsFromStorage();
-  return allItems.filter(item => item.riskGroupId === riskGroupId);
+  const filteredItems = allItems.filter(item => item.riskGroupId === riskGroupId);
+  
+  return filteredItems;
 }
 
 // ? 특정 레벨을 사용하는 FlatItem들을 가져오는 함수
@@ -42,6 +46,10 @@ export function getFlatItemCountByLevel(level: number): number {
 }
 
 export function addFlatItem(riskGroupId: number, parentId: string | null, name: string, isFolder: boolean): FlatItem {
+  console.log('🔍 === addFlatItem 디버깅 ===');
+  console.log('Input parameters:', { riskGroupId, parentId, name, isFolder });
+  console.log('riskGroupId type:', typeof riskGroupId);
+  
   const id = isFolder ? generateFolderId() : generateFailureModeId(riskGroupId);
   const timestamp = getCurrentTimestamp();
   
@@ -50,8 +58,11 @@ export function addFlatItem(riskGroupId: number, parentId: string | null, name: 
   let level = 0;
   if (parentId) {
     const parent = allItems.find(item => item.id === parentId);
+    console.log('Parent found:', parent);
     level = parent ? parent.level + 1 : 0;
   }
+  
+  console.log('Calculated level:', level);
   
   // 같은 부모의 자식들 중 최대 order 찾기
   const siblings = allItems.filter(item => item.riskGroupId === riskGroupId && item.parentId === parentId);
@@ -87,9 +98,18 @@ export function addFlatItem(riskGroupId: number, parentId: string | null, name: 
     updatedAt: timestamp
   };
   
-  const updatedItems = [...allItems, newItem];
-  saveFlatItemsToStorage(updatedItems);
+  console.log('Created new item:', newItem);
+  console.log('New item riskGroupId type:', typeof newItem.riskGroupId);
   
+  const updatedItems = [...allItems, newItem];
+  console.log('Updated items length:', updatedItems.length);
+  saveFlatItemsToStorage(updatedItems);
+
+  // FlatItem 추가 이벤트 발생
+  window.dispatchEvent(new CustomEvent('flatItemAdded', {
+    detail: { newItem, parentId }
+  }));
+
   return newItem;
 }
 
@@ -110,8 +130,14 @@ export function updateFlatItem(itemId: string, updates: Partial<FlatItem>): Flat
     updatedItem,
     ...allItems.slice(itemIndex + 1)
   ];
-  
+
   saveFlatItemsToStorage(updatedItems);
+
+  // FlatItem 업데이트 이벤트 발생
+  window.dispatchEvent(new CustomEvent('flatItemUpdated', {
+    detail: { itemId, updatedItem }
+  }));
+
   return updatedItem;
 }
 
@@ -133,10 +159,15 @@ export function deleteFlatItem(itemId: string): boolean {
   
   const childIds = findAllChildren(itemId);
   const idsToDelete = [itemId, ...childIds];
-  
+
   const filteredItems = allItems.filter(item => !idsToDelete.includes(item.id));
   saveFlatItemsToStorage(filteredItems);
-  
+
+  // FlatItem 삭제 이벤트 발생
+  window.dispatchEvent(new CustomEvent('flatItemDeleted', {
+    detail: { itemId, deletedIds: idsToDelete }
+  }));
+
   return true;
 }
 

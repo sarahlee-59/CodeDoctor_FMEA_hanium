@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { listDistinctEffectsForRiskGroup, searchFMEAByEffect } from '../../../entities/fmeaData/api';
+import MotionModal from '../../../shared/ui/MotionModal';
 
 interface EffectPickerModalProps {
   isOpen: boolean;

@@ -1,4 +1,3 @@
-import React from 'react';
 import Layout from '../../app/layout';
 import LoginForm from '../../features/auth/ui/LoginForm';
 import bgImage from '../../assets/bg4.png';

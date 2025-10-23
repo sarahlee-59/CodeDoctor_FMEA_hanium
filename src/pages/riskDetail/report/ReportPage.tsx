@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { FiUser, FiCalendar, FiBarChart, FiMap, FiFileText, FiMessageSquare } from 'react-icons/fi';
@@ -16,7 +16,7 @@ import CommentsSection from '../../../features/report/ui/CommentsSection';
 import { generateResidualRiskMatrix, calculateResidualRiskSummary } from '../../../features/report/model/reportUtils';
 
 // Import types
-import type { RiskMatrixData, ResidualRiskSummary } from '../../../features/report/types';
+// import type { RiskMatrixData, ResidualRiskSummary } from '../../../features/report/types';
 
 // Import API functions
 import { getRiskGroupById } from '../../../entities/riskGroup/api';
@@ -43,11 +43,11 @@ export default function ReportPage() {
   });
 
   // Flat Items ������ ��ȸ
-  const { data: flatItems } = useQuery({
-    queryKey: ['flatItems', riskGroupId],
-    queryFn: () => getFlatItemsForRiskGroup(Number(riskGroupId)),
-    enabled: !!riskGroupId
-  });
+  // const { data: flatItems } = useQuery({
+  //   queryKey: ['flatItems', riskGroupId],
+  //   queryFn: () => getFlatItemsForRiskGroup(Number(riskGroupId)),
+  //   enabled: !!riskGroupId
+  // });
 
   // Residual Risk Matrix ������ ����
   const residualRiskMatrix = generateResidualRiskMatrix(Number(riskGroupId));

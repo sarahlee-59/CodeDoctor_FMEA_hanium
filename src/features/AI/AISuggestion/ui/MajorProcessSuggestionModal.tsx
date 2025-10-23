@@ -86,42 +86,42 @@ const applyPrefix = (baseName: string, suggestion: string) => {
  * @param parentName 부모 노드 이름 (prefix 용)
  * @param isChild true면 자식 노드, false면 형제 노드
  */
-const getNextPrefix = (
-  siblings: { name: string }[],
-  parentName: string | null,
-  isChild: boolean
-): string => {
-  if (isChild && parentName) {
-    // 부모 prefix + .N (Steps용)
-    const parentPrefix = extractPrefixNumber(parentName) || "1";
+// const getNextPrefix = (
+//   siblings: { name: string }[],
+//   parentName: string | null,
+//   isChild: boolean
+// ): string => {
+//   if (isChild && parentName) {
+//     // 부모 prefix + .N (Steps용)
+//     const parentPrefix = extractPrefixNumber(parentName) || "1";
     
-    // 자식들 중 가장 큰 번호 찾기 (기존 목업 데이터 고려)
-    const childNumbers = siblings
-      .map((s) => extractPrefixNumber(s.name))
-      .filter(Boolean)
-      .map((p) => {
-        const parts = p!.split(".");
-        // 2단계 접두사인 경우 (1.1, 1.2 등) 마지막 숫자 사용
-        return parseInt(parts[parts.length - 1], 10);
-      });
+//     // 자식들 중 가장 큰 번호 찾기 (기존 목업 데이터 고려)
+//     const childNumbers = siblings
+//       .map((s) => extractPrefixNumber(s.name))
+//       .filter(Boolean)
+//       .map((p) => {
+//         const parts = p!.split(".");
+//         // 2단계 접두사인 경우 (1.1, 1.2 등) 마지막 숫자 사용
+//         return parseInt(parts[parts.length - 1], 10);
+//       });
 
-    // 기존 목업 데이터의 최대 번호를 고려하여 다음 번호 생성
-    const maxExistingNumber = childNumbers.length > 0 ? Math.max(...childNumbers) : 0;
+//     // 기존 목업 데이터의 최대 번호를 고려하여 다음 번호 생성
+//     const maxExistingNumber = childNumbers.length > 0 ? Math.max(...childNumbers) : 0;
     
-    // 목업 데이터가 있는 경우, 기존 최대 번호보다 큰 번호로 시작
-    // 예: 기존에 1.1, 1.2가 있으면 1.3부터 시작
-    const next = maxExistingNumber + 1;
-    return `${parentPrefix}.${next}`;
-  } else {
-    // 형제들 중 가장 큰 최상위 번호 (Major Process용)
-    const nums = siblings
-      .map((s) => extractPrefixNumber(s.name))
-      .filter(Boolean)
-      .map((p) => parseInt(p!.split(".")[0], 10));
-    const next = nums.length > 0 ? Math.max(...nums) + 1 : 1;
-    return `${next}`;
-  }
-};
+//     // 목업 데이터가 있는 경우, 기존 최대 번호보다 큰 번호로 시작
+//     // 예: 기존에 1.1, 1.2가 있으면 1.3부터 시작
+//     const next = maxExistingNumber + 1;
+//     return `${parentPrefix}.${next}`;
+//   } else {
+//     // 형제들 중 가장 큰 최상위 번호 (Major Process용)
+//     const nums = siblings
+//       .map((s) => extractPrefixNumber(s.name))
+//       .filter(Boolean)
+//       .map((p) => parseInt(p!.split(".")[0], 10));
+//     const next = nums.length > 0 ? Math.max(...nums) + 1 : 1;
+//     return `${next}`;
+//   }
+// };
 
 /** 메이저 제목 제안 기본 휴리스틱 백업 */
 const fallbackTitles = (title: string): string[] => {
@@ -251,40 +251,26 @@ const MajorProcessSuggestionModal: React.FC<MajorProcessSuggestionModalProps> = 
   };
 
 
-  // B: 하위 Step 추가 (번호 프리픽스 자동 계산)
+  // B: 하위 Step 추가 (번호 없이 제목만 사용)
   const addChildStep = (suggestion: string) => {
     try {
-      // 자식 노드들의 prefix 자동 계산
-      const flatItems = getFlatItemsForRiskGroup(riskGroupId);
-      const children = flatItems.filter(
-        (item: any) => item.parentId === target.id && item.level === target.level + 1
-      );
-      
-      // 부모의 순수한 접두사만 사용 (중복 방지)
-      const parentPrefix = extractPrefixNumber(target.name) || "1";
-      const childNumbers = children
-        .map((s) => extractPrefixNumber(s.name))
-        .filter(Boolean)
-        .map((p) => parseInt(p!.split(".").pop()!, 10));
-      
-      const next = childNumbers.length > 0 ? Math.max(...childNumbers) + 1 : 1;
-      const prefix = `${parentPrefix}.${next}`;
-      const newName = `${prefix} - ${suggestion}`;
-      
-      console.log('🔄 하위 Step 추가:', { suggestion, newName, parentId: target.id });
-      
+      // suggestion에서 기존 prefix 제거 (있다면)
+      const cleanedSuggestion = suggestion.replace(/^\s*[\d.]+\s*-\s*/, "").trim();
+
+      console.log('🔄 하위 Step 추가:', { suggestion: cleanedSuggestion, parentId: target.id });
+
       const newItem = addFlatItem(
         riskGroupId,
         target.id,
-        newName,
+        cleanedSuggestion,
         true
       );
-      
+
       if (newItem) {
         console.log('✅ 하위 Step 추가 완료:', newItem);
         // 즉시 UI 반영을 위한 이벤트 발생
-        window.dispatchEvent(new CustomEvent('flatItemAdded', { 
-          detail: { newItem, parentId: target.id } 
+        window.dispatchEvent(new CustomEvent('flatItemAdded', {
+          detail: { newItem, parentId: target.id }
         }));
         onAfterApply?.({ expandId: target.id });
       } else {

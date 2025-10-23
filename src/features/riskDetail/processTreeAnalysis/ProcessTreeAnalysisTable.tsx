@@ -4,7 +4,6 @@ import { getFlatItemsForRiskGroup } from '../../../entities/flatItem';
 import type { FMEAItem } from '../../../entities/fmeaData';
 import { getFMEAItemsForRiskGroup } from '../../../entities/fmeaData';
 import Dropdown from '../../../shared/ui/Dropdown';
-import { extractIndexNo } from '../../../shared/utils/flatItemIdGenerator';
 import type { FaultAnalysisColumnConfig, FaultAnalysisRow, FaultGateType } from '../_types/types';
 import { useProcessTreeConfig } from './processTreeStorage';
 
@@ -57,15 +56,40 @@ const columns: FaultAnalysisColumnConfig[] = [
   { key: 'rankNumber', label: 'Rank', align: 'center' },
 ];
 
-const ProcessTreeAnalysisTable: React.FC<ProcessTreeAnalysisTableProps> = ({ 
-  riskGroupId, 
+const ProcessTreeAnalysisTable: React.FC<ProcessTreeAnalysisTableProps> = ({
+  riskGroupId,
   riskId,
-  maxHeightClass, 
-  onSelectionChange 
+  maxHeightClass,
+  onSelectionChange
 }) => {
   const effectiveRiskGroupId = (riskGroupId ?? riskId)!;
   const { config } = useProcessTreeConfig(effectiveRiskGroupId);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  // Storage 변경 감지를 위한 이벤트 리스너
+  useEffect(() => {
+    const handleStorageChange = () => {
+      setRefreshTrigger(prev => prev + 1);
+    };
+
+    // FlatItem이나 FMEAItem이 추가/수정/삭제될 때 발생하는 이벤트 리스너
+    window.addEventListener('flatItemAdded', handleStorageChange);
+    window.addEventListener('flatItemUpdated', handleStorageChange);
+    window.addEventListener('flatItemDeleted', handleStorageChange);
+    window.addEventListener('fmeaItemAdded', handleStorageChange);
+    window.addEventListener('fmeaItemUpdated', handleStorageChange);
+    window.addEventListener('fmeaItemDeleted', handleStorageChange);
+
+    return () => {
+      window.removeEventListener('flatItemAdded', handleStorageChange);
+      window.removeEventListener('flatItemUpdated', handleStorageChange);
+      window.removeEventListener('flatItemDeleted', handleStorageChange);
+      window.removeEventListener('fmeaItemAdded', handleStorageChange);
+      window.removeEventListener('fmeaItemUpdated', handleStorageChange);
+      window.removeEventListener('fmeaItemDeleted', handleStorageChange);
+    };
+  }, []);
 
   // config 객체의 참조를 안정화하여 useMemo 의존성 문제 해결
   const memoizedNodes = useMemo(() => config?.nodes, [config?.nodes]);
@@ -171,13 +195,14 @@ const ProcessTreeAnalysisTable: React.FC<ProcessTreeAnalysisTableProps> = ({
         }
       }
 
-      const displayLabel = memoizedNodes?.[item.id]?.customLabel || 
-        item.fmeaData?.potentialFailureModes || 
+      const displayLabel = memoizedNodes?.[item.id]?.customLabel ||
+        item.fmeaData?.potentialFailureModes ||
         item.name || '';
 
       return {
         itemId: item.id,
-        stepNumber: String(item.stepOrder ?? extractIndexNo(item.id) ?? '0'),
+        // stepNumber는 렌더링 시 index + 1로 계산됨
+        stepNumber: '',
         majorProcesses: findMajorProcessName(item, flatItemsWithFMEA),
         step: findStepName(item, flatItems),
         failureMode: displayLabel,
@@ -185,14 +210,15 @@ const ProcessTreeAnalysisTable: React.FC<ProcessTreeAnalysisTableProps> = ({
         avgS: item.fmeaData?.avgS ?? 1,
         avgD: item.fmeaData?.avgD ?? 1,
         avgRPN: item.fmeaData?.avgRPN ?? 1,
-        rankNumber: item.fmeaData?.rankNumber ?? 0,
+        rankNumber: item.fmeaData?.rankNumber ?? 1,
         gateType,
         notes: item.fmeaData?.notes ?? '',
       };
     });
 
     return result;
-  }, [effectiveRiskGroupId, memoizedNodes, memoizedSteps]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effectiveRiskGroupId, memoizedNodes, memoizedSteps, refreshTrigger]);
 
   const sortOptions = [
     { value: 'step-number', label: 'Step Number' },
@@ -205,25 +231,20 @@ const ProcessTreeAnalysisTable: React.FC<ProcessTreeAnalysisTableProps> = ({
 
   const sortedRows = useMemo(() => {
     const cloned = [...rows];
-    
+
     if (sortOrder === 'step-number') {
-      cloned.sort((a, b) => {
-        const aNum = parseInt(a.stepNumber) || 0;
-        const bNum = parseInt(b.stepNumber) || 0;
-        return aNum - bNum;
-      });
+      // step-number 정렬은 기본 순서 유지 (정렬 안 함)
+      // Step number는 렌더링 시 index + 1로 표시됨
+      return cloned;
     } else if (sortOrder === 'rank-number') {
       cloned.sort((a, b) => (a.rankNumber || 0) - (b.rankNumber || 0));
     } else if (sortOrder === 'major-process') {
       cloned.sort((a, b) => {
         const majorCmp = a.majorProcesses.localeCompare(b.majorProcesses);
-        if (majorCmp !== 0) return majorCmp;
-        const aNum = parseInt(a.stepNumber) || 0;
-        const bNum = parseInt(b.stepNumber) || 0;
-        return aNum - bNum;
+        return majorCmp;
       });
     }
-    
+
     return cloned;
   }, [rows, sortOrder]);
 
@@ -334,7 +355,7 @@ const ProcessTreeAnalysisTable: React.FC<ProcessTreeAnalysisTableProps> = ({
             </tr>
           </thead>
           <tbody>
-            {sortedRows.map(row => (
+            {sortedRows.map((row, index) => (
               <tr key={row.itemId} className="odd:bg-white even:bg-gray-50 hover:bg-blue-50">
                 <td className="px-3 py-1.5 text-sm text-gray-800">
                   <input
@@ -345,7 +366,7 @@ const ProcessTreeAnalysisTable: React.FC<ProcessTreeAnalysisTableProps> = ({
                   />
                 </td>
                 <td className="px-2 py-1.5 text-sm text-gray-800 text-center w-[70px]">
-                  {row.stepNumber || '-'}
+                  {index + 1}
                 </td>
                 <td className="px-2 py-1.5 text-sm text-gray-800 w-[180px]">
                   <div className="leading-tight">

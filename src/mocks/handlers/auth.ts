@@ -5,7 +5,8 @@ import { mockUsers } from '../data/users';
 export const authHandlers = [
   // 로그인 API
   http.post('/api/auth/login', async ({ request }) => {
-    const { username, password } = await request.json();
+    const body = await request.json() as { username: string; password: string };
+    const { username, password } = body;
     
     // Mockup 로그인 로직
     const user = mockUsers.find(u => u.username === username);

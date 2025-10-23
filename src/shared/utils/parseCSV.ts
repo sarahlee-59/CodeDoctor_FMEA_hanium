@@ -2,17 +2,42 @@ import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 import type { FlatItem } from '../../entities/flatItem';
 import type { FMEAItem } from '../../entities/fmeaData';
-import type { TreeNodeData } from '../types/tree';
-import { 
-  generateFolderId,
-  generateFailureModeId,
-  generateUCID,
-  setMaxIndexNo
-} from './flatItemIdGenerator';
-import { 
-  getFMEAItemsFromStorage, 
-  saveFMEAItemsToStorage 
+// import type { TreeNodeData } from '../types/tree';
+import {
+  getFMEAItemsFromStorage,
+  saveFMEAItemsToStorage
 } from '../../entities/fmeaData';
+import {
+  generateFailureModeId
+  // generateUCID,
+  // setMaxIndexNo
+  ,
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  generateFolderId
+} from './flatItemIdGenerator';
 
 // CSV 파일 파싱 함수
 const parseCSV = (file: File, riskGroupId?: number): Promise<any[]> => {
@@ -84,189 +109,139 @@ interface CSVRawData {
 }
 
 // 🎯 1단계: 원시 데이터를 FMEA 항목으로 매핑
-const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): any[] => {
+const mapRawDataToFMEAItems = (rawData: CSVRawData[], _riskGroupId?: number): any[] => {
   
-  // 유효한 데이터만 필터링 (step이 있는 항목만)
-  const validData = rawData.filter((item: CSVRawData) => 
-    item['Step'] && typeof item['Step'] === 'string' && item['Step'].trim()
+  if (rawData.length === 0) return [];
+  
+  // 🎯 컬럼명 자동 감지
+  const firstRow = rawData[0];
+  const columnKeys = Object.keys(firstRow);
+  
+  // Major Process 컬럼 감지
+  const majorProcessKey = columnKeys.find(key => 
+    key.toLowerCase().includes('major') && key.toLowerCase().includes('process')
+  ) || columnKeys.find(key => 
+    key.toLowerCase() === 'process' || key.toLowerCase() === 'processes'
+  ) || 'Major Processes';
+  
+  // Step 컬럼 감지
+  const stepKey = columnKeys.find(key => 
+    key.toLowerCase() === 'step' && !key.toLowerCase().includes('sub')
+  ) || 'Step';
+  
+  // SubStep 컬럼 감지
+  const subStepKey = columnKeys.find(key => 
+    key.toLowerCase().includes('sub') && key.toLowerCase().includes('step')
   );
   
+  // Failure Mode 컬럼 감지
+  const failureModeKey = columnKeys.find(key => 
+    key.toLowerCase().includes('failure') && key.toLowerCase().includes('mode')
+  ) || 'Potential Failure Modes';
   
-  // Step # 컬럼 자동 감지
-  let stepNumberColumn: string | null = null;
-  if (validData.length > 0) {
-    const firstItem = validData[0];
-    const possibleKeys = Object.keys(firstItem).filter(key => 
-      key.toLowerCase().includes('step') && 
-      (key.includes('#') || key.toLowerCase().includes('number'))
-    );
-    stepNumberColumn = possibleKeys.find(key => key.trim() === 'Step #') ||
-                     possibleKeys.find(key => key.trim() === 'Step#') ||
-                     possibleKeys.find(key => key.toLowerCase().includes('step') && key.toLowerCase().includes('number')) ||
-                     possibleKeys[0] || null;
-  }
-
-  // 🎯 Order 파싱 및 자동 번호 부여
-  const itemsWithOrder: Array<{ item: CSVRawData; order: number; originalIndex: number; level: number }> = [];
-  const itemsWithoutOrder: Array<{ item: CSVRawData; originalIndex: number; autoOrder?: number; level: number }> = [];
+  // Cause 컬럼 감지
+  const causeKey = columnKeys.find(key => 
+    key.toLowerCase().includes('cause') && key.toLowerCase().includes('failure')
+  ) || 'Potential Causes of Failure';
   
-  validData.forEach((item, index) => {
-    // 🎯 컬럼명으로 level 구분
-    let level = 0;
-    let order = 0;
-    let name = '';
-    let shouldAddToOrdered = false;
-    
-    // Level 0: Major Process
-    if (item['Major Processes']) {
-      level = 0;
-      const majorProcess = String(item['Major Processes']).replace(/[\r\n\t]+/g, ' ').trim();
-      // "숫자 - " 패턴 확인
-      const orderMatch = majorProcess.match(/^(\d+)\s*-\s*/);
-      if (orderMatch) {
-        order = parseInt(orderMatch[1]) - 1; // 시스템은 0부터 시작하므로 -1
-        name = majorProcess.replace(/^(\d+)\s*-\s*/, '').trim(); // 숫자 제거
-        shouldAddToOrdered = true;
-      } else {
-        // Order가 없는 경우: 나중에 자동 번호 부여
-        itemsWithoutOrder.push({ item, originalIndex: index, level: 0 });
-      }
-    }
-    // Level 1: Step
-    else if (item['Step']) {
-      level = 1;
-      const step = String(item['Step']).replace(/[\r\n\t]+/g, ' ').trim();
-      // "숫자.숫자 - " 패턴 확인
-      const orderMatch = step.match(/^(\d+)\.(\d+)\s*-\s*/);
-      if (orderMatch) {
-        const majorOrder = parseInt(orderMatch[1]) - 1; // Major Process order
-        const stepOrder = parseInt(orderMatch[2]) - 1; // Step order
-        order = stepOrder; // Step의 order는 해당 Major Process 내에서의 순서
-        name = step.replace(/^(\d+\.\d+)\s*-\s*/, '').trim(); // 숫자 제거
-        // Major Process order도 저장 (나중에 parentId 연결용)
-        item.majorProcessOrder = majorOrder;
-        shouldAddToOrdered = true;
-      } else {
-        // Order가 없는 경우: 나중에 자동 번호 부여
-        itemsWithoutOrder.push({ item, originalIndex: index, level: 1 });
-      }
-    }
-    // Level 2: Failure Mode
-    else if (item['Potential Failure Modes']) {
-      level = 2;
-      const failureMode = String(item['Potential Failure Modes']).replace(/[\r\n\t]+/g, ' ').trim();
-      // "숫자.숫자.숫자 - " 패턴 확인
-      const orderMatch = failureMode.match(/^(\d+)\.(\d+)\.(\d+)\s*-\s*/);
-      if (orderMatch) {
-        const majorOrder = parseInt(orderMatch[1]) - 1; // Major Process order
-        const stepOrder = parseInt(orderMatch[2]) - 1; // Step order
-        const failureOrder = parseInt(orderMatch[3]) - 1; // Failure Mode order
-        order = failureOrder; // Failure Mode의 order는 해당 Step 내에서의 순서
-        name = failureMode.replace(/^(\d+\.\d+\.\d+)\s*-\s*/, '').trim(); // 숫자 제거
-        // Major Process와 Step order도 저장 (나중에 parentId 연결용)
-        item.majorProcessOrder = majorOrder;
-        item.stepOrder = stepOrder;
-        shouldAddToOrdered = true;
-      } else {
-        // Order가 없는 경우: 나중에 자동 번호 부여
-        itemsWithoutOrder.push({ item, originalIndex: index, level: 2 });
-      }
-    }
-    // 기타 컬럼이 있는 경우
-    else {
-      // Order가 없는 경우: 나중에 자동 번호 부여
-      itemsWithoutOrder.push({ item, originalIndex: index, level: 0 });
-    }
-    
-    // 🎯 Order가 있는 항목들 저장
-    if (shouldAddToOrdered) {
-      itemsWithOrder.push({ 
-        item: { ...item, level, name }, 
-        order, 
-        originalIndex: index,
-        level 
-      });
-    }
+  // Effect 컬럼 감지
+  const effectKey = columnKeys.find(key => 
+    key.toLowerCase().includes('effect') && key.toLowerCase().includes('failure')
+  ) || 'Potential Effects of Failure';
+  
+  // O, S, D 컬럼 감지
+  const oKey = columnKeys.find(key => 
+    key.toLowerCase().includes('avg') && key.toLowerCase().includes('o')
+  ) || columnKeys.find(key => key.toLowerCase() === 'o') || 'AVG O';
+  
+  const sKey = columnKeys.find(key => 
+    key.toLowerCase().includes('avg') && key.toLowerCase().includes('s')
+  ) || columnKeys.find(key => key.toLowerCase() === 's') || 'AVG S';
+  
+  const dKey = columnKeys.find(key => 
+    key.toLowerCase().includes('avg') && key.toLowerCase().includes('d')
+  ) || columnKeys.find(key => key.toLowerCase() === 'd') || 'AVG D';
+  
+  // RPN 컬럼 감지
+  const rpnKey = columnKeys.find(key => 
+    key.toLowerCase().includes('rpn')
+  ) || 'AVG RPN';
+  
+  // Rank 컬럼 감지
+  const rankKey = columnKeys.find(key => 
+    key.toLowerCase().includes('rank')
+  ) || 'Rank Number';
+  
+  // Notes 컬럼 감지
+  const notesKey = columnKeys.find(key => 
+    key.toLowerCase().includes('note') || key.toLowerCase().includes('example')
+  ) || 'Notes and Examples of Causes and Failures Compiled during the analysis';
+  
+  // 유효한 데이터만 필터링 (Failure Mode가 있는 항목만)
+  const validData = rawData.filter((item: CSVRawData) => {
+    const hasFailureMode = item[failureModeKey] && String(item[failureModeKey]).trim();
+    return hasFailureMode;
   });
   
-  // 🎯 최대 Order 계산
-  const maxOrder = itemsWithOrder.length > 0 
-    ? Math.max(...itemsWithOrder.map(item => item.order))
-    : 0;
+  // 🎯 각 행은 하나의 Failure Mode를 나타냄
+  // Major Process와 Step 정보는 각 행에 포함되어 있음
+  const allItems = validData.map((item, index) => ({
+    item,
+    order: index,
+    originalIndex: index,
+    // 감지된 컬럼 키들을 함께 전달
+    columnKeys: {
+      majorProcessKey,
+      stepKey,
+      subStepKey,
+      failureModeKey,
+      causeKey,
+      effectKey,
+      oKey,
+      sKey,
+      dKey,
+      rpnKey,
+      rankKey,
+      notesKey
+    }
+  }));
   
-  // 🎯 Order가 없는 항목들에 순차적 번호 부여
-  let nextOrder = maxOrder + 1;
-  itemsWithoutOrder.forEach(item => {
-    item.autoOrder = nextOrder++;
-  });
   
-  // 🎯 모든 항목을 Order 순서대로 정렬
-  const allItems = [
-    ...itemsWithOrder,
-    ...itemsWithoutOrder.map(item => ({ 
-      item: item.item, 
-      order: item.autoOrder!, // 🎯 autoOrder는 항상 존재함
-      originalIndex: item.originalIndex 
-    }))
-  ].sort((a, b) => a.order - b.order);
-  
-  
-  const mappedItems = allItems.map(({ item, order }) => {
-    // Major Process 추출 (첫 번째 컬럼에서)
-    const majorProcessKey = Object.keys(item).find(key => 
-      key.toLowerCase().includes('major') || 
-      key.toLowerCase().includes('process') ||
-      key === 'Major Processes'
-    );
-    const majorProcess = majorProcessKey ? 
-      String(item[majorProcessKey]).replace(/[\r\n\t]+/g, ' ').trim() : 
+  const mappedItems = allItems.map(({ item, order, columnKeys }) => {
+    // 🎯 감지된 컬럼 키를 사용하여 데이터 추출
+    const majorProcess = item[columnKeys.majorProcessKey] ? 
+      String(item[columnKeys.majorProcessKey]).replace(/[\r\n\t]+/g, ' ').trim() : 
       'Unnamed Major Process';
     
-    
-    // Step 추출
-    const step = item['Step'] ? 
-      String(item['Step']).replace(/[\r\n\t]+/g, ' ').trim() : 
+    const step = item[columnKeys.stepKey] ? 
+      String(item[columnKeys.stepKey]).replace(/[\r\n\t]+/g, ' ').trim() : 
       'Unnamed Step';
     
-    // SubStep 추출
-    const subStepKey = Object.keys(item).find(key => 
-      key.toLowerCase().includes('sub') && key.toLowerCase().includes('step')
-    );
-    const subStep = subStepKey ? 
-      String(item[subStepKey]).replace(/[\r\n\t]+/g, ' ').trim() : '';
+    const subStep = columnKeys.subStepKey && item[columnKeys.subStepKey] ? 
+      String(item[columnKeys.subStepKey]).replace(/[\r\n\t]+/g, ' ').trim() : '';
     
-    // Potential Failure Modes 추출
-    const failureModesKey = Object.keys(item).find(key => 
-      key.toLowerCase().includes('failure') && key.toLowerCase().includes('mode')
-    );
-    const potentialFailureModes = failureModesKey ? item[failureModesKey] : 'Unnamed Failure Mode';
+    const potentialFailureModes = item[columnKeys.failureModeKey] ? 
+      String(item[columnKeys.failureModeKey]).replace(/[\r\n\t]+/g, ' ').trim() : 
+      'Unnamed Failure Mode';
     
-    // Potential Causes of Failure 추출
-    const causesKey = Object.keys(item).find(key => 
-      key.toLowerCase().includes('cause') && key.toLowerCase().includes('failure')
-    );
-    const potentialCausesOfFailure = causesKey ? item[causesKey] : '';
+    const potentialCausesOfFailure = item[columnKeys.causeKey] ? 
+      String(item[columnKeys.causeKey]).replace(/[\r\n\t]+/g, ' ').trim() : '';
     
-    // Potential Effects of Failure 추출
-    const effectsKey = Object.keys(item).find(key => 
-      key.toLowerCase().includes('effect') && key.toLowerCase().includes('failure')
-    );
-    const potentialEffectsOfFailure = effectsKey ? item[effectsKey] : '';
+    const potentialEffectsOfFailure = item[columnKeys.effectKey] ? 
+      String(item[columnKeys.effectKey]).replace(/[\r\n\t]+/g, ' ').trim() : '';
     
-    // AVG O, S, D, RPN 추출
-    const avgO = item['AVG O'] || 0;
-    const avgS = item['AVG S'] || 0;
-    const avgD = item['AVG D'] || 0;
-    const avgRPN = item['AVG RPN'] || 0;
+    // O, S, D, RPN 추출
+    const avgO = item[columnKeys.oKey] || 0;
+    const avgS = item[columnKeys.sKey] || 0;
+    const avgD = item[columnKeys.dKey] || 0;
+    const avgRPN = item[columnKeys.rpnKey] || 0;
     
     // Rank Number 추출
-    const rankNumber = item['Rank Number'] || 0;
+    const rankNumber = item[columnKeys.rankKey] || 0;
     
     // Notes 추출
-    const notesKey = Object.keys(item).find(key => 
-      key.toLowerCase().includes('note') || key.toLowerCase().includes('example')
-    );
-    const notes = notesKey ? item[notesKey] : '';
+    const notes = item[columnKeys.notesKey] ? 
+      String(item[columnKeys.notesKey]).replace(/[\r\n\t]+/g, ' ').trim() : '';
     
     const result = {
       itemId: '', // ID는 나중에 생성
@@ -299,8 +274,13 @@ const mapRawDataToFMEAItems = (rawData: CSVRawData[], riskGroupId?: number): any
     majorProcessGroups.get(majorProcessKey)!.push(item);
   });
   
-  // Major Process별로 정렬
-  const sortedMajorProcesses = Array.from(majorProcessGroups.keys()).sort();
+  // Major Process별로 정렬 (숫자 기준)
+  const sortedMajorProcesses = Array.from(majorProcessGroups.keys()).sort((a, b) => {
+    // "12 - Day N Treatment" 형식에서 숫자 추출
+    const numA = parseInt(a.match(/^(\d+)/)?.[1] || '999');
+    const numB = parseInt(b.match(/^(\d+)/)?.[1] || '999');
+    return numA - numB;
+  });
   
   // 정렬된 순서로 FMEA 항목 재구성
   const sortedItems: any[] = [];
@@ -334,17 +314,26 @@ const convertFMEAItemsToFlatItems = (items: any[], riskGroupId: number): FlatIte
   majorProcessGroups.forEach((items, majorProcessName) => {
     const cleanMajorProcessName = majorProcessName.replace(/[\r\n\t]+/g, ' ').trim();
     
-    // 🎯 name에서 숫자 제거 (하이픈 이전 부분 제거)
-    const cleanName = cleanMajorProcessName.replace(/^(\d+)\s*-\s*/, '').trim();
+    // 🎯 숫자 추출 및 order 계산
+    const orderMatch = cleanMajorProcessName.match(/^(\d+)\s*-\s*/);
+    let parsedOrder = 0;
+    let cleanName = cleanMajorProcessName;
     
-    // 🎯 파싱된 order를 그대로 사용 (이미 0부터 시작하도록 처리됨)
-    const parsedOrder = parseInt(items[0].stepNumber); // 이미 처리된 order 값 사용
-    
+    if (orderMatch) {
+      parsedOrder = parseInt(orderMatch[1]) - 1; // 시스템은 0부터 시작하므로 -1
+      // 번호는 유지하고 정규화 (예: "12 - Day N Treatment")
+      const number = parseInt(orderMatch[1]);
+      const nameWithoutNumber = cleanMajorProcessName.replace(/^(\d+)\s*-\s*/, '').trim();
+      cleanName = `${number} - ${nameWithoutNumber}`;
+    } else {
+      // Order가 없으면 stepNumber 사용
+      parsedOrder = parseInt(items[0].stepNumber);
+    }
     
     const majorProcessItem: FlatItem = {
       id: generateFolderId(),
       riskGroupId,
-      name: cleanName, // 🎯 순수한 이름만 저장 (숫자 제거)
+      name: cleanName, // 🎯 번호 포함한 이름 저장
       level: 0,
       parentId: null,
       isFolder: true,
@@ -371,20 +360,17 @@ const convertFMEAItemsToFlatItems = (items: any[], riskGroupId: number): FlatIte
     stepGroups.forEach((stepItems, stepName) => {
       const cleanStepName = stepName.replace(/[\r\n\t]+/g, ' ').trim();
       
-      // 🎯 name에서 숫자 제거 (하이픈 이전 부분 제거)
-      const cleanStepNameWithoutNumber = cleanStepName.replace(/^(\d+\.\d+)\s*-\s*/, '').trim();
-      
-      // 🎯 Step의 order는 해당 Major Process 내에서의 순서
-      const stepOrderInProcess = stepOrder;
+      // 🎯 Step 이름에서 번호 제거 (숫자.숫자 - 패턴 제거)
+      const finalStepName = cleanStepName.replace(/^(\d+\.\d+)\s*-\s*/, '').trim();
       
       const stepItem: FlatItem = {
         id: generateFolderId(),
         riskGroupId,
-        name: cleanStepNameWithoutNumber, // 🎯 순수한 이름만 저장 (숫자 제거)
+        name: finalStepName, // 🎯 번호 없이 이름만 저장
         level: 1,
         parentId: majorProcessItem.id,
         isFolder: true,
-        order: stepOrderInProcess, // 🎯 Major Process 내에서의 순서
+        order: stepOrder, // 🎯 Major Process 내에서의 순서
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
@@ -433,7 +419,6 @@ const convertFMEAItemsToFlatItems = (items: any[], riskGroupId: number): FlatIte
       });
     });
   });
-  
   
   return flatItems;
 };

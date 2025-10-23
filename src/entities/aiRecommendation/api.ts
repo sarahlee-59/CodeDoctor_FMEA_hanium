@@ -1,12 +1,13 @@
-import type { 
-  FailureModeRecommendation, 
-  FailureModeRecommendationRequest, 
+import type {
+  FailureModeRecommendation,
+  FailureModeRecommendationRequest,
   FailureModeRecommendationResponse,
   NodeFile,
   AISuggestion,
   AISuggestionRequest,
   AISuggestionResponse
 } from './model';
+import { fetchGeminiPrediction } from '../../shared/utils/fetchPrediction';
 
 // 🎯 다중 노드 선택 기반 실패모드 제목 추천 API
 export const getFailureModeRecommendations = async (
@@ -83,8 +84,6 @@ export async function processAISuggestionRequest(
 ): Promise<AISuggestionResponse> {
   try {
     // AI 제안 로직 구현
-    const { fetchGeminiPrediction } = await import('../../shared/utils/fetchPrediction');
-    
     // Major Process 제안을 위한 특화된 프롬프트 생성
     const prompt = `You are an expert in healthcare FMEA analysis. Generate 3 alternative Major Process titles for the given context.
 
@@ -124,10 +123,10 @@ CRITICAL: Respond with ONLY valid JSON. No markdown, no code blocks, no extra te
     const response = await fetchGeminiPrediction(
       prompt,
       apiKey,
-      request.modelName || 'gemini-1.5-flash',
+      request.modelName || 'gemini-2.5-flash-lite',
       'text',
       request.temperature || 0.7,
-      request.maxTokens || 1000
+      request.maxTokens || 4096
     );
     
     // 응답 파싱 (JSON 구조 처리)
@@ -242,7 +241,7 @@ CRITICAL: Respond with ONLY valid JSON. No markdown, no code blocks, no extra te
     return {
       suggestions,
       processingTime: Date.now(),
-      modelUsed: request.modelName || 'gemini-1.5-flash',
+      modelUsed: request.modelName || 'gemini-2.5-flash-lite',
       requestId: `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
     };
     
@@ -258,8 +257,6 @@ export async function processFailureModeRecommendationRequest(
 ): Promise<FailureModeRecommendationResponse> {
   try {
     // AI 추천 로직 구현
-    const { fetchGeminiPrediction } = await import('../../shared/utils/fetchPrediction');
-    
     // 프롬프트 생성 (간단한 예시)
     const prompt = `다음 노드들에 대한 실패모드 추천을 생성해주세요:
     
@@ -278,10 +275,10 @@ export async function processFailureModeRecommendationRequest(
     const response = await fetchGeminiPrediction(
       prompt,
       apiKey,
-      request.modelName || 'gemini-1.5-flash',
+      request.modelName || 'gemini-2.5-flash-lite',
       'text',
       request.temperature || 0.7,
-      request.maxTokens || 2000
+      request.maxTokens || 4096
     );
     
     // 응답 파싱 (간단한 추천 생성)
@@ -302,7 +299,7 @@ export async function processFailureModeRecommendationRequest(
     return {
       recommendations,
       processingTime: Date.now(),
-      modelUsed: request.modelName || 'gemini-1.5-flash',
+      modelUsed: request.modelName || 'gemini-2.5-flash-lite',
       requestId: `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
     };
     

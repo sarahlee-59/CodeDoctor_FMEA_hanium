@@ -157,10 +157,10 @@ export class PredictionParser {
 export async function fetchGeminiPrediction(
   prompt: string,
   apiKey: string,
-  model: string = 'gemini-1.5-flash',
+  model: string = 'gemini-2.5-flash-lite',
   responseFormat: 'text' | 'json' = 'text',
   temperature: number = 0.7,
-  maxTokens: number = 1024  // 토큰 수를 절반으로 줄임
+  maxTokens: number = 4096  // Gemini 2.5는 사고 과정(thoughts)에 토큰을 많이 사용하므로 증가
 ): Promise<string> {
   console.log(`🔄 ${model} 모델로 AI 요청 중...`);
   
@@ -258,13 +258,58 @@ export async function fetchGeminiPrediction(
         console.warn('⚠️ usageMetadata가 응답에 없습니다.');
       }
       console.groupEnd();
-      
-      if (data.candidates && data.candidates[0] && data.candidates[0].content) {
-        console.log(`✅ ${model} 모델로 성공! (${retryCount > 0 ? `${retryCount}회 재시도 후` : '첫 시도'})`);
-        return data.candidates[0].content.parts[0].text;
+
+      // 🎯 응답 구조 안전하게 체크
+      if (!data.candidates) {
+        console.error('❌ API 응답에 candidates가 없습니다:', data);
+        throw new Error(`API 응답 형식 오류: candidates가 없습니다. ${data.error ? `에러: ${JSON.stringify(data.error)}` : ''}`);
       }
 
-      throw new Error('응답 형식이 올바르지 않습니다.');
+      if (!Array.isArray(data.candidates) || data.candidates.length === 0) {
+        console.error('❌ candidates 배열이 비어있습니다:', data);
+        throw new Error('API 응답에 후보가 없습니다.');
+      }
+
+      const candidate = data.candidates[0];
+      if (!candidate) {
+        console.error('❌ 첫 번째 candidate가 없습니다:', data);
+        throw new Error('API 응답의 첫 번째 후보가 없습니다.');
+      }
+
+      if (!candidate.content) {
+        console.error('❌ candidate.content가 없습니다:', candidate);
+        console.error('❌ 전체 candidate 구조:', JSON.stringify(candidate, null, 2));
+        throw new Error(`API 응답에 content가 없습니다. ${candidate.finishReason ? `종료 이유: ${candidate.finishReason}` : ''}`);
+      }
+
+      console.log('🔍 candidate.content 구조:', JSON.stringify(candidate.content, null, 2));
+
+      // 🎯 MAX_TOKENS 에러 특별 처리
+      if (candidate.finishReason === 'MAX_TOKENS') {
+        console.error('❌ 토큰 한도 초과:', {
+          finishReason: candidate.finishReason,
+          promptTokenCount: data.usageMetadata?.promptTokenCount,
+          thoughtsTokenCount: data.usageMetadata?.thoughtsTokenCount,
+          totalTokenCount: data.usageMetadata?.totalTokenCount,
+          requestedMaxTokens: maxTokens
+        });
+        throw new Error(`토큰 한도 초과: 요청된 ${maxTokens} 토큰으로는 응답을 생성할 수 없습니다. 사고 과정(thoughts)에 ${data.usageMetadata?.thoughtsTokenCount || 'N/A'} 토큰이 사용되었습니다. maxTokens를 증가시키거나 프롬프트를 줄여주세요.`);
+      }
+
+      if (!candidate.content.parts || !Array.isArray(candidate.content.parts) || candidate.content.parts.length === 0) {
+        console.error('❌ content.parts가 없거나 비어있습니다:', candidate.content);
+        console.error('❌ content의 모든 키:', Object.keys(candidate.content));
+        console.error('❌ 전체 응답:', JSON.stringify(data, null, 2));
+        throw new Error(`API 응답의 content.parts가 없습니다. ${candidate.finishReason ? `종료 이유: ${candidate.finishReason}` : ''}`);
+      }
+
+      if (!candidate.content.parts[0] || !candidate.content.parts[0].text) {
+        console.error('❌ parts[0].text가 없습니다:', candidate.content.parts);
+        throw new Error('API 응답의 텍스트 내용이 없습니다.');
+      }
+
+      console.log(`✅ ${model} 모델로 성공! (${retryCount > 0 ? `${retryCount}회 재시도 후` : '첫 시도'})`);
+      return candidate.content.parts[0].text;
       
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : String(error);

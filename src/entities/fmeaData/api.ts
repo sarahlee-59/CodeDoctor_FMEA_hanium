@@ -1,9 +1,9 @@
 // ? FMEA 관련 API 함수들
 
-import { getCurrentTimestamp } from '../../shared/utils/formatDate';
 import { generateFailureModeId } from '../../shared/utils/flatItemIdGenerator';
-import type { FMEAItem, FMEATableItem } from './model';
+import { getCurrentTimestamp } from '../../shared/utils/formatDate';
 import type { FlatItem } from '../flatItem';
+import type { FMEAItem, FMEATableItem } from './model';
 
 // ? FMEA 저장소 키
 const FMEA_STORAGE_KEY = 'fmeaData';
@@ -57,8 +57,14 @@ export function getFMEAItemById(id: string): FMEAItem | null {
   return allItems.find(item => item.id === id) || null;
 }
 
+// Get FMEA item by FlatItem ID (searches by flatItemId field)
+export function getFMEAItemByFlatItemId(flatItemId: string): FMEAItem | null {
+  const allItems = getFMEAItemsFromStorage();
+  return allItems.find(item => item.flatItemId === flatItemId) || null;
+}
+
 // FMEA 테이블 표시용 데이터 생성 (FlatItem 정보 포함)
-export function getFMEATableItems(riskGroupId: number, flatItems: FlatItem[]): FMEATableItem[] {
+export function getFMEATableItems(riskGroupId: number): FMEATableItem[] {
   const fmeaItems = getFMEAItemsForRiskGroup(riskGroupId);
   
   return fmeaItems.map(fmeaItem => {
@@ -75,20 +81,34 @@ export function getMajorProcessName(flatItemId: string, flatItems: FlatItem[]): 
 }
 
 export function getStepName(flatItemId: string, flatItems: FlatItem[]): string {
-  const step = flatItems.find(item => item.id === flatItemId);
+  // flatItemId는 Failure Mode(level 2)의 ID이므로, 먼저 해당 항목을 찾아야 함
+  const failureMode = flatItems.find(item => item.id === flatItemId);
+  
+  if (!failureMode) {
+    return 'Unknown';
+  }
+  
+  // Failure Mode의 부모(parentId)가 Step(level 1)임
+  const step = flatItems.find(item => item.id === failureMode.parentId);
   return step?.name || 'Unknown';
 }
 
 // Major Process 찾기 (재귀적으로 상위로 이동)
 function findMajorProcess(flatItemId: string, flatItems: FlatItem[]): FlatItem | null {
-  const step = flatItems.find(item => item.id === flatItemId);
-  if (!step) return null;
+  const item = flatItems.find(i => i.id === flatItemId);
   
-  if (step.level === 0) return step;
+  if (!item) {
+    return null;
+  }
+  
+  // Major Process는 level 0인 항목
+  if (item.level === 0) {
+    return item;
+  }
   
   // 부모를 찾아서 재귀적으로 Major Process 찾기
-  if (step.parentId) {
-    return findMajorProcess(step.parentId, flatItems);
+  if (item.parentId) {
+    return findMajorProcess(item.parentId, flatItems);
   }
   
   return null;
@@ -97,8 +117,7 @@ function findMajorProcess(flatItemId: string, flatItems: FlatItem[]): FlatItem |
 // 새 FMEA 항목 추가
 export function addFMEAItem(
   riskGroupId: number, 
-  fmeaData: Partial<FMEAItem>, 
-  flatItems: FlatItem[]
+  fmeaData: Partial<FMEAItem>
 ): FMEAItem {
   const id = generateFailureModeId(riskGroupId);
   const timestamp = getCurrentTimestamp();
@@ -137,7 +156,12 @@ export function addFMEAItem(
   
   const updatedItems = [...getFMEAItemsFromStorage(), newFMEAItem];
   saveFMEAItemsToStorage(updatedItems);
-  
+
+  // FMEA 항목 추가 이벤트 발생
+  window.dispatchEvent(new CustomEvent('fmeaItemAdded', {
+    detail: { newItem: newFMEAItem }
+  }));
+
   return newFMEAItem;
 }
 
@@ -169,12 +193,17 @@ export function updateFMEAItem(id: string, updates: Partial<FMEAItem>): FMEAItem
   ];
   
   saveFMEAItemsToStorage(updatedItems);
-  
+
+  // FMEA 항목 업데이트 이벤트 발생
+  window.dispatchEvent(new CustomEvent('fmeaItemUpdated', {
+    detail: { itemId: id, updatedItem }
+  }));
+
   // RPN이 변경되었으면 해당 Risk Group의 rank 재계산
   if (updates.avgO !== undefined || updates.avgS !== undefined || updates.avgD !== undefined) {
     recalculateAllRanks(updatedItem.riskGroupId);
   }
-  
+
   return updatedItem;
 }
 
@@ -187,10 +216,15 @@ export function deleteFMEAItem(id: string): boolean {
   
   const filteredItems = allItems.filter(item => item.id !== id);
   saveFMEAItemsToStorage(filteredItems);
-  
+
+  // FMEA 항목 삭제 이벤트 발생
+  window.dispatchEvent(new CustomEvent('fmeaItemDeleted', {
+    detail: { itemId: id }
+  }));
+
   // 삭제 후 해당 Risk Group의 rank 재계산
   recalculateAllRanks(itemToDelete.riskGroupId);
-  
+
   return true;
 }
 

@@ -5,9 +5,9 @@ const AI_SETTINGS_KEY = 'fmea_ai_settings';
 
 // 🎯 기본 AI 설정
 const DEFAULT_AI_SETTINGS: AISettings = {
-  model: 'gemini-2.0-flash',
+  model: 'gemini-2.5-flash-lite',
   temperature: 0.7,
-  maxTokens: 2000,
+  maxTokens: 4096,
   deidentify: true
 };
 

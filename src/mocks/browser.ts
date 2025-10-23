@@ -1,5 +1,5 @@
 import { setupWorker } from 'msw/browser';
-import { notificationHandlers } from './handlers/notifications';
+// import { notificationHandlers } from './handlers/notifications';
 import { 
   loginHandler,
   userProfileHandler,

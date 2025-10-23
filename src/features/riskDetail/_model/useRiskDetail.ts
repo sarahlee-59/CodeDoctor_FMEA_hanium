@@ -84,6 +84,19 @@ export function useRiskDetail(riskGroupId: number | null): UseRiskDetailReturn {
         
         // 🎯 FlatItem 직접 사용
         const items = getFlatItemsForRiskGroup(foundRiskGroup.id);
+        console.log('🔍 === useRiskDetail 데이터 로딩 ===');
+        console.log('Risk Group ID:', foundRiskGroup.id);
+        console.log('Loaded FlatItems:', items);
+        console.log('FlatItems Length:', items.length);
+        
+        // 레벨별 분석
+        const level0 = items.filter(item => item.level === 0);
+        const level1 = items.filter(item => item.level === 1);
+        const level2 = items.filter(item => item.level === 2);
+        console.log('Level 0 (Major Process):', level0.length);
+        console.log('Level 1 (Step):', level1.length);
+        console.log('Level 2 (Failure Mode):', level2.length);
+        
         setFlatItems(items);
         
         // 🎯 데이터 로딩 완료 플래그 설정

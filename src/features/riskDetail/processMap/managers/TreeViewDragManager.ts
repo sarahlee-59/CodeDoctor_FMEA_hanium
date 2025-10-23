@@ -1,4 +1,4 @@
-import type { TreeNodeData } from '../../../../shared/types/tree';
+import type { FlatItem } from '../../../../entities/flatItem';
 // BaseManager 인터페이스 정의
 interface BaseManager {
   // 기본 매니저 인터페이스
@@ -37,7 +37,7 @@ export interface DragManagerCallbacks {
 }
 
 export class TreeViewDragManager implements BaseManager {
-  private data: TreeNodeData[] = [];
+  private data: FlatItem[] = [];
   private callbacks: DragManagerCallbacks = {};
   private onStateChange?: () => void;
   
@@ -71,7 +71,7 @@ export class TreeViewDragManager implements BaseManager {
   }
 
   // Public Methods
-  setData(data: TreeNodeData[]): void {
+  setData(data: FlatItem[]): void {
     this.data = data;
   }
 
@@ -83,20 +83,34 @@ export class TreeViewDragManager implements BaseManager {
    * 드래그&드롭 이동 처리 (확인 팝업 포함)
    */
   handleMoveWithConfirmation(
-    draggedId: string, 
-    targetId: string, 
+    draggedId: string,
+    targetId: string,
     position: 'before' | 'after' | 'inside'
   ): void {
+    console.log('🔔 [DRAG MANAGER] handleMoveWithConfirmation called', {
+      draggedId,
+      targetId,
+      position
+    });
+
     const draggedNode = this.findNodeById(draggedId);
     const targetNode = this.findNodeById(targetId);
 
+    console.log('🔔 [DRAG MANAGER] Node lookup', {
+      draggedNodeFound: !!draggedNode,
+      targetNodeFound: !!targetNode,
+      draggedNodeName: draggedNode?.name,
+      targetNodeName: targetNode?.name
+    });
+
     if (!draggedNode || !targetNode) {
+      console.log('❌ [DRAG MANAGER] Node not found, aborting');
       return;
     }
 
     // 모든 노드 이동 시 확인 팝업 표시
     const moveInfo = this.getMoveType(draggedNode, targetNode, position);
-    
+
     this.pendingMove = {
       draggedId,
       targetId,
@@ -106,6 +120,12 @@ export class TreeViewDragManager implements BaseManager {
       moveType: moveInfo
     };
     this.showMoveConfirmModal = true;
+
+    console.log('🔔 [DRAG MANAGER] Showing confirmation modal', {
+      showModal: this.showMoveConfirmModal,
+      pendingMove: this.pendingMove
+    });
+
     this.notifyStateChange();
   }
 
@@ -113,13 +133,19 @@ export class TreeViewDragManager implements BaseManager {
    * 이동 확인 처리
    */
   confirmMove(): void {
+    console.log('✅ [DRAG MANAGER] confirmMove called', {
+      hasPendingMove: !!this.pendingMove,
+      hasCallback: !!this.callbacks.onNodeMove
+    });
+
     if (this.pendingMove && this.callbacks.onNodeMove) {
+      console.log('✅ [DRAG MANAGER] Calling onNodeMove callback');
       this.callbacks.onNodeMove(
-        this.pendingMove.draggedId, 
-        this.pendingMove.targetId, 
+        this.pendingMove.draggedId,
+        this.pendingMove.targetId,
         this.pendingMove.position
       );
-      
+
       // 이동 성공 토스트 표시
       this.callbacks.onShowToast?.(`Item movement completed: ${this.pendingMove.draggedNodeName}`, 'success');
     }
@@ -143,24 +169,14 @@ export class TreeViewDragManager implements BaseManager {
   }
 
   // Private Helper Methods
-  private findNodeById(id: string): TreeNodeData | null {
-    const searchInNodes = (nodes: TreeNodeData[]): TreeNodeData | null => {
-      for (const node of nodes) {
-        if (node.id === id) return node;
-        if (node.children) {
-          const found = searchInNodes(node.children);
-          if (found) return found;
-        }
-      }
-      return null;
-    };
-    return searchInNodes(this.data);
+  private findNodeById(id: string): FlatItem | null {
+    return this.data.find(node => node.id === id) || null;
   }
 
   /**
    * 레벨명 변환 함수
    */
-  private getLevelDescription(level: number, parentId: string | null): string {
+  private getLevelDescription(level: number, _parentId: string | null): string {
     if (level === 0) return "Major Process(Level 0)";
     if (level === 1) return "Step(Level 1)";
     if (level === 2) return "Failure Mode(Level 2)";
@@ -180,8 +196,8 @@ export class TreeViewDragManager implements BaseManager {
    * 이동 위치 설명 생성
    */
   private getMoveDescription(
-    draggedNode: TreeNodeData,
-    targetNode: TreeNodeData, 
+    _draggedNode: FlatItem,
+    targetNode: FlatItem, 
     position: 'before' | 'after' | 'inside'
   ): string {
     if (position === 'inside') {
@@ -189,18 +205,7 @@ export class TreeViewDragManager implements BaseManager {
     }
     
     // before/after의 경우 순서 정보도 추가
-    const getAllNodesRecursive = (nodes: TreeNodeData[]): TreeNodeData[] => {
-      const result: TreeNodeData[] = [];
-      for (const node of nodes) {
-        result.push(node);
-        if (node.children) {
-          result.push(...getAllNodesRecursive(node.children));
-        }
-      }
-      return result;
-    };
-
-    const allNodes = getAllNodesRecursive(this.data);
+    const allNodes = this.data;
     const siblings = allNodes.filter(node => node.parentId === targetNode.parentId);
     siblings.sort((a, b) => a.order - b.order);
     
@@ -219,8 +224,8 @@ export class TreeViewDragManager implements BaseManager {
    * 이동 유형 판단 함수
    */
   private getMoveType(
-    draggedNode: TreeNodeData, 
-    targetNode: TreeNodeData, 
+    draggedNode: FlatItem, 
+    targetNode: FlatItem, 
     position: 'before' | 'after' | 'inside'
   ): MoveType {
     // inside 위치인 경우는 무조건 레벨 변경

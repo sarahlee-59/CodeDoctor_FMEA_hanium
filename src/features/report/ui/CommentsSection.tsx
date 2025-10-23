@@ -1,4 +1,3 @@
-import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getFlatItemsForRiskGroup } from '../../../entities/flatItem/api';
 import { getFMEAItemsForRiskGroup } from '../../../entities/fmeaData/api';
@@ -64,7 +63,7 @@ export default function CommentsSection({ riskGroupId }: CommentsSectionProps) {
   });
 
   // FMEA 데이터 조회
-  const { data: fmeaItems, isLoading: fmeaLoading } = useQuery({
+  const { isLoading: fmeaLoading } = useQuery({
     queryKey: ['fmeaItems', riskGroupId],
     queryFn: () => getFMEAItemsForRiskGroup(riskGroupId),
     enabled: !!riskGroupId
@@ -90,22 +89,22 @@ export default function CommentsSection({ riskGroupId }: CommentsSectionProps) {
   }
 
   // Failure Mode 아이템들만 필터링
-  const failureModes = flatItems.filter(item => item.level === 2 && !item.isFolder);
+  // const failureModes = flatItems.filter(item => item.level === 2 && !item.isFolder);
 
-  // 위험도별로 아이템 분류
-  const highRiskItems = failureModes.filter(mode => {
-    const fmeaItem = fmeaItems?.find(fmea => fmea.flatItemId === mode.id);
-    if (!fmeaItem) return false;
-    const rpn = (Number(fmeaItem.avgO) || 1) * (Number(fmeaItem.avgS) || 1) * (Number(fmeaItem.avgD) || 1);
-    return rpn >= 100;
-  });
+  // 위험도별로 아이템 분류 (현재 사용하지 않음)
+  // const highRiskItems = failureModes.filter(mode => {
+  //   const fmeaItem = fmeaItems?.find(fmea => fmea.flatItemId === mode.id);
+  //   if (!fmeaItem) return false;
+  //   const rpn = (Number(fmeaItem.avgO) || 1) * (Number(fmeaItem.avgS) || 1) * (Number(fmeaItem.avgD) || 1);
+  //   return rpn >= 100;
+  // });
 
-  const mediumRiskItems = failureModes.filter(mode => {
-    const fmeaItem = fmeaItems?.find(fmea => fmea.flatItemId === mode.id);
-    if (!fmeaItem) return false;
-    const rpn = (Number(fmeaItem.avgO) || 1) * (Number(fmeaItem.avgS) || 1) * (Number(fmeaItem.avgD) || 1);
-    return rpn >= 50 && rpn < 100;
-  });
+  // const mediumRiskItems = failureModes.filter(mode => {
+  //   const fmeaItem = fmeaItems?.find(fmea => fmea.flatItemId === mode.id);
+  //   if (!fmeaItem) return false;
+  //   const rpn = (Number(fmeaItem.avgO) || 1) * (Number(fmeaItem.avgS) || 1) * (Number(fmeaItem.avgD) || 1);
+  //   return rpn >= 50 && rpn < 100;
+  // });
 
   return (
     <div>

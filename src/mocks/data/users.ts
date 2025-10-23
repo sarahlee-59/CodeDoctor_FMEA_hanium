@@ -13,11 +13,11 @@ export const mockUsers = [
 export const mockNotifications = {};
 
 // 사용자별 읽지 않은 알림 개수
-export const getUnreadCount = (userId: number): number => {
+export const getUnreadCount = (_userId: number): number => {
   return 0;
 };
 
 // 사용자별 전체 알림 개수
-export const getTotalCount = (userId: number): number => {
+export const getTotalCount = (_userId: number): number => {
   return 0;
 }; 

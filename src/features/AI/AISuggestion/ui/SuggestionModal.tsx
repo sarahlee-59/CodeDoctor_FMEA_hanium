@@ -2,14 +2,13 @@ import React, { useEffect, useState } from "react";
 import {
   FiCpu,
   FiCheck,
-  FiCopy,
   FiPlus,
   FiRefreshCw,
   FiStar,
   FiX,
 } from "react-icons/fi";
 import MotionModal from "../../../../shared/ui/MotionModal";
-import { useAISettings } from "../../AISetting/hooks/useAISettings";
+// import { useAISettings } from "../../AISetting/hooks/useAISettings";
 
 /** ===== 타입 ===== */
 type Mode = "major" | "step";
@@ -83,32 +82,32 @@ const applyPrefix = (baseName: string, suggestion: string) => {
  * @param parentName 부모 노드 이름 (prefix 용)
  * @param isChild true면 자식 노드, false면 형제 노드
  */
-const getNextPrefix = (
-  siblings: { name: string }[],
-  parentName: string | null,
-  isChild: boolean
-): string => {
-  if (isChild && parentName) {
-    // 부모 prefix + .N
-    const parentPrefix = extractPrefixNumber(parentName) || "0";
-    // 자식들 중 가장 큰 번호 찾기
-    const childNumbers = siblings
-      .map((s) => extractPrefixNumber(s.name))
-      .filter(Boolean)
-      .map((p) => parseInt(p!.split(".").pop()!, 10));
+// const getNextPrefix = (
+//   siblings: { name: string }[],
+//   parentName: string | null,
+//   isChild: boolean
+// ): string => {
+//   if (isChild && parentName) {
+//     // 부모 prefix + .N
+//     const parentPrefix = extractPrefixNumber(parentName) || "0";
+//     // 자식들 중 가장 큰 번호 찾기
+//     const childNumbers = siblings
+//       .map((s) => extractPrefixNumber(s.name))
+//       .filter(Boolean)
+//       .map((p) => parseInt(p!.split(".").pop()!, 10));
 
-    const next = childNumbers.length > 0 ? Math.max(...childNumbers) + 1 : 1;
-    return `${parentPrefix}.${next}`;
-  } else {
-    // 형제들 중 가장 큰 최상위 번호
-    const nums = siblings
-      .map((s) => extractPrefixNumber(s.name))
-      .filter(Boolean)
-      .map((p) => parseInt(p!.split(".")[0], 10));
-    const next = nums.length > 0 ? Math.max(...nums) + 1 : 1;
-    return `${next}`;
-  }
-};
+//     const next = childNumbers.length > 0 ? Math.max(...childNumbers) + 1 : 1;
+//     return `${parentPrefix}.${next}`;
+//   } else {
+//     // 형제들 중 가장 큰 최상위 번호
+//     const nums = siblings
+//       .map((s) => extractPrefixNumber(s.name))
+//       .filter(Boolean)
+//       .map((p) => parseInt(p!.split(".")[0], 10));
+//     const next = nums.length > 0 ? Math.max(...nums) + 1 : 1;
+//     return `${next}`;
+//   }
+// };
 
 /** 실패모드(사람이 놓치기 쉬운, 비정형·잠복 오류 중심) 기본 휴리스틱 백업 */
 const fallbackFailureModes = (title: string): string[] => {
@@ -168,8 +167,8 @@ const fallbackTitles = (title: string, mode: Mode): string[] => {
 };
 
 /** 하위 Step 제안 기본 백업 */
-const fallbackSteps = (majorTitle: string): string[] => {
-  const base = majorTitle.replace(/^\s*[\d.]+\s*-\s*/, "").trim();
+const fallbackSteps = (_majorTitle: string): string[] => {
+  // const base = majorTitle.replace(/^\s*[\d.]+\s*-\s*/, "").trim();
   return [
     `Capture patient identifiers at triage`,
     `Validate identifiers against master index`,
@@ -188,7 +187,7 @@ const AISuggestionModal: React.FC<AISuggestionModalProps> = ({
   suggestAPI,
 }) => {
   // 🎯 AI 설정 훅 사용
-  const { settings: aiSettings } = useAISettings();
+  // const { settings: aiSettings } = useAISettings();
   
   // 🎯 target이 null인 경우 안전장치
   if (!target) {
@@ -297,15 +296,15 @@ const AISuggestionModal: React.FC<AISuggestionModalProps> = ({
   };
 
   // A/C: 같은 계층(형제)으로 추가 (번호 프리픽스 자동 계산)
-  const addSiblingWithTitle = (suggestion: string) => {
-    try {
-      // TODO: 실제 API 호출로 변경
-      console.log('Add sibling:', suggestion);
-      onAfterApply?.({ expandId: target.parentId ?? target.id });
-    } catch (error) {
-      console.error('Failed to add sibling item:', error);
-    }
-  };
+  // const addSiblingWithTitle = (suggestion: string) => {
+  //   try {
+  //     // TODO: 실제 API 호출로 변경
+  //     console.log('Add sibling:', suggestion);
+  //     onAfterApply?.({ expandId: target.parentId ?? target.id });
+  //   } catch (error) {
+  //     console.error('Failed to add sibling item:', error);
+  //   }
+  // };
 
   // B: 하위 Step 추가 (번호 프리픽스 자동 계산)
   const addChildStep = (suggestion: string) => {

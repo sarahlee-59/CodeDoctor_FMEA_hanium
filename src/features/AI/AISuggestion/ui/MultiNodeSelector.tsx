@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import type { TreeNodeData, MultiNodeSelection } from '../../../../entities/aiRecommendation';
+import type { FlatItem } from '../../../../entities/flatItem';
 
 interface MultiNodeSelectorProps {
-  nodes: TreeNodeData[];
+  nodes: FlatItem[];
   selectedNodeIds: string[];
   onSelectionChange: (nodeIds: string[]) => void;
   mode: 'perNode' | 'crossProcess';
@@ -21,8 +21,7 @@ const MultiNodeSelector: React.FC<MultiNodeSelectorProps> = ({
 
   // 검색 필터링
   const filteredNodes = nodes.filter(node =>
-    node.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    node.description?.toLowerCase().includes(searchTerm.toLowerCase())
+    node.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   // 노드 선택/해제
@@ -54,11 +53,17 @@ const MultiNodeSelector: React.FC<MultiNodeSelectorProps> = ({
     setExpandedNodes(newExpanded);
   };
 
+  // 자식 노드들을 찾는 함수
+  const getChildNodes = (parentId: string): FlatItem[] => {
+    return nodes.filter(node => node.parentId === parentId);
+  };
+
   // 노드 렌더링
-  const renderNode = (node: TreeNodeData, level: number = 0) => {
+  const renderNode = (node: FlatItem, level: number = 0) => {
     const isSelected = selectedNodeIds.includes(node.id);
     const isExpanded = expandedNodes.has(node.id);
-    const hasChildren = node.children && node.children.length > 0;
+    const childNodes = getChildNodes(node.id);
+    const hasChildren = childNodes.length > 0;
 
     return (
       <div key={node.id} className="select-none">
@@ -92,24 +97,14 @@ const MultiNodeSelector: React.FC<MultiNodeSelectorProps> = ({
               <span className="font-medium text-gray-900 truncate">
                 {node.name}
               </span>
-              {node.type && (
-                <span className="px-2 py-1 bg-gray-100 text-gray-600 rounded-full text-xs">
-                  {node.type}
-                </span>
-              )}
             </div>
-            {node.description && (
-              <p className="text-sm text-gray-500 truncate">
-                {node.description}
-              </p>
-            )}
           </div>
         </div>
 
         {/* 자식 노드들 */}
         {hasChildren && isExpanded && (
           <div className="ml-4">
-            {node.children!.map(child => renderNode(child, level + 1))}
+            {childNodes.map(child => renderNode(child, level + 1))}
           </div>
         )}
       </div>

@@ -1,9 +1,9 @@
 import { TOAST_MESSAGES, type ToastType } from '../../../../shared/utils/toastMessages';
-import type { 
-  TreeNodeData, 
-  EditingState, 
-  PopupState 
-} from '../_types/types';
+// import type { 
+//   any, 
+//   any, 
+//   any 
+// } from '../_types/types';
 
 export interface EditConfirmationData {
   nodeId: string;
@@ -24,8 +24,8 @@ export interface EditManagerCallbacks {
 }
 
 export class RiskStepEditManager {
-  private editingState: EditingState;
-  private popupState: PopupState;
+  private editingState: any;
+  private popupState: any;
   private callbacks: EditManagerCallbacks;
   private onStateChange?: () => void;
 
@@ -82,7 +82,7 @@ export class RiskStepEditManager {
   /**
    * 편집 확정
    */
-  confirmEdit(nodeData: TreeNodeData, newEditValue?: string): void {
+  confirmEdit(nodeData: any, newEditValue?: string): void {
     const valueToUse = newEditValue !== undefined ? newEditValue : this.editingState.editingValue;
     
     
@@ -109,14 +109,14 @@ export class RiskStepEditManager {
       this.handleExistingNodeEdit(valueToUse, nodeData);
     } else {
       // 변경사항이 없는 경우 즉시 편집 모드 종료
-      this.resetEditingState();
+      this.resetany();
     }
   }
 
   /**
    * 편집 취소
    */
-  cancelEdit(nodeData?: TreeNodeData): void {
+  cancelEdit(nodeData?: any): void {
     if (this.popupState.showNewContentConfirm || this.popupState.showDeleteConfirm) {
       return;
     }
@@ -134,7 +134,7 @@ export class RiskStepEditManager {
     }
     
     // 편집 중인 노드가 없는 경우 바로 취소
-    this.resetEditingState();
+    this.resetany();
   }
 
   /**
@@ -239,7 +239,7 @@ export class RiskStepEditManager {
       }
     }
 
-    this.resetEditingState();
+    this.resetany();
     this.resetNewContentState();
   }
 
@@ -264,7 +264,7 @@ export class RiskStepEditManager {
         this.callbacks.onShowToast?.(TOAST_MESSAGES.INFO.CHANGES_CANCELED, 'info');
       }
       // 편집 모드 완전 종료
-      this.resetEditingState();
+      this.resetany();
       this.resetNewContentState();
     }
   }
@@ -290,7 +290,7 @@ export class RiskStepEditManager {
   /**
    * 새 컨텐츠 확인 처리
    */
-  private handleNewContentConfirmation(value: string, nodeData: TreeNodeData): void {
+  private handleNewContentConfirmation(value: string, nodeData: any): void {
     const trimmedValue = value.trim();
     const isEmpty = trimmedValue === '';
     const isOnlyWhitespace = value !== '' && trimmedValue === '';
@@ -326,7 +326,7 @@ export class RiskStepEditManager {
   /**
    * 기존 노드 편집 처리
    */
-  private handleExistingNodeEdit(value: string, nodeData: TreeNodeData): void {
+  private handleExistingNodeEdit(value: string, nodeData: any): void {
     const trimmedValue = value.trim();
     const originalTrimmedValue = this.editingState.originalEditValue.trim();
     const hasChanges = trimmedValue !== originalTrimmedValue;
@@ -380,13 +380,13 @@ export class RiskStepEditManager {
     }
     
     // 변경사항이 없는 경우 즉시 편집 모드 종료
-    this.resetEditingState();
+    this.resetany();
   }
 
   /**
    * 새 노드 취소 처리
    */
-  private handleNewNodeCancellation(nodeData: TreeNodeData): void {
+  private handleNewNodeCancellation(nodeData: any): void {
     const trimmedValue = this.editingState.editingValue.trim();
     const hasText = trimmedValue !== '';
     
@@ -405,7 +405,7 @@ export class RiskStepEditManager {
   /**
    * 기존 노드 취소 처리
    */
-  private handleExistingNodeCancellation(nodeData: TreeNodeData): void {
+  private handleExistingNodeCancellation(nodeData: any): void {
     const trimmedOriginalValue = this.editingState.originalEditValue.trim();
     
     this.popupState.pendingNewContent = {
@@ -429,7 +429,7 @@ export class RiskStepEditManager {
     this.callbacks.onNodeDelete?.(nodeId);
     this.callbacks.onShowToast?.(TOAST_MESSAGES.WARNING.CREATION_CANCELED(itemType), 'warning');
     
-    this.resetEditingState();
+    this.resetany();
     this.resetNewContentState();
   }
 
@@ -446,7 +446,7 @@ export class RiskStepEditManager {
   /**
    * 편집 상태 초기화
    */
-  private resetEditingState(): void {
+  private resetany(): void {
     this.editingState.editingNodeId = null;
     this.editingState.editingValue = '';
     this.editingState.originalEditValue = '';
@@ -465,7 +465,7 @@ export class RiskStepEditManager {
    * 모든 상태 초기화
    */
   private resetAllStates(): void {
-    this.resetEditingState();
+    this.resetany();
     this.resetNewContentState();
     
     this.popupState.showDeleteConfirm = false;
@@ -486,11 +486,11 @@ export class RiskStepEditManager {
   }
 
   // Getter 메서드들
-  getEditingState(): EditingState {
+  getEditingState(): any {
     return { ...this.editingState };
   }
 
-  getPopupState(): PopupState {
+  getPopupState(): any {
     return { ...this.popupState };
   }
 

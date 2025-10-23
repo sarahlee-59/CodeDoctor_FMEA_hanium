@@ -15,7 +15,7 @@ export const useAISettingsFeature = () => {
     error: null
   });
 
-  const { aiSettings, updateAISettings, setModel, resetAISettings } = useAISettings();
+  const { settings: aiSettings, updateSettings: updateAISettings, setModel, resetSettings: resetAISettings } = useAISettings();
 
   // 모달 열기
   const openModal = useCallback(() => {

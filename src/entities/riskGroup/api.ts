@@ -10,7 +10,9 @@ const RISK_GROUPS_STORAGE_KEY = 'risk_groups';
 export function getRiskGroupsFromStorage(): RiskGroup[] {
   try {
     const storedGroups = localStorage.getItem(RISK_GROUPS_STORAGE_KEY);
-    return storedGroups ? JSON.parse(storedGroups) : [];
+    const parsedGroups = storedGroups ? JSON.parse(storedGroups) : [];
+    
+    return parsedGroups;
   } catch (error) {
     console.error('Failed to load risk groups from storage:', error);
     return [];
@@ -27,7 +29,9 @@ export function saveRiskGroupsToStorage(riskGroups: RiskGroup[]): void {
 
 export function getRiskGroupById(id: number): RiskGroup | undefined {
   const riskGroups = getRiskGroupsFromStorage();
-  return riskGroups.find(group => group.id === id);
+  const foundGroup = riskGroups.find(group => group.id === id);
+  
+  return foundGroup;
 }
 
 export function addRiskGroup(riskGroupData: Partial<RiskGroup>): RiskGroup {

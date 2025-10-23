@@ -1,4 +1,3 @@
-import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getFlatItemsForRiskGroup } from '../../../entities/flatItem/api';
 import { getFMEAItemsForRiskGroup } from '../../../entities/fmeaData/api';
@@ -8,14 +7,14 @@ interface FMEATableSectionProps {
 }
 
 export default function FMEATableSection({ riskGroupId }: FMEATableSectionProps) {
-  // Flat Items µ¥ÀÌÅÍ Á¶È¸
+  // Flat Items ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½È¸
   const { data: flatItems, isLoading: flatItemsLoading } = useQuery({
     queryKey: ['flatItems', riskGroupId],
     queryFn: () => getFlatItemsForRiskGroup(riskGroupId),
     enabled: !!riskGroupId
   });
 
-  // FMEA µ¥ÀÌÅÍ Á¶È¸
+  // FMEA ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½È¸
   const { data: fmeaItems, isLoading: fmeaLoading } = useQuery({
     queryKey: ['fmeaItems', riskGroupId],
     queryFn: () => getFMEAItemsForRiskGroup(riskGroupId),
@@ -41,7 +40,7 @@ export default function FMEATableSection({ riskGroupId }: FMEATableSectionProps)
     );
   }
 
-  // Failure Mode ¾ÆÀÌÅÛµé¸¸ ÇÊÅÍ¸µÇÏ°í Major Process Order·Î Á¤·Ä
+  // Failure Mode ï¿½ï¿½ï¿½ï¿½ï¿½Ûµé¸¸ ï¿½ï¿½ï¿½Í¸ï¿½ï¿½Ï°ï¿½ Major Process Orderï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
   const failureModes = flatItems
     .filter(item => item.level === 2 && !item.isFolder)
     .map(mode => {
@@ -57,15 +56,15 @@ export default function FMEATableSection({ riskGroupId }: FMEATableSectionProps)
       };
     })
     .sort((a, b) => {
-      // Major Process Order·Î ¸ÕÀú Á¤·Ä
+      // Major Process Orderï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
       if (a.majorProcessOrder !== b.majorProcessOrder) {
         return a.majorProcessOrder - b.majorProcessOrder;
       }
-      // °°Àº Major Process ³»¿¡¼­´Â Step Order·Î Á¤·Ä
+      // ï¿½ï¿½ï¿½ï¿½ Major Process ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Step Orderï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
       if (a.stepOrder !== b.stepOrder) {
         return a.stepOrder - b.stepOrder;
       }
-      // ¸¶Áö¸·À¸·Î Failure ModeÀÇ stepOrder·Î Á¤·Ä
+      // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Failure Modeï¿½ï¿½ stepOrderï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
       return (a.stepOrder || 0) - (b.stepOrder || 0);
     });
 

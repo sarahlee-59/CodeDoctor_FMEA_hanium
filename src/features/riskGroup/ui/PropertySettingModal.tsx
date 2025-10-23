@@ -57,7 +57,7 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
   const [formData, setFormData] = useState<FormData | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
-  const [formattedPatients, setFormattedPatients] = useState<string>('');
+  // const [formattedPatients, setFormattedPatients] = useState<string>('');
 
   useEffect(() => {
     if (initialData) {
@@ -74,9 +74,9 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
         // patientsPerYear 기본값 1로 설정
         if (dataToSet.patientsPerYear === undefined || dataToSet.patientsPerYear === null || dataToSet.patientsPerYear < 1) {
           dataToSet.patientsPerYear = 1;
-          setFormattedPatients('1');
+          // setFormattedPatients('1');
         } else {
-          setFormattedPatients(dataToSet.patientsPerYear.toLocaleString());
+          // setFormattedPatients(dataToSet.patientsPerYear.toLocaleString());
         }
         // finalGoal 기본값 설정
         if (!dataToSet.finalGoal) {
@@ -100,11 +100,11 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
         }
       } else {
         // 일반 편집 시
-        if (dataToSet.patientsPerYear !== undefined && dataToSet.patientsPerYear !== null && dataToSet.patientsPerYear >= 1) {
-          setFormattedPatients(dataToSet.patientsPerYear.toLocaleString());
-        } else {
-          setFormattedPatients('');
-        }
+        // if (dataToSet.patientsPerYear !== undefined && dataToSet.patientsPerYear !== null && dataToSet.patientsPerYear >= 1) {
+        //   setFormattedPatients(dataToSet.patientsPerYear.toLocaleString());
+        // } else {
+        //   setFormattedPatients('');
+        // }
       }
       
       setFormData(dataToSet);
@@ -130,12 +130,12 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
     const value = e.target.value;
     if (value === '') {
       handleChange('patientsPerYear', 0);
-      setFormattedPatients('');
+      // setFormattedPatients('');
     } else {
       const numericValue = parseInt(value.replace(/,/g, ''), 10);
       if (!isNaN(numericValue) && numericValue >= 0 && numericValue <= 100000 && Number.isInteger(numericValue)) {
         handleChange('patientsPerYear', numericValue);
-        setFormattedPatients(numericValue.toLocaleString());
+        // setFormattedPatients(numericValue.toLocaleString());
       }
     }
   };
@@ -248,11 +248,11 @@ const PropertySettingModal: React.FC<PropertySettingModalProps> = ({
       >
         Save
       </Button>
-      {!isCreateMode && formData?.updated && (
+      {/* {!isCreateMode && formData?.updated && (
         <span className="text-xs text-gray-500">
           Last updated: {formData.updated}
         </span>
-      )}
+      )} */}
     </>
   );
 

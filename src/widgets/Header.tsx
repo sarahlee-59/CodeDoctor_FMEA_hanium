@@ -44,7 +44,7 @@ const Header: React.FC<HeaderProps> = ({
   title, 
   actions, 
   activeTab = 'process-map', 
-  onTabChange,
+  // onTabChange,
   disabledTabs = [],
   showTabs = true,
   isLoginPage = false
@@ -59,7 +59,7 @@ const Header: React.FC<HeaderProps> = ({
   const [aiSettingsDropdownOpen, setAiSettingsDropdownOpen] = useState(false);
   
   // 🎯 드롭다운 닫힘 애니메이션 상태
-  const [userDropdownClosing, setUserDropdownClosing] = useState(false);
+  // const [userDropdownClosing, setUserDropdownClosing] = useState(false);
   const [notificationDropdownClosing, setNotificationDropdownClosing] = useState(false);
   const [settingsDropdownClosing, setSettingsDropdownClosing] = useState(false);
   const [downloadDropdownClosing, setDownloadDropdownClosing] = useState(false);
@@ -243,7 +243,7 @@ const Header: React.FC<HeaderProps> = ({
 
   const closeAllDropdownsWithAnimation = () => {
     // 모든 드롭다운을 애니메이션과 함께 닫기
-    if (userDropdownOpen) closeDropdownWithAnimation(setUserDropdownClosing, setUserDropdownOpen);
+    // if (userDropdownOpen) closeDropdownWithAnimation(setUserDropdownClosing, setUserDropdownOpen);
     if (notificationDropdownOpen) closeDropdownWithAnimation(setNotificationDropdownClosing, setNotificationDropdownOpen);
     if (settingsDropdownOpen) closeDropdownWithAnimation(setSettingsDropdownClosing, setSettingsDropdownOpen);
     if (downloadDropdownOpen) closeDropdownWithAnimation(setDownloadDropdownClosing, setDownloadDropdownOpen);
@@ -271,7 +271,7 @@ const Header: React.FC<HeaderProps> = ({
     const handleClickOutside = (event: MouseEvent) => {
       // 유저 드롭다운 외부 클릭
       if (userDropdownRef.current && !userDropdownRef.current.contains(event.target as Node)) {
-        if (userDropdownOpen) closeDropdownWithAnimation(setUserDropdownClosing, setUserDropdownOpen);
+        // if (userDropdownOpen) closeDropdownWithAnimation(setUserDropdownClosing, setUserDropdownOpen);
       }
       
       // 알림 드롭다운 외부 클릭
@@ -331,7 +331,7 @@ const Header: React.FC<HeaderProps> = ({
 
   const handleUserClick = () => {
     if (userDropdownOpen) {
-      closeDropdownWithAnimation(setUserDropdownClosing, setUserDropdownOpen);
+      // closeDropdownWithAnimation(setUserDropdownClosing, setUserDropdownOpen);
     } else {
       closeAllDropdownsWithAnimation();
       setUserDropdownOpen(true);

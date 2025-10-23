@@ -1,5 +1,5 @@
 import React from 'react';
-import { FiMail, FiMessageCircle, FiAlertTriangle, FiGithub, FiExternalLink, FiInfo } from 'react-icons/fi';
+import { FiMail, FiAlertTriangle, FiGithub, FiExternalLink, FiInfo } from 'react-icons/fi';
 
 interface InfoDropdownProps {
   isOpen: boolean;
@@ -7,7 +7,7 @@ interface InfoDropdownProps {
   isClosing?: boolean;
 }
 
-const InfoDropdown: React.FC<InfoDropdownProps> = ({ isOpen, onClose, isClosing = false }) => {
+const InfoDropdown: React.FC<InfoDropdownProps> = ({ isOpen, onClose: _onClose, isClosing = false }) => {
   // 🎯 실제 시스템 정보
   const systemInfo = {
     version: '1.0.0 (onDev)',

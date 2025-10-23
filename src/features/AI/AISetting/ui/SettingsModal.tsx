@@ -1,5 +1,5 @@
 import React from 'react';
-import { FiSettings, FiZap, FiDollarSign, FiClock, FiCheck } from 'react-icons/fi';
+import { FiZap, FiDollarSign, FiClock, FiCheck } from 'react-icons/fi';
 import MotionModal from '../../../../shared/ui/MotionModal';
 import { useAISettings } from '../hooks/useAISettings';
 import { AI_MODELS, type AIModelType } from '../../../../entities/aiPrediction/model';
@@ -96,8 +96,10 @@ const AISettingsModal: React.FC<AISettingsModalProps> = ({ isOpen, onClose }) =>
                     
                     <div className="flex items-start space-x-3">
                       <div className={`p-2 rounded-lg ${
-                        modelKey === 'gemini-1.5-flash' 
-                          ? 'bg-green-100 text-green-600' 
+                        modelKey === 'gemini-2.5-flash-lite'
+                          ? 'bg-green-100 text-green-600'
+                          : modelKey === 'gemini-2.5-flash'
+                          ? 'bg-blue-100 text-blue-600'
                           : 'bg-purple-100 text-purple-600'
                       }`}>
                         <FiZap className="w-5 h-5" />
@@ -173,13 +175,13 @@ const AISettingsModal: React.FC<AISettingsModalProps> = ({ isOpen, onClose }) =>
                   최대 토큰 수
                 </label>
                 <select
-                  value={settings?.maxTokens || 2000}
+                  value={settings?.maxTokens || 4096}
                   onChange={(e) => handleMaxTokensChange(parseInt(e.target.value))}
                   className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
-                  <option value={1000}>1,000 토큰 (짧은 응답)</option>
-                  <option value={2000}>2,000 토큰 (표준 응답)</option>
-                  <option value={4000}>4,000 토큰 (긴 응답)</option>
+                  <option value={2048}>2,048 토큰 (짧은 응답)</option>
+                  <option value={4096}>4,096 토큰 (표준 응답, 권장)</option>
+                  <option value={8192}>8,192 토큰 (긴 응답)</option>
                 </select>
               </div>
 
@@ -205,7 +207,7 @@ const AISettingsModal: React.FC<AISettingsModalProps> = ({ isOpen, onClose }) =>
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
                 <span className="font-medium text-blue-800">모델:</span>
-                <span className="ml-2 text-blue-700">{AI_MODELS[settings.model]?.name || settings.model}</span>
+                <span className="ml-2 text-blue-700">{(AI_MODELS as any)[settings.model]?.name || settings.model}</span>
               </div>
               <div>
                 <span className="font-medium text-blue-800">창의성:</span>
@@ -213,7 +215,7 @@ const AISettingsModal: React.FC<AISettingsModalProps> = ({ isOpen, onClose }) =>
               </div>
               <div>
                 <span className="font-medium text-blue-800">최대 토큰:</span>
-                <span className="ml-2 text-blue-700">{(settings?.maxTokens || 2000).toLocaleString()}</span>
+                <span className="ml-2 text-blue-700">{(settings?.maxTokens || 4096).toLocaleString()}</span>
               </div>
               <div>
                 <span className="font-medium text-blue-800">비식별화:</span>

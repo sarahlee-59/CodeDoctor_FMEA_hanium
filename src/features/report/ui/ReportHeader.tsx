@@ -1,4 +1,3 @@
-import React from 'react';
 import { FiDownload, FiPrinter, FiShare2 } from 'react-icons/fi';
 
 interface ReportHeaderProps {

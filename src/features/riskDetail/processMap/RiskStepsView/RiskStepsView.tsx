@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { RiskStepNode } from '../../_types/types';
 import DragDropModal from '../../../../shared/ui/DragDropModal';
-import { TOAST_MESSAGES, type ToastType } from '../../../../shared/utils/toastMessages';
+import { type ToastType } from '../../../../shared/utils/toastMessages';
 import { TreeViewToastManager } from '../../fmeaTable/managers/TreeViewToastManager';
 import { TreeViewDragManager } from '../managers/TreeViewDragManager';
 import RiskStepNodeComponent from './RiskStepNode';
 import FMEADataToast from './FMEADataToast';
-import { getFMEAItemById } from '../../../../entities/fmeaData';
+import { getFMEAItemByFlatItemId } from '../../../../entities/fmeaData';
 
 interface RiskStepsViewProps {
   data: RiskStepNode[];
@@ -87,7 +87,37 @@ const RiskStepsView = React.forwardRef<RiskStepsViewRef, RiskStepsViewProps>(({
   // Drag Manager 초기화 및 정리
   useEffect(() => {
     dragManager.initialize();
-    dragManager.setData(data);
+
+    // 🎯 TreeViewDragManager expects FlatItem[], but we have RiskStepNode[] (hierarchical tree)
+    // Convert tree to flat array for drag manager
+    const convertTreeToFlatArray = (nodes: RiskStepNode[], parentId: string | null = null): any[] => {
+      const result: any[] = [];
+      nodes.forEach(node => {
+        result.push({
+          id: node.id,
+          name: node.name,
+          level: node.level,
+          parentId: node.parentId || parentId,
+          isFolder: node.isFolder,
+          order: node.order,
+          riskGroupId: node.riskGroupId,
+          createdAt: node.createdAt,
+          updatedAt: node.updatedAt
+        });
+        if (node.children && node.children.length > 0) {
+          result.push(...convertTreeToFlatArray(node.children, node.id));
+        }
+      });
+      return result;
+    };
+
+    const flatData = convertTreeToFlatArray(data);
+    console.log('🔄 [VIEW] Converting tree to flat for drag manager', {
+      treeDataLength: data.length,
+      flatDataLength: flatData.length
+    });
+
+    dragManager.setData(flatData);
     dragManager.setCallbacks({
       onNodeMove,
       onShowToast: (message, type) => toastManager.showSuccessToast(message, type),
@@ -132,19 +162,25 @@ const RiskStepsView = React.forwardRef<RiskStepsViewRef, RiskStepsViewProps>(({
     }
 
     // Failure Mode가 있는 노드를 클릭했을 때 Toast를 표시
-    if (!(node as any).isFolder && showFailureModeToast) {
-      // FMEAItem API에서 데이터 조회 (실제 구현에서는 API 호출)
-      const fmeaData = getFMEAItemById(node.id);
-      
+    if (!node.isFolder && showFailureModeToast) {
+      // 🎯 FlatItem에 이미 fmeaData가 포함되어 있는 경우 직접 사용
+      // AI Prediction으로 추가된 항목도 포함됨
+      let fmeaData = node.fmeaData;
+
+      // 🎯 fmeaData가 없는 경우에만 API에서 조회 (FlatItem ID로 검색)
+      if (!fmeaData) {
+        fmeaData = getFMEAItemByFlatItemId(node.id);
+      }
+
       const currentFmeaToast = toastManager.getFMEAToastState();
-      
+
       // 같은 노드를 다시 클릭했을 때 토스트 닫기
       if (currentFmeaToast.show && currentFmeaToast.nodeId === node.id) {
         toastManager.closeFMEAToast();
       } else {
         // 다른 노드이거나 토스트가 닫혀있을 때 새로 표시
         // fmeaData가 없어도 기본 정보 표시 (undefined/NaN으로 표시)
-        toastManager.showFMEAToast(fmeaData as any || undefined, (node as any).name, node.id);
+        toastManager.showFMEAToast(fmeaData || undefined, node.name, node.id);
       }
     }
   };

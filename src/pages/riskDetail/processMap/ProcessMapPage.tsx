@@ -7,7 +7,7 @@ import RiskFlowChartView from '../../../features/riskDetail/processMap/RiskFlowC
 import { useRiskDataFlow } from '../../../features/riskDetail/processMap/hooks/useRiskDataFlow';
 import PropertySettingModal from '../../../features/riskGroup/ui/PropertySettingModal';
 import LevelTagManagementModal from '../../../shared/ui/LevelTagManagementModal';
-import { applyConsistentPrefixToFlatItems } from '../../../shared/utils/prefixManager';
+// import { applyConsistentPrefixToFlatItems } from '../../../shared/utils/prefixManager';
 import Layout from '../../../app/layout';
 import Toolbar from '../../../widgets/Toolbar';
 import AIChatbotFloatingButton from '../../../widgets/AIChatbotFloatingButton';
@@ -31,7 +31,7 @@ export default function ProcessMapPage() {
   const propertyModal = useModal(false);
   const levelTagModal = useModal(false);
   const [activeTab, setActiveTab] = useState('process-map');
-  const [refreshKey, setRefreshKey] = useState(0);
+  // const [refreshKey, setRefreshKey] = useState(0);
   const [selectedItem, setSelectedItem] = useState<{
     type: 'majorProcess' | 'step' | 'failureMode';
     majorProcessIndex?: number;
@@ -45,7 +45,7 @@ export default function ProcessMapPage() {
     const handleDataUpdate = (event: CustomEvent) => {
       if (event.detail?.riskGroupId === parsedRiskGroupId) {
         console.log('🔄 Process Map 데이터 업데이트 감지, 컴포넌트 새로고침');
-        setRefreshKey(prev => prev + 1);
+        // setRefreshKey(prev => prev + 1);
       }
     };
 
@@ -63,6 +63,29 @@ export default function ProcessMapPage() {
     setRtUpdateEnabled,
     handleDataUpdate
   } = useRiskDataFlow({ riskGroupId: parsedRiskGroupId || 0, flatItems: flatItems || [] });
+
+  // 🔍 새로고침 시 데이터 무결성 검증
+  useEffect(() => {
+    // localStorage 직접 확인
+    const rawFlatItems = localStorage.getItem('flat_items');
+    const rawRiskGroups = localStorage.getItem('risk_groups');
+    
+    if (rawFlatItems) {
+      try {
+        JSON.parse(rawFlatItems);
+      } catch (e) {
+        console.error('Failed to parse flat_items:', e);
+      }
+    }
+    
+    if (rawRiskGroups) {
+      try {
+        JSON.parse(rawRiskGroups);
+      } catch (e) {
+        console.error('Failed to parse risk_groups:', e);
+      }
+    }
+  }, [parsedRiskGroupId, isDataLoaded, flatItems]);
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
@@ -232,7 +255,7 @@ export default function ProcessMapPage() {
                    onItemSelect={setSelectedItem}
                    rtUpdateEnabled={rtUpdateEnabled}
                    onRtUpdateToggle={handleRtUpdateToggle}
-                   riskGroupId={riskGroupId}
+                   riskGroupId={parsedRiskGroupId || undefined}
                  />
                </div>
              </div>

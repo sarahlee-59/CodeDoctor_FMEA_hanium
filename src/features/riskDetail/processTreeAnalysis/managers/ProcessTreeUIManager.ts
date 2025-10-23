@@ -13,7 +13,7 @@ export interface ProcessNodeDetailData {
 
 export class ProcessTreeUIManager {
   private toastManager: ToastManager;
-  private stateChangeCallback?: () => void;
+  // private stateChangeCallback?: () => void;
 
   constructor() {
     this.toastManager = new ToastManager();
@@ -24,15 +24,15 @@ export class ProcessTreeUIManager {
     this.toastManager.initialize();
   }
 
-  setOnStateChange(callback: () => void) {
-    this.stateChangeCallback = callback;
+  setOnStateChange(_callback: () => void) {
+    // this.stateChangeCallback = callback;
   }
 
-  private notifyStateChange() {
-    if (this.stateChangeCallback) {
-      this.stateChangeCallback();
-    }
-  }
+  // private notifyStateChange() {
+  //   if (this.stateChangeCallback) {
+  //     this.stateChangeCallback();
+  //   }
+  // }
 
   getToastManager(): ToastManager {
     return this.toastManager;

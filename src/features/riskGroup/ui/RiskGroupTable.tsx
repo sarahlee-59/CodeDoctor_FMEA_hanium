@@ -1,6 +1,6 @@
 import React from 'react';
 import type { RiskGroup } from '../../../entities/riskGroup';
-import Button from '../../../shared/ui/Button';
+// import Button from '../../../shared/ui/Button';
 
 interface RiskGroupTableProps {
   risks: RiskGroup[];
@@ -42,13 +42,13 @@ const RiskGroupTable: React.FC<RiskGroupTableProps> = ({
               >
                 {risk.name}
               </td>
-              <td className="px-2 py-2 text-center">{risk.total}</td>
-              <td className="px-2 py-2 text-center">{risk.green}</td>
-              <td className="px-2 py-2 text-center">{risk.yellow}</td>
-              <td className="px-2 py-2 text-center">{risk.red}</td>
-              <td className="px-2 py-2 text-center">{risk.neff}</td>
+              <td className="px-2 py-2 text-center">{risk.riskCount}</td>
+              <td className="px-2 py-2 text-center">-</td>
+              <td className="px-2 py-2 text-center">-</td>
+              <td className="px-2 py-2 text-center">-</td>
+              <td className="px-2 py-2 text-center">-</td>
               <td className="px-2 py-2 text-center">{risk.version}</td>
-              <td className="px-4 py-2 text-center">{risk.updated}</td>
+              <td className="px-4 py-2 text-center">{risk.updatedAt}</td>
               <td className="px-2 py-2 text-center">{risk.status}</td>
               <td className="px-2 py-2 text-center">{risk.note || '-'}</td>
               <td className="px-2 py-2 text-center flex gap-2 justify-center">
